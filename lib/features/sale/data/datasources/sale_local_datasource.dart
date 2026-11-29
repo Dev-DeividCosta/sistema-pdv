@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:drift/drift.dart';
 
 import '../../../../app/database/app_database.dart';
+import '../../../payment/domain/entities/payment.dart';
 import '../models/sale_model.dart';
 import '../../domain/entities/sale_status.dart';
 
@@ -28,6 +29,7 @@ class SaleLocalDataSource {
                   nomeProduto: row.nomeProduto,
                   codigoBarras: row.codigoBarras,
                   precoVenda: row.precoVenda,
+                  quantidadeEstoque: row.quantidadeEstoque,
                   ativo: row.ativo,
                 ),
               )
@@ -46,12 +48,20 @@ class SaleLocalDataSource {
     final rows = await _db
         .customSelect(
           '''
-          SELECT id, customer_id, employee_id, status, payment_method, installments,
-                 subtotal_centavos, discount_centavos, total_centavos,
-                 sold_at, created_at
+          SELECT sales.id, sales.customer_id, sales.employee_id, sales.status,
+                 sales.payment_method, sales.installments, sales.subtotal_centavos,
+                 sales.discount_centavos, sales.total_centavos,
+                 COALESCE((
+                   SELECT SUM(p.amount_centavos)
+                   FROM sale_payments p
+                   WHERE p.sale_id = sales.id
+                     AND p.id LIKE 'entry-%'
+                     AND p.payment_status = 'pagamento_concluido'
+                 ), 0) AS entry_centavos,
+                 sales.sold_at, sales.created_at
           FROM sales
-          WHERE is_deleted = 0
-          ORDER BY sold_at DESC, created_at DESC
+          WHERE sales.is_deleted = 0
+          ORDER BY sales.sold_at DESC, sales.created_at DESC
           ''',
         )
         .get();
@@ -70,6 +80,7 @@ class SaleLocalDataSource {
           subtotalCentavos: row.read<int>('subtotal_centavos'),
           discountCentavos: row.read<int>('discount_centavos'),
           totalCentavos: row.read<int>('total_centavos'),
+          entryCentavos: row.read<int>('entry_centavos'),
           soldAt: DateTime.parse(row.read<String>('sold_at')).toLocal(),
           createdAt: DateTime.parse(row.read<String>('created_at')).toLocal(),
           items: await _getSaleItems(saleId),
@@ -84,11 +95,19 @@ class SaleLocalDataSource {
     final rows = await _db
         .customSelect(
           '''
-          SELECT id, customer_id, employee_id, status, payment_method, installments,
-                 subtotal_centavos, discount_centavos, total_centavos,
-                 sold_at, created_at
+          SELECT sales.id, sales.customer_id, sales.employee_id, sales.status,
+                 sales.payment_method, sales.installments, sales.subtotal_centavos,
+                 sales.discount_centavos, sales.total_centavos,
+                 COALESCE((
+                   SELECT SUM(p.amount_centavos)
+                   FROM sale_payments p
+                   WHERE p.sale_id = sales.id
+                     AND p.id LIKE 'entry-%'
+                     AND p.payment_status = 'pagamento_concluido'
+                 ), 0) AS entry_centavos,
+                 sales.sold_at, sales.created_at
           FROM sales
-          WHERE id = ? AND is_deleted = 0
+          WHERE sales.id = ? AND sales.is_deleted = 0
           LIMIT 1
           ''',
           variables: [Variable<String>(id)],
@@ -110,6 +129,7 @@ class SaleLocalDataSource {
       subtotalCentavos: row.read<int>('subtotal_centavos'),
       discountCentavos: row.read<int>('discount_centavos'),
       totalCentavos: row.read<int>('total_centavos'),
+      entryCentavos: row.read<int>('entry_centavos'),
       soldAt: DateTime.parse(row.read<String>('sold_at')).toLocal(),
       createdAt: DateTime.parse(row.read<String>('created_at')).toLocal(),
       items: await _getSaleItems(id),
@@ -217,6 +237,27 @@ class SaleLocalDataSource {
           ],
         );
       }
+
+      if (sale.entryCentavos > 0) {
+        await _db.customInsert(
+          '''
+          INSERT INTO sale_payments (
+            id, sale_id, employee_id, amount_centavos, payment_status,
+            payment_method_id, paid_at, created_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+          ''',
+          variables: [
+            Variable<String>('entry-${sale.id}'),
+            Variable<String>(sale.id),
+            Variable<String>(sale.employeeId),
+            Variable<int>(sale.entryCentavos),
+            Variable<String>(PaymentStatus.completed),
+            Variable<String>(sale.entryPaymentMethodId),
+            Variable<String>(sale.soldAt.toUtc().toIso8601String()),
+            Variable<String>(sale.createdAt.toUtc().toIso8601String()),
+          ],
+        );
+      }
     });
 
     _saleChanges.add(null);
@@ -240,7 +281,7 @@ class SaleLocalDataSource {
       final total = rows.first.read<int>('total_centavos');
       final paid = rows.first.read<int>('paid_centavos');
       if (paid < total) {
-        throw Exception('A venda só pode ser marcada como Quitado após a quitação efetiva do pagamento.');
+        throw Exception('A venda só pode receber o status “Totalmente pago” após a quitação efetiva do pagamento.');
       }
     }
     await _db.customStatement(
@@ -253,6 +294,57 @@ class SaleLocalDataSource {
     ).get();
     final updated = exists.length;
     if (updated == 0) throw Exception('Venda não encontrada.');
+    _saleChanges.add(null);
+  }
+
+  Future<void> deleteSale(String saleId) async {
+    await _db.ensureSalesTables();
+
+    await _db.transaction(() async {
+      final saleRows = await _db.customSelect(
+        'SELECT id FROM sales WHERE id = ? AND is_deleted = 0 LIMIT 1',
+        variables: [Variable<String>(saleId)],
+      ).get();
+      if (saleRows.isEmpty) {
+        throw Exception('Venda não encontrada ou já excluída.');
+      }
+
+      final items = await _db.customSelect(
+        '''
+        SELECT product_id, SUM(quantity) AS quantity
+        FROM sale_items
+        WHERE sale_id = ?
+        GROUP BY product_id
+        ''',
+        variables: [Variable<String>(saleId)],
+      ).get();
+
+      for (final item in items) {
+        final productId = item.read<String>('product_id');
+        final quantity = item.read<int>('quantity');
+        final product = await (_db.select(_db.products)
+              ..where((table) => table.id.equals(productId)))
+            .getSingleOrNull();
+
+        // O produto pode ter sido removido do cadastro depois da venda.
+        if (product == null) continue;
+
+        await (_db.update(_db.products)
+              ..where((table) => table.id.equals(productId)))
+            .write(
+          ProductsCompanion(
+            quantidadeEstoque: Value(product.quantidadeEstoque + quantity),
+            updatedAt: Value(DateTime.now()),
+          ),
+        );
+      }
+
+      await _db.customStatement(
+        'UPDATE sales SET is_deleted = 1 WHERE id = ? AND is_deleted = 0',
+        [saleId],
+      );
+    });
+
     _saleChanges.add(null);
   }
 

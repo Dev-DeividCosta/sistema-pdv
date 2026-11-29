@@ -55,6 +55,8 @@ class SaleModel {
   final int subtotalCentavos;
   final int discountCentavos;
   final int totalCentavos;
+  final int entryCentavos;
+  final String? entryPaymentMethodId;
   final DateTime soldAt;
   final DateTime createdAt;
   final List<SaleItemModel> items;
@@ -69,6 +71,8 @@ class SaleModel {
     required this.subtotalCentavos,
     required this.discountCentavos,
     required this.totalCentavos,
+    this.entryCentavos = 0,
+    this.entryPaymentMethodId,
     required this.soldAt,
     required this.createdAt,
     this.items = const [],
@@ -80,12 +84,17 @@ class SaleModel {
       id: saleId,
       customerId: draft.customerId,
       employeeId: draft.employeeId,
-      status: SaleStatus.pending.value,
+      status: draft.totalCentavos > 0 &&
+              draft.entryCentavos >= draft.totalCentavos
+          ? SaleStatus.paid.value
+          : SaleStatus.pending.value,
       paymentMethod: draft.paymentMethod,
       installments: draft.installments,
       subtotalCentavos: draft.subtotalCentavos,
       discountCentavos: draft.discountCentavos,
       totalCentavos: draft.totalCentavos,
+      entryCentavos: draft.entryCentavos,
+      entryPaymentMethodId: draft.entryPaymentMethodId,
       soldAt: draft.soldAt,
       createdAt: DateTime.now().toUtc(),
       items: [
@@ -105,6 +114,7 @@ class SaleModel {
       subtotalCentavos: subtotalCentavos,
       discountCentavos: discountCentavos,
       totalCentavos: totalCentavos,
+      entryCentavos: entryCentavos,
       soldAt: soldAt,
       createdAt: createdAt,
       items: items.map((item) => item.toEntity()).toList(growable: false),
@@ -117,6 +127,7 @@ class SaleProductModel {
   final String nomeProduto;
   final String? codigoBarras;
   final double precoVenda;
+  final int quantidadeEstoque;
   final bool ativo;
 
   const SaleProductModel({
@@ -124,6 +135,7 @@ class SaleProductModel {
     required this.nomeProduto,
     this.codigoBarras,
     required this.precoVenda,
+    this.quantidadeEstoque = 0,
     required this.ativo,
   });
 
@@ -133,6 +145,7 @@ class SaleProductModel {
       nomeProduto: nomeProduto,
       codigoBarras: codigoBarras,
       precoVenda: precoVenda,
+      quantidadeEstoque: quantidadeEstoque,
       ativo: ativo,
     );
   }

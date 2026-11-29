@@ -73,6 +73,13 @@ class ReceiptPdfBuilder {
                     'Total da compra: ${_money(sale.totalCentavos)}',
                     style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold),
                   ),
+                  if (sale.entryCentavos > 0) ...[
+                    pw.Text('Entrada paga no ato: ${_money(sale.entryCentavos)}'),
+                    pw.Text(
+                      'Saldo em ${sale.installments} parcela(s): '
+                      '${_money(sale.totalCentavos - sale.entryCentavos)}',
+                    ),
+                  ],
                   if (sale.paymentMethod != null)
                     pw.Text('Forma de pagamento: ${sale.paymentMethod}'),
                   pw.Text('Parcelas: ${sale.installments}'),

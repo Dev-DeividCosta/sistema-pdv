@@ -6,8 +6,7 @@ import 'package:flutter/material.dart';
 /// as telas, filtros, recibos e componentes que exibem o status.
 enum SaleStatus {
   pending('pending', 'Pendente', Color(0xFFFFC107)),
-  paid('paid', 'Quitado', Color(0xFF86C5A6)),
-  cancelled('cancelled', 'Cancelado', Color(0xFFE57373)),
+  paid('paid', 'Totalmente pago', Color(0xFF86C5A6)),
   returned('returned', 'Devolvido', Color(0xFF64B5F6));
 
   const SaleStatus(this.value, this.label, this.color);
@@ -25,8 +24,11 @@ enum SaleStatus {
 
   /// Compatibilidade com registros antigos: o antigo `completed` significava
   /// apenas que a venda foi criada, não que o pagamento foi quitado.
-  static String normalizeValue(String value) =>
-      value == 'completed' ? SaleStatus.pending.value : fromValue(value).value;
+  static String normalizeValue(String value) {
+    if (value == 'completed') return SaleStatus.pending.value;
+    if (value == 'cancelled' || value == 'cancelado') return SaleStatus.returned.value;
+    return fromValue(value).value;
+  }
 
   static List<SaleStatus> get manualOptions =>
       values.where((status) => status != SaleStatus.paid).toList(growable: false);

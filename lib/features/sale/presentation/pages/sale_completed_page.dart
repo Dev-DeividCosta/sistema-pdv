@@ -125,6 +125,13 @@ class _SaleCompletedPageState extends State<SaleCompletedPage> {
                     'Total: ${money(widget.draft.totalCentavos)}',
                     style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold),
                   ),
+                  if (widget.draft.entryCentavos > 0) ...[
+                    pw.Text('Entrada paga no ato: ${money(widget.draft.entryCentavos)}'),
+                    pw.Text(
+                      'Saldo em ${widget.draft.installments} parcela(s): '
+                      '${money(widget.draft.totalCentavos - widget.draft.entryCentavos)}',
+                    ),
+                  ],
                   if (widget.draft.paymentMethod != null) pw.Text('Pagamento: ${widget.draft.paymentMethod}'),
                   pw.Text('Parcelas: ${widget.draft.installments}x'),
                 ],

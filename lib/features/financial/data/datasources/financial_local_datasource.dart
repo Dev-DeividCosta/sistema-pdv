@@ -4,6 +4,7 @@ import '../../../../app/database/app_database.dart';
 import '../models/financial_city_model.dart';
 import '../models/financial_employee_model.dart';
 import '../models/financial_entry_model.dart';
+import '../../domain/entities/financial_entry.dart';
 import '../../domain/entities/financial_query.dart';
 
 class FinancialLocalDataSource {
@@ -31,7 +32,7 @@ class FinancialLocalDataSource {
   Future<List<FinancialEmployeeModel>> getEmployees() async {
     await _db.ensureEmployeesTable();
     final rows = await _db.customSelect('''
-      SELECT id, nome
+      SELECT id, nome, tipo
       FROM employees
       WHERE is_deleted = 0 AND is_ativo = 1
       ORDER BY nome COLLATE NOCASE
@@ -41,7 +42,88 @@ class FinancialLocalDataSource {
         .map((row) => FinancialEmployeeModel(
               id: row.read<String>('id'),
               name: row.read<String>('nome'),
+              type: row.read<String>('tipo'),
             ))
+        .toList(growable: false);
+  }
+
+  Future<int> getCollectedCentavos(FinancialQuery query) async {
+    await _db.ensureSalesTables();
+    final start = query.startDate.toLocal();
+    final endExclusive = DateTime(query.endDate.year, query.endDate.month, query.endDate.day + 1);
+    final cityClause = query.cityId == null ? '' : 'AND c.city_id = ?';
+    final employeeClause = query.employeeId == null ? '' : 'AND p.employee_id = ?';
+    final rows = await _db.customSelect('''
+      SELECT COALESCE(SUM(p.amount_centavos), 0) AS collected_centavos
+      FROM sale_payments p
+      JOIN sales s ON s.id = p.sale_id AND s.is_deleted = 0
+      LEFT JOIN customers c ON c.id = s.customer_id
+      WHERE p.payment_status = 'pagamento_concluido'
+        AND p.paid_at >= ? AND p.paid_at < ?
+        $cityClause
+        $employeeClause
+    ''', variables: [
+      Variable<String>(start.toUtc().toIso8601String()),
+      Variable<String>(endExclusive.toUtc().toIso8601String()),
+      if (query.cityId != null) Variable<String>(query.cityId!),
+      if (query.employeeId != null) Variable<String>(query.employeeId!),
+    ]).get();
+    return rows.first.read<int>('collected_centavos');
+  }
+
+  Future<List<FinancialCollection>> getCollections(FinancialQuery query) async {
+    await _db.ensurePaymentTables();
+    await _db.ensureEmployeesTable();
+    final start = query.startDate.toLocal();
+    final endExclusive = DateTime(
+      query.endDate.year,
+      query.endDate.month,
+      query.endDate.day + 1,
+    );
+    final cityClause = query.cityId == null ? '' : 'AND c.city_id = ?';
+    final employeeClause = query.employeeId == null ? '' : 'AND p.employee_id = ?';
+    final rows = await _db.customSelect('''
+      SELECT p.id AS payment_id, p.sale_id, p.amount_centavos, p.paid_at,
+             COALESCE(NULLIF(TRIM(c.nome), ''), 'Cliente não informado') AS customer_name,
+             COALESCE(NULLIF(TRIM(e.nome), ''), 'Cobrador não informado') AS collector_name,
+             pm.nome AS payment_method,
+             COALESCE((
+               SELECT group_concat(items.product_nome, ', ')
+               FROM (
+                 SELECT product_nome FROM sale_items
+                 WHERE sale_id = s.id ORDER BY rowid LIMIT 2
+               ) AS items
+             ), '') AS items_summary
+      FROM sale_payments p
+      JOIN sales s ON s.id = p.sale_id AND s.is_deleted = 0
+      LEFT JOIN customers c ON c.id = s.customer_id
+      LEFT JOIN employees e ON e.id = p.employee_id
+      LEFT JOIN payment_methods pm ON pm.id = p.payment_method_id
+      WHERE p.payment_status = 'pagamento_concluido'
+        AND p.paid_at >= ? AND p.paid_at < ?
+        $employeeClause
+        $cityClause
+      ORDER BY p.paid_at DESC, p.created_at DESC
+    ''', variables: [
+      Variable<String>(start.toUtc().toIso8601String()),
+      Variable<String>(endExclusive.toUtc().toIso8601String()),
+      if (query.employeeId != null) Variable<String>(query.employeeId!),
+      if (query.cityId != null) Variable<String>(query.cityId!),
+    ]).get();
+
+    return rows
+        .map(
+          (row) => FinancialCollection(
+            paymentId: row.read<String>('payment_id'),
+            saleId: row.read<String>('sale_id'),
+            amountCentavos: row.read<int>('amount_centavos'),
+            paidAt: DateTime.parse(row.read<String>('paid_at')).toLocal(),
+            customerName: row.read<String>('customer_name'),
+            collectorName: row.read<String>('collector_name'),
+            itemsSummary: row.read<String>('items_summary'),
+            paymentMethod: row.readNullable<String>('payment_method'),
+          ),
+        )
         .toList(growable: false);
   }
 
@@ -122,10 +204,12 @@ class FinancialLocalDataSource {
             );
         })
         .toList(growable: true);
-    if (query.statuses.contains('voucher')) {
+    // No relatório geral, os vales pertencem ao período mesmo sem filtro por
+    // funcionário; não dependa exclusivamente da lista de status da chamada.
+    if (query.statuses.contains('voucher') || query.employeeId == null) {
       await _db.ensureEmployeeVouchersTable();
       final voucherRows = await _db.customSelect('''
-        SELECT v.id, v.date, v.amount_centavos, e.nome
+        SELECT v.id, v.employee_id, v.date, v.amount_centavos, v.observations
         FROM employee_vouchers v JOIN employees e ON e.id = v.employee_id
         WHERE v.date >= ? AND v.date < ? AND e.is_deleted = 0
           ${query.employeeId == null ? '' : 'AND v.employee_id = ?'}
@@ -137,9 +221,10 @@ class FinancialLocalDataSource {
       ]).get();
       entries.addAll(voucherRows.map((row) => FinancialEntryModel(
         saleId: '', amountCentavos: -(row.read<int>('amount_centavos')),
+        employeeId: row.read<String>('employee_id'),
         soldAt: DateTime.parse(row.read<String>('date')).toLocal(),
         city: 'Vale', saleStatus: 'voucher',
-        customerName: row.read<String>('nome'), itemsSummary: 'Retirada / vale',
+        itemsSummary: row.readNullable<String>('observations') ?? '',
       )));
     }
     return entries;

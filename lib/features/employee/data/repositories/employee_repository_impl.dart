@@ -29,6 +29,9 @@ class EmployeeRepositoryImpl implements EmployeeRepository {
         cpf: employee.cpf,
         isAtivo: employee.isAtivo,
         createdAt: employee.createdAt,
+        commissionPercent: employee.commissionPercent,
+        collectionCommissionPercent: employee.collectionCommissionPercent,
+        tipo: employee.tipo,
       ),
     );
   }

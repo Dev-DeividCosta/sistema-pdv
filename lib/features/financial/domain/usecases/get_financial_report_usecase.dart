@@ -8,12 +8,20 @@ class GetFinancialReportUseCase {
   GetFinancialReportUseCase(this._repository);
 
   Future<FinancialReport> call(FinancialQuery query) async {
-    final sales = await _repository.getSales(query);
+    final results = await Future.wait<Object>([
+      _repository.getSales(query),
+      _repository.getCollectedCentavos(query),
+      _repository.getCollections(query),
+    ]);
+    final sales = results[0] as List<FinancialEntry>;
+    final collectedCentavos = results[1] as int;
+    final collections = results[2] as List<FinancialCollection>;
     final totals = <String, ({int amount, int paid, int pending, int count, DateTime date, Map<String, int> statuses})>{};
     final statusTotals = <String, ({int amount, int paid, int pending, int count})>{
       for (final status in query.statuses) status: (amount: 0, paid: 0, pending: 0, count: 0),
     };
     final salesByDay = <String, List<FinancialEntry>>{};
+    final collectionsByDay = <String, List<FinancialCollection>>{};
     var total = 0;
     var paidTotal = 0;
     var pendingTotal = 0;
@@ -48,6 +56,21 @@ class GetFinancialReportUseCase {
       );
     }
 
+    for (final collection in collections) {
+      final date = collection.paidAt;
+      final key = '${_two(date.day)}/${_two(date.month)}/${date.year}';
+      collectionsByDay.putIfAbsent(key, () => <FinancialCollection>[]).add(collection);
+      final current = totals[key];
+      totals[key] = current ?? (
+        amount: 0,
+        paid: 0,
+        pending: 0,
+        count: 0,
+        date: date,
+        statuses: <String, int>{},
+      );
+    }
+
     final groups = totals.entries
         .map((entry) => FinancialGroup(
               label: entry.key,
@@ -57,13 +80,15 @@ class GetFinancialReportUseCase {
               saleCount: entry.value.count,
               statusCounts: Map.unmodifiable(entry.value.statuses),
               sales: List.unmodifiable(salesByDay[entry.key] ?? const []),
+              collections: List.unmodifiable(collectionsByDay[entry.key] ?? const []),
             ))
         .toList()
       ..sort((a, b) => totals[b.label]!.date.compareTo(totals[a.label]!.date));
 
     return FinancialReport(
       totalCentavos: total,
-      netTotalCentavos: total - sales.where((e) => e.saleStatus == 'voucher' || e.saleStatus == 'cancelled' || e.saleStatus == 'returned' || e.saleStatus == 'pending').fold<int>(0, (sum, e) => sum + e.amountCentavos.abs()),
+      collectedCentavos: collectedCentavos,
+      netTotalCentavos: total - sales.where((e) => e.saleStatus == 'voucher' || e.saleStatus == 'returned' || e.saleStatus == 'pending').fold<int>(0, (sum, e) => sum + e.amountCentavos.abs()),
       paidCentavos: paidTotal,
       pendingCentavos: pendingTotal,
       groups: List.unmodifiable(groups),

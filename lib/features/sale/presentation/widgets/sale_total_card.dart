@@ -4,12 +4,14 @@ class SaleTotalCard extends StatelessWidget {
   final int subtotalCentavos;
   final int discountCentavos;
   final int totalCentavos;
+  final int entryCentavos;
 
   const SaleTotalCard({
     super.key,
     required this.subtotalCentavos,
     required this.discountCentavos,
     required this.totalCentavos,
+    this.entryCentavos = 0,
   });
 
   @override
@@ -52,6 +54,15 @@ class SaleTotalCard extends StatelessWidget {
               ),
             ],
           ),
+          if (entryCentavos > 0) ...[
+            const SizedBox(height: 10),
+            _line('Entrada paga no ato', entryCentavos),
+            const SizedBox(height: 4),
+            _line(
+              'Saldo a parcelar',
+              (totalCentavos - entryCentavos).clamp(0, totalCentavos).toInt(),
+            ),
+          ],
         ],
       ),
     );

@@ -15,6 +15,9 @@ import '../../../employee/presentation/pages/employee_form_page.dart';
 import '../../../employee/presentation/providers/employee_provider.dart';
 import '../../../company/domain/entities/company.dart';
 import '../../../company/presentation/providers/company_provider.dart';
+import '../../../payment_method/domain/entities/payment_method.dart';
+import '../../../payment_method/presentation/pages/payment_method_form_page.dart';
+import '../../../payment_method/presentation/providers/payment_method_provider.dart';
 import 'sale_completed_page.dart';
 import 'sale_detail_page.dart';
 import '../../../product/presentation/pages/product_form_page.dart';
@@ -34,7 +37,9 @@ class SalePage extends ConsumerStatefulWidget {
 
 class _SalePageState extends ConsumerState<SalePage> {
   final _discountController = TextEditingController();
+  final _entryController = TextEditingController();
   final _installmentsController = TextEditingController();
+  String? _entryPaymentMethodId;
   SaleDraft? _pendingDraft;
   CustomerEntity? _pendingCustomer;
   EmployeeEntity? _pendingEmployee;
@@ -43,6 +48,7 @@ class _SalePageState extends ConsumerState<SalePage> {
   @override
   void dispose() {
     _discountController.dispose();
+    _entryController.dispose();
     _installmentsController.dispose();
     super.dispose();
   }
@@ -54,6 +60,8 @@ class _SalePageState extends ConsumerState<SalePage> {
         data: (_) {
           if (!mounted) return;
           _discountController.clear();
+          _entryController.clear();
+          _entryPaymentMethodId = null;
           _installmentsController.text = '1';
           final draft = _pendingDraft;
           if (draft == null || !mounted) return;
@@ -95,6 +103,7 @@ class _SalePageState extends ConsumerState<SalePage> {
     final customersAsync = ref.watch(customersStreamProvider);
     final employeesAsync = ref.watch(employeesStreamProvider);
     final companyAsync = ref.watch(companyProvider);
+    final paymentMethodsAsync = ref.watch(paymentMethodsStreamProvider);
 
     return Scaffold(
       extendBody: true,
@@ -123,17 +132,17 @@ class _SalePageState extends ConsumerState<SalePage> {
           color: Colors.redAccent,
         ),
         data: (products) => customersAsync.when(
-          loading: () => _buildContent(products, const [], const [], null),
-          error: (_, _) => _buildContent(products, const [], const [], null),
+          loading: () => _buildContent(products, const [], const [], null, const []),
+          error: (_, _) => _buildContent(products, const [], const [], null, const []),
           data: (customers) {
             final activeCustomers = customers.where((customer) => customer.isAtivo).toList();
             return employeesAsync.when(
-            loading: () => _buildContent(products, activeCustomers, const [], null),
-            error: (_, _) => _buildContent(products, activeCustomers, const [], null),
+            loading: () => _buildContent(products, activeCustomers, const [], null, const []),
+            error: (_, _) => _buildContent(products, activeCustomers, const [], null, const []),
             data: (employees) => companyAsync.when(
-              loading: () => _buildContent(products, activeCustomers, employees, null),
-              error: (_, _) => _buildContent(products, activeCustomers, employees, null),
-              data: (company) => _buildContent(products, activeCustomers, employees, company),
+              loading: () => _buildContent(products, activeCustomers, employees, null, paymentMethodsAsync.valueOrNull ?? const []),
+              error: (_, _) => _buildContent(products, activeCustomers, employees, null, paymentMethodsAsync.valueOrNull ?? const []),
+              data: (company) => _buildContent(products, activeCustomers, employees, company, paymentMethodsAsync.valueOrNull ?? const []),
             ),
           );
           },
@@ -147,6 +156,7 @@ class _SalePageState extends ConsumerState<SalePage> {
     List<CustomerEntity> customers,
     List<EmployeeEntity> employees,
     CompanyEntity? company,
+    List<PaymentMethodEntity> paymentMethods,
   ) {
     final cart = ref.watch(saleCartProvider);
     final isLoading = ref.watch(completeSaleProvider).isLoading;
@@ -186,15 +196,22 @@ class _SalePageState extends ConsumerState<SalePage> {
                   _buildInstallmentsField(),
                   const SizedBox(height: 12),
                   _buildDiscountField(),
+                  const SizedBox(height: 12),
+                  _buildEntryField(cart.totalCentavos),
+                  const SizedBox(height: 12),
+                  _buildEntryPaymentMethodSelector(paymentMethods),
                   const SizedBox(height: 20),
                   SaleTotalCard(
                     subtotalCentavos: cart.subtotalCentavos,
                     discountCentavos: cart.discountCentavos,
                     totalCentavos: cart.totalCentavos,
+                    entryCentavos: _parseDiscountCentavos(_entryController.text),
                   ),
                   const SizedBox(height: 16),
                   FilledButton.icon(
-                    onPressed: isLoading || cart.items.isEmpty ? null : () => _complete(customers, employees, company),
+                    onPressed: isLoading || cart.items.isEmpty
+                        ? null
+                        : () => _complete(customers, employees, company, paymentMethods),
                     icon: isLoading
                         ? const SizedBox(
                             width: 18,
@@ -323,6 +340,68 @@ class _SalePageState extends ConsumerState<SalePage> {
     );
   }
 
+  Widget _buildEntryField(int totalCentavos) {
+    final parsedEntryCentavos = _tryParseEntryCentavos(_entryController.text);
+    final entryCentavos = parsedEntryCentavos ?? 0;
+    return TextField(
+      controller: _entryController,
+      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      inputFormatters: [
+        FilteringTextInputFormatter.allow(RegExp(r'[0-9,.]')),
+      ],
+      style: const TextStyle(color: Colors.white),
+      onChanged: (_) => setState(() {}),
+      decoration: InputDecoration(
+        labelText: 'Entrada (R\$)',
+        helperText: 'Valor pago no ato; o saldo será dividido em parcelas.',
+        errorText: parsedEntryCentavos == null
+            ? 'Informe um valor de entrada válido.'
+            : entryCentavos > totalCentavos
+                ? 'A entrada não pode ser maior que o total da venda.'
+                : null,
+        labelStyle: const TextStyle(color: Colors.white70),
+        helperStyle: const TextStyle(color: Colors.white54),
+        prefixIcon: const Icon(Icons.payments_outlined, color: Colors.white54),
+        filled: true,
+        fillColor: const Color(0xFF424242),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(8),
+          borderSide: BorderSide.none,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEntryPaymentMethodSelector(
+    List<PaymentMethodEntity> paymentMethods,
+  ) {
+    final activeMethods =
+        paymentMethods.where((method) => method.isAtivo).toList();
+    final options = <String, String>{
+      for (final method in activeMethods) method.id: method.nome,
+    };
+    final selectedId = options.containsKey(_entryPaymentMethodId)
+        ? _entryPaymentMethodId
+        : null;
+    return AppFormSelectField<String>(
+      label: 'Forma de pagamento da entrada',
+      value: selectedId,
+      options: options,
+      sheetTitle: 'Selecione a forma de pagamento da entrada',
+      primaryColor: AppMenuColors.sale,
+      onChanged: (value) => setState(() => _entryPaymentMethodId = value),
+      action: AppFormSelectAction(
+        label: 'Nova Forma de Pagamento',
+        icon: Icons.account_balance_wallet_outlined,
+        backgroundColor: AppMenuColors.sale,
+        onPressed: () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const PaymentMethodFormPage()),
+        ),
+      ),
+    );
+  }
+
   int _parseDiscountCentavos(String value) {
     final raw = value.trim();
     if (raw.isEmpty) return 0;
@@ -334,6 +413,18 @@ class _SalePageState extends ConsumerState<SalePage> {
     final parsed = double.tryParse(normalized);
     if (parsed == null || !parsed.isFinite || parsed < 0) return 0;
 
+    return (parsed * 100).round();
+  }
+
+  int? _tryParseEntryCentavos(String value) {
+    final raw = value.trim();
+    if (raw.isEmpty) return 0;
+
+    final normalized = raw.contains(',')
+        ? raw.replaceAll('.', '').replaceAll(',', '.')
+        : raw;
+    final parsed = double.tryParse(normalized);
+    if (parsed == null || !parsed.isFinite || parsed < 0) return null;
     return (parsed * 100).round();
   }
 
@@ -361,17 +452,72 @@ class _SalePageState extends ConsumerState<SalePage> {
     return null;
   }
 
-  void _complete(List<CustomerEntity> customers, List<EmployeeEntity> employees, CompanyEntity? company) {
+  void _complete(
+    List<CustomerEntity> customers,
+    List<EmployeeEntity> employees,
+    CompanyEntity? company,
+    List<PaymentMethodEntity> paymentMethods,
+  ) {
     final cart = ref.read(saleCartProvider);
     final installments = int.tryParse(_installmentsController.text.trim());
     if (installments == null || installments <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Informe a quantidade de parcelas.')));
       return;
     }
+    final parsedEntryCentavos = _tryParseEntryCentavos(_entryController.text);
+    if (parsedEntryCentavos == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Informe um valor de entrada válido.')),
+      );
+      return;
+    }
+    final entryCentavos = parsedEntryCentavos;
+    if (entryCentavos > cart.totalCentavos) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('A entrada não pode ser maior que o total da venda.')),
+      );
+      return;
+    }
+    final activePaymentMethodIds = paymentMethods
+        .where((method) => method.isAtivo)
+        .map((method) => method.id)
+        .toSet();
+    final hasActiveSeller = employees.any(
+      (employee) => employee.id == cart.employeeId && employee.isAtivo,
+    );
+    if (entryCentavos > 0 && !hasActiveSeller) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Selecione o vendedor para registrar quem recebeu a entrada.'),
+        ),
+      );
+      return;
+    }
+    if (entryCentavos > 0 &&
+        (_entryPaymentMethodId == null ||
+            !activePaymentMethodIds.contains(_entryPaymentMethodId))) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Selecione a forma de pagamento da entrada.'),
+        ),
+      );
+      return;
+    }
     final customerId = customers.any((customer) => customer.id == cart.customerId)
         ? cart.customerId
         : null;
-    final draft = SaleDraft(id: const Uuid().v4(), customerId: customerId, employeeId: cart.employeeId, installments: installments, discountCentavos: cart.discountCentavos, soldAt: DateTime.now().toUtc(), items: cart.items);
+    final draft = SaleDraft(
+      id: const Uuid().v4(),
+      customerId: customerId,
+      employeeId: cart.employeeId,
+      installments: installments,
+      discountCentavos: cart.discountCentavos,
+      entryCentavos: entryCentavos,
+      entryPaymentMethodId:
+          entryCentavos > 0 ? _entryPaymentMethodId : null,
+      soldAt: DateTime.now().toUtc(),
+      items: cart.items,
+    );
     _pendingDraft = draft;
     _pendingCustomer = _findCustomer(customers, draft.customerId);
     _pendingEmployee = _findEmployee(employees, draft.employeeId);

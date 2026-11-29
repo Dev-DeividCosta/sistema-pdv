@@ -23,6 +23,13 @@ class FinancialRepositoryImpl implements FinancialRepository {
           .toList(growable: false);
 
   @override
+  Future<int> getCollectedCentavos(FinancialQuery query) =>
+      _localDataSource.getCollectedCentavos(query);
+
+  @override
+  Future<List<FinancialCollection>> getCollections(FinancialQuery query) =>
+      _localDataSource.getCollections(query);
+  @override
   Future<List<FinancialEntry>> getSales(FinancialQuery query) async =>
       (await _localDataSource.getSales(query))
           .map((model) => model.toEntity())

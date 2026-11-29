@@ -72,7 +72,11 @@ class AppDatabase extends _$AppDatabase {
 
   Future<void> ensureEmployeeVouchersTable() async {
     await ensureEmployeesTable();
-    await customStatement("""CREATE TABLE IF NOT EXISTS employee_vouchers (id TEXT NOT NULL PRIMARY KEY, employee_id TEXT NOT NULL, date TEXT NOT NULL, amount_centavos INTEGER NOT NULL, created_at TEXT NOT NULL)""");
+    await customStatement("""CREATE TABLE IF NOT EXISTS employee_vouchers (id TEXT NOT NULL PRIMARY KEY, employee_id TEXT NOT NULL, date TEXT NOT NULL, amount_centavos INTEGER NOT NULL, observations TEXT, created_at TEXT NOT NULL)""");
+    final columns = await customSelect('PRAGMA table_info(employee_vouchers)').get();
+    if (!columns.any((row) => row.read<String>('name') == 'observations')) {
+      await customStatement('ALTER TABLE employee_vouchers ADD COLUMN observations TEXT');
+    }
   }
   Future<void> ensureEmployeesTable() async {
     await customStatement('''
@@ -83,11 +87,23 @@ class AppDatabase extends _$AppDatabase {
         cpf TEXT,
         is_ativo INTEGER NOT NULL DEFAULT 1,
         is_deleted INTEGER NOT NULL DEFAULT 0,
-        created_at TEXT NOT NULL
+        created_at TEXT NOT NULL,
+        commission_percent REAL NOT NULL DEFAULT 10,
+        collection_commission_percent REAL NOT NULL DEFAULT 10,
+        tipo TEXT NOT NULL DEFAULT 'Vendedor'
       )
     ''');
+    final columns = await customSelect('PRAGMA table_info(employees)').get();
+    if (!columns.any((row) => row.read<String>('name') == 'commission_percent')) {
+      await customStatement('ALTER TABLE employees ADD COLUMN commission_percent REAL NOT NULL DEFAULT 10');
+    }
+    if (!columns.any((row) => row.read<String>('name') == 'collection_commission_percent')) {
+      await customStatement('ALTER TABLE employees ADD COLUMN collection_commission_percent REAL NOT NULL DEFAULT 10');
+    }
+    if (!columns.any((row) => row.read<String>('name') == 'tipo')) {
+      await customStatement("ALTER TABLE employees ADD COLUMN tipo TEXT NOT NULL DEFAULT 'Vendedor'");
+    }
   }
-
   Future<void> ensureCompanyTable() async {
     await customStatement('''
       CREATE TABLE IF NOT EXISTS company (
@@ -138,6 +154,7 @@ class AppDatabase extends _$AppDatabase {
     } catch (_) {
       // Coluna já existe em bancos criados com a versão atual.
     }
+    await customStatement("UPDATE sales SET status = 'returned' WHERE status IN ('cancelled', 'cancelado')");
     await customStatement('''
       CREATE TABLE IF NOT EXISTS sale_items (
         id TEXT NOT NULL PRIMARY KEY,

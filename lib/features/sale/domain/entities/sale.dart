@@ -5,6 +5,7 @@ class SaleProduct {
   final String nomeProduto;
   final String? codigoBarras;
   final double precoVenda;
+  final int quantidadeEstoque;
   final bool ativo;
 
   const SaleProduct({
@@ -12,6 +13,7 @@ class SaleProduct {
     required this.nomeProduto,
     this.codigoBarras,
     required this.precoVenda,
+    this.quantidadeEstoque = 0,
     required this.ativo,
   });
 
@@ -24,6 +26,7 @@ class SaleItemDraft {
   final String productNome;
   final int quantity;
   final int unitPriceCentavos;
+  final int stockAvailable;
 
   const SaleItemDraft({
     required this.id,
@@ -31,6 +34,7 @@ class SaleItemDraft {
     required this.productNome,
     required this.quantity,
     required this.unitPriceCentavos,
+    this.stockAvailable = 0,
   });
 
   int get totalCentavos => quantity * unitPriceCentavos;
@@ -41,6 +45,7 @@ class SaleItemDraft {
     String? productNome,
     int? quantity,
     int? unitPriceCentavos,
+    int? stockAvailable,
   }) {
     return SaleItemDraft(
       id: id ?? this.id,
@@ -48,6 +53,7 @@ class SaleItemDraft {
       productNome: productNome ?? this.productNome,
       quantity: quantity ?? this.quantity,
       unitPriceCentavos: unitPriceCentavos ?? this.unitPriceCentavos,
+      stockAvailable: stockAvailable ?? this.stockAvailable,
     );
   }
 }
@@ -59,6 +65,8 @@ class SaleDraft {
   final String? paymentMethod;
   final int installments;
   final int discountCentavos;
+  final int entryCentavos;
+  final String? entryPaymentMethodId;
   final DateTime soldAt;
   final List<SaleItemDraft> items;
 
@@ -69,6 +77,8 @@ class SaleDraft {
     this.paymentMethod,
     this.installments = 1,
     this.discountCentavos = 0,
+    this.entryCentavos = 0,
+    this.entryPaymentMethodId,
     required this.soldAt,
     this.items = const [],
   });
@@ -109,6 +119,7 @@ class SaleEntity {
   final int subtotalCentavos;
   final int discountCentavos;
   final int totalCentavos;
+  final int entryCentavos;
   final DateTime soldAt;
   final DateTime createdAt;
   final List<SaleItem> items;
@@ -125,6 +136,7 @@ class SaleEntity {
     required this.subtotalCentavos,
     required this.discountCentavos,
     required this.totalCentavos,
+    this.entryCentavos = 0,
     required this.soldAt,
     required this.createdAt,
     this.items = const [],

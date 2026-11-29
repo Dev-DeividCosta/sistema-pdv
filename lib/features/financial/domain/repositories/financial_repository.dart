@@ -7,4 +7,6 @@ abstract class FinancialRepository {
   Future<List<FinancialCity>> getCities();
   Future<List<FinancialEmployee>> getEmployees();
   Future<List<FinancialEntry>> getSales(FinancialQuery query);
+  Future<int> getCollectedCentavos(FinancialQuery query);
+  Future<List<FinancialCollection>> getCollections(FinancialQuery query);
 }

@@ -1,21 +1,24 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/widgets/forms/app_form_components.dart';
 import '../../../../core/widgets/forms/app_form_layout.dart';
+import '../../../../core/widgets/forms/app_form_select_field.dart';
 import '../../../employee/domain/entities/employee.dart';
+import '../../../employee/presentation/providers/employee_provider.dart';
 import '../../../sale/domain/entities/sale_status.dart';
+import '../../domain/entities/financial_city.dart';
 import '../../domain/entities/financial_query.dart';
+import '../providers/financial_provider.dart';
 import 'financial_results_page.dart';
 
-class FinancialPeriodPage extends ConsumerStatefulWidget {
-  final EmployeeEntity employee;
+const _allEmployeesValue = '__all_employees__';
+const _allCitiesValue = '__all_cities__';
 
-  const FinancialPeriodPage({
-    super.key,
-    required this.employee,
-  });
+class FinancialPeriodPage extends ConsumerStatefulWidget {
+  const FinancialPeriodPage({super.key});
 
   @override
   ConsumerState<FinancialPeriodPage> createState() => _FinancialPeriodPageState();
@@ -24,6 +27,8 @@ class FinancialPeriodPage extends ConsumerStatefulWidget {
 class _FinancialPeriodPageState extends ConsumerState<FinancialPeriodPage> {
   late final TextEditingController _startDateController;
   late final TextEditingController _endDateController;
+  late String _selectedEmployeeId;
+  late String _selectedCityId;
 
   @override
   void initState() {
@@ -33,6 +38,8 @@ class _FinancialPeriodPageState extends ConsumerState<FinancialPeriodPage> {
     _endDateController = TextEditingController(
       text: _formatDate(DateTime(today.year, today.month, today.day)),
     );
+    _selectedEmployeeId = _allEmployeesValue;
+    _selectedCityId = _allCitiesValue;
   }
 
   @override
@@ -44,29 +51,60 @@ class _FinancialPeriodPageState extends ConsumerState<FinancialPeriodPage> {
 
   @override
   Widget build(BuildContext context) {
+    final employeesAsync = ref.watch(employeesStreamProvider);
+    final citiesAsync = ref.watch(financialCitiesProvider);
     final startDate = _parseDate(_startDateController.text);
     final endDate = _parseDate(_endDateController.text);
-    final canContinue =
-        startDate != null && endDate != null && !endDate.isBefore(startDate);
+    final canContinue = startDate != null &&
+        endDate != null &&
+        !endDate.isBefore(startDate) &&
+        employeesAsync.hasValue &&
+        citiesAsync.hasValue;
 
     return AppFormLayout(
-      title: 'Período do Relatório',
+      title: 'Relatório Financeiro',
       appBarColor: AppMenuColors.company,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          AppFormSection(
-            icon: Icons.person_outline,
-            title: 'Funcionário selecionado',
+          const Padding(
+            padding: EdgeInsets.only(bottom: 16),
             child: Text(
-              widget.employee.apelido?.isNotEmpty == true
-                  ? '${widget.employee.apelido} • ${widget.employee.nome}'
-                  : widget.employee.nome,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 17,
-                fontWeight: FontWeight.w700,
-              ),
+              'Selecione o período e os filtros para consultar o relatório financeiro.',
+              style: TextStyle(color: Colors.white70, height: 1.4),
+            ),
+          ),
+          AppFormSection(
+            icon: Icons.people_alt_outlined,
+            title: 'Filtros do relatório',
+            child: Column(
+              children: [
+                employeesAsync.when(
+                  loading: () => const InputDecorator(
+                    decoration: InputDecoration(labelText: 'Funcionário'),
+                    child: LinearProgressIndicator(),
+                  ),
+                  error: (error, _) => _LoadErrorField(
+                    label: 'Não foi possível carregar funcionários.',
+                    onRetry: () => ref.invalidate(employeesStreamProvider),
+                  ),
+                  data: (employees) => _buildEmployeeSelect(
+                    employees.where((employee) => employee.isAtivo).toList(),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                citiesAsync.when(
+                  loading: () => const InputDecorator(
+                    decoration: InputDecoration(labelText: 'Cidade'),
+                    child: LinearProgressIndicator(),
+                  ),
+                  error: (error, _) => _LoadErrorField(
+                    label: 'Não foi possível carregar cidades.',
+                    onRetry: () => ref.invalidate(financialCitiesProvider),
+                  ),
+                  data: _buildCitySelect,
+                ),
+              ],
             ),
           ),
           const SizedBox(height: 16),
@@ -92,10 +130,7 @@ class _FinancialPeriodPageState extends ConsumerState<FinancialPeriodPage> {
                       onPressed: () {
                         final now = DateTime.now();
                         final today = DateTime(now.year, now.month, now.day);
-                        _setRange(
-                          today.subtract(const Duration(days: 29)),
-                          today,
-                        );
+                        _setRange(today.subtract(const Duration(days: 29)), today);
                       },
                     ),
                     _QuickRangeButton(
@@ -149,23 +184,69 @@ class _FinancialPeriodPageState extends ConsumerState<FinancialPeriodPage> {
           SizedBox(
             height: 52,
             child: ElevatedButton.icon(
-              onPressed: canContinue ? _openResults : null,
+              onPressed: canContinue
+                  ? () => _openResults(
+                        employeesAsync.valueOrNull ?? const [],
+                        citiesAsync.valueOrNull ?? const [],
+                      )
+                  : null,
               icon: const Icon(Icons.query_stats_outlined),
-              label: const Text('CONFIRMAR PERÍODO'),
+              label: const Text('VER RESULTADOS'),
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppMenuColors.company,
                 disabledBackgroundColor: Colors.grey[700],
                 foregroundColor: Colors.white,
                 disabledForegroundColor: Colors.white54,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
-                ),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                 textStyle: const TextStyle(fontWeight: FontWeight.bold),
               ),
             ),
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildEmployeeSelect(List<EmployeeEntity> employees) {
+    final active = <String, String>{_allEmployeesValue: 'Todos os funcionários'};
+    for (final employee in employees) {
+      final displayName = employee.apelido?.trim().isNotEmpty == true
+          ? '${employee.apelido} • ${employee.nome}'
+          : employee.nome;
+      active[employee.id] = '$displayName (${employee.tipo})';
+    }
+    if (!active.containsKey(_selectedEmployeeId)) {
+      _selectedEmployeeId = _allEmployeesValue;
+    }
+    return AppFormSelectField<String>(
+      label: 'Funcionário',
+      value: _selectedEmployeeId,
+      options: active,
+      sheetTitle: 'Selecione o funcionário',
+      primaryColor: AppMenuColors.company,
+      onChanged: (value) {
+        if (value != null) setState(() => _selectedEmployeeId = value);
+      },
+    );
+  }
+
+  Widget _buildCitySelect(List<FinancialCity> cities) {
+    final options = <String, String>{_allCitiesValue: 'Todas as cidades'};
+    for (final city in cities) {
+      options[city.id] = city.displayName;
+    }
+    if (!options.containsKey(_selectedCityId)) {
+      _selectedCityId = _allCitiesValue;
+    }
+    return AppFormSelectField<String>(
+      label: 'Cidade',
+      value: _selectedCityId,
+      options: options,
+      sheetTitle: 'Selecione a cidade',
+      primaryColor: AppMenuColors.company,
+      onChanged: (value) {
+        if (value != null) setState(() => _selectedCityId = value);
+      },
     );
   }
 
@@ -186,31 +267,63 @@ class _FinancialPeriodPageState extends ConsumerState<FinancialPeriodPage> {
     return date;
   }
 
-  void _openResults() {
+  void _openResults(List<EmployeeEntity> employees, List<FinancialCity> cities) {
     final startDate = _parseDate(_startDateController.text);
     final endDate = _parseDate(_endDateController.text);
-    if (startDate == null || endDate == null || endDate.isBefore(startDate)) {
-      return;
-    }
+    if (startDate == null || endDate == null || endDate.isBefore(startDate)) return;
+
+    final selectedEmployee = _selectedEmployeeId == _allEmployeesValue
+        ? null
+        : employees.where((employee) => employee.id == _selectedEmployeeId).firstOrNull;
+    final selectedCity = _selectedCityId == _allCitiesValue
+        ? null
+        : cities.where((city) => city.id == _selectedCityId).firstOrNull;
+    final isCityMode = selectedEmployee == null;
 
     final query = FinancialQuery(
-      cityId: null,
-      employeeId: widget.employee.id,
+      cityId: selectedCity?.id,
+      employeeId: selectedEmployee?.id,
       startDate: startDate,
       endDate: endDate,
-      statuses: [...SaleStatus.values.map((status) => status.value), 'voucher'],
+      statuses: [
+        ...SaleStatus.values.map((status) => status.value),
+        'voucher',
+      ],
     );
 
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => FinancialResultsPage(
           query: query,
-          cityLabel: 'Todas as cidades',
-          employeeLabel: widget.employee.nome,
+          cityLabel: selectedCity?.displayName ?? 'Todas as cidades',
+          employeeLabel: selectedEmployee?.tipo ?? 'Todos os tipos',
+          commissionPercent: selectedEmployee?.commissionPercent ?? 10,
+          collectionCommissionPercent:
+              selectedEmployee?.collectionCommissionPercent ?? 10,
+          cityMode: isCityMode,
         ),
       ),
     );
   }
+}
+
+class _LoadErrorField extends StatelessWidget {
+  final String label;
+  final VoidCallback onRetry;
+
+  const _LoadErrorField({required this.label, required this.onRetry});
+
+  @override
+  Widget build(BuildContext context) => Row(
+        children: [
+          Expanded(child: Text(label, style: const TextStyle(color: Colors.white70))),
+          IconButton(
+            tooltip: 'Tentar novamente',
+            onPressed: onRetry,
+            icon: const Icon(Icons.refresh, color: Colors.white70),
+          ),
+        ],
+      );
 }
 
 class _DateInputField extends StatelessWidget {

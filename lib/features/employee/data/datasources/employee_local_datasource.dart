@@ -32,7 +32,10 @@ class EmployeeLocalDataSource {
             apelido,
             cpf,
             is_ativo,
-            created_at
+            created_at,
+            commission_percent,
+            collection_commission_percent,
+            tipo
           FROM employees
           WHERE is_deleted = 0
           ORDER BY nome COLLATE NOCASE
@@ -65,15 +68,21 @@ class EmployeeLocalDataSource {
         cpf,
         is_ativo,
         is_deleted,
-        created_at
+        created_at,
+        commission_percent,
+        collection_commission_percent,
+        tipo
       )
-      VALUES (?, ?, ?, ?, ?, 0, ?)
+      VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?, ?)
       ON CONFLICT(id) DO UPDATE SET
         nome = excluded.nome,
         apelido = excluded.apelido,
         cpf = excluded.cpf,
         is_ativo = excluded.is_ativo,
-        is_deleted = 0
+        is_deleted = 0,
+        commission_percent = excluded.commission_percent,
+        collection_commission_percent = excluded.collection_commission_percent,
+        tipo = excluded.tipo
       ''',
       [
         employee.id,
@@ -82,6 +91,9 @@ class EmployeeLocalDataSource {
         employee.cpf,
         employee.isAtivo ? 1 : 0,
         employee.createdAt.toIso8601String(),
+        employee.commissionPercent,
+        employee.collectionCommissionPercent,
+        employee.tipo,
       ],
     );
 
