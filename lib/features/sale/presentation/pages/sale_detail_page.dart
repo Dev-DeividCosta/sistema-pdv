@@ -70,6 +70,53 @@ class SaleDetailPage extends ConsumerWidget {
     );
   }
 
+  Future<void> _confirmDelete(
+    BuildContext context,
+    WidgetRef ref,
+    SaleEntity sale,
+  ) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Excluir venda?'),
+        content: const Text(
+          'A venda será removida do histórico e dos relatórios, e os itens '
+          'serão devolvidos ao estoque. Pagamentos já registrados não serão '
+          'estornados. Deseja continuar?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('CANCELAR'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Colors.red.shade700,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('EXCLUIR VENDA'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+
+    try {
+      await ref.read(deleteSaleProvider.notifier).deleteSale(sale.id);
+      if (!context.mounted) return;
+      Navigator.of(context).pop(true);
+    } catch (error) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Não foi possível excluir a venda: $error'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  }
+
   Widget _buildContent(
     BuildContext context,
     WidgetRef ref,
@@ -143,6 +190,7 @@ class SaleDetailPage extends ConsumerWidget {
     String? customerName,
     String? employeeName,
   ) {
+    final isDeletingSale = ref.watch(deleteSaleProvider).isLoading;
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(color: const Color(0xFF262626), borderRadius: BorderRadius.circular(16)),
@@ -171,6 +219,31 @@ class SaleDetailPage extends ConsumerWidget {
                   ],
                 ),
               ),
+              OutlinedButton.icon(
+                onPressed: isDeletingSale
+                    ? null
+                    : () => _confirmDelete(context, ref, sale),
+                icon: Icon(
+                  isDeletingSale ? Icons.hourglass_top : Icons.delete_outline,
+                  size: 17,
+                ),
+                label: Text(isDeletingSale ? 'Aguarde' : 'Excluir venda'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: Colors.redAccent,
+                  disabledForegroundColor: Colors.white54,
+                  side: BorderSide(
+                    color: isDeletingSale ? Colors.white24 : Colors.redAccent,
+                  ),
+                  minimumSize: const Size(0, 40),
+                  padding: const EdgeInsets.symmetric(horizontal: 9),
+                  visualDensity: VisualDensity.compact,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  textStyle: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+              ),
+              const SizedBox(width: 4),
               IconButton(
                 tooltip: 'Compartilhar comprovante da compra',
                 onPressed: () => _shareSale(context, sale, customer, employee, company),
@@ -200,7 +273,19 @@ class SaleDetailPage extends ConsumerWidget {
           if (sale.customerId != null && customerName == null)
             _metadata('ID do cliente', sale.customerId!),
           _metadata('Vendedor', employeeName ?? (sale.employeeId == null ? 'Não informado' : 'Vendedor vinculado')),
-          _metadata('Parcelas', _getInstallmentsText(sale.totalCentavos, sale.installments)),
+          _metadata(
+            'Entrada',
+            sale.entryCentavos > 0 ? _money(sale.entryCentavos) : 'Nenhuma',
+          ),
+          _metadata(
+            'Parcelas',
+            sale.entryCentavos > 0 && sale.entryCentavos >= sale.totalCentavos
+                ? 'Sem saldo parcelado'
+                : _getInstallmentsText(
+                    sale.totalCentavos - sale.entryCentavos,
+                    sale.installments,
+                  ),
+          ),
           const SizedBox(height: 8),
           const Divider(color: Colors.white12, height: 1),
           const SizedBox(height: 8),
@@ -345,7 +430,15 @@ class SaleDetailPage extends ConsumerWidget {
                       _money(payment.amountCentavos),
                       style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 18),
                     ),
-                    const SizedBox(height: 6),
+                    if (payment.id.startsWith('entry-')) ...[
+                      const SizedBox(height: 3),
+                      const Text(
+                        'Entrada recebida na venda',
+                        style: TextStyle(color: Color(0xFF86C5A6), fontSize: 12),
+                      ),
+                      const SizedBox(height: 5),
+                    ] else
+                      const SizedBox(height: 6),
                     _paymentStatusTag(payment.paymentStatus),
                   ],
                 ),

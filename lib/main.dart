@@ -1,18 +1,25 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:powersync/powersync.dart';
 import 'package:path/path.dart';
 import 'package:path_provider/path_provider.dart';
 
+import 'package:sistema_pdv/app/config/supabase_config.dart';
+import 'package:sistema_pdv/app/config/windows_oauth_protocol.dart';
 import 'package:sistema_pdv/app/database/app_database.dart';
 import 'package:sistema_pdv/app/database/powersync_schema.dart';
 import 'package:sistema_pdv/app/providers/app_database_provider.dart';
-import 'package:sistema_pdv/features/home/presentation/builders/dashboard_menu_builder.dart';
-import 'package:sistema_pdv/features/home/presentation/pages/dashboard_screen.dart';
+import 'package:sistema_pdv/features/auth/presentation/auth_gate.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await registerWindowsOAuthProtocol(SupabaseConfig.authScheme);
+  await Supabase.initialize(
+    url: SupabaseConfig.url,
+    publishableKey: SupabaseConfig.anonkey,
+  );
 
   final dir = await getApplicationSupportDirectory();
   final dbPath = join(dir.path, 'sistema_pdv.sqlite');
@@ -56,9 +63,7 @@ class MeuPDVApp extends StatelessWidget {
       // cada tela tenha uma aparência diferente conforme o sistema.
       theme: appTheme,
       darkTheme: appTheme,
-      home: DashboardScreen(
-        builder: DashboardBuilderImpl(),
-      ),
+      home: const AuthGate(),
     );
   }
 

@@ -7,6 +7,7 @@ import '../../../../core/utils/cpf_validator.dart';
 import '../../../../core/utils/input_formatters.dart';
 import '../../../../core/widgets/forms/app_form_components.dart';
 import '../../../../core/widgets/forms/app_form_layout.dart';
+import '../../../../core/widgets/forms/app_form_select_field.dart';
 import '../../../../core/widgets/forms/app_form_status_card.dart';
 import '../../../../core/widgets/forms/app_form_text_field.dart';
 import '../../../../core/widgets/forms/form_mode.dart';
@@ -34,6 +35,9 @@ class _EmployeeFormPageState extends ConsumerState<EmployeeFormPage> {
   late final TextEditingController _nomeController;
   late final TextEditingController _apelidoController;
   late final TextEditingController _cpfController;
+  late final TextEditingController _commissionController;
+  late final TextEditingController _collectionCommissionController;
+  String? _tipo;
   late bool _isAtivo;
 
   bool get _isReadOnly => _currentMode.isReadOnly;
@@ -47,6 +51,11 @@ class _EmployeeFormPageState extends ConsumerState<EmployeeFormPage> {
     _nomeController = TextEditingController(text: e?.nome ?? '');
     _apelidoController = TextEditingController(text: e?.apelido ?? '');
     _cpfController = TextEditingController(text: e?.cpf ?? '');
+    _commissionController = TextEditingController(text: (e?.commissionPercent ?? 10).toString().replaceAll('.', ','));
+    _collectionCommissionController = TextEditingController(
+      text: (e?.collectionCommissionPercent ?? 10).toString().replaceAll('.', ','),
+    );
+    _tipo = e?.tipo;
     _isAtivo = e?.isAtivo ?? true;
   }
 
@@ -55,6 +64,8 @@ class _EmployeeFormPageState extends ConsumerState<EmployeeFormPage> {
     _nomeController.dispose();
     _apelidoController.dispose();
     _cpfController.dispose();
+    _commissionController.dispose();
+    _collectionCommissionController.dispose();
     super.dispose();
   }
 
@@ -76,6 +87,18 @@ class _EmployeeFormPageState extends ConsumerState<EmployeeFormPage> {
     );
   }
 
+  double get _commissionValue => double.tryParse(_commissionController.text.trim().replaceAll(',', '.')) ?? 10;
+  double get _collectionCommissionValue =>
+      double.tryParse(_collectionCommissionController.text.trim().replaceAll(',', '.')) ?? 10;
+
+  String? _commissionValidator(String? value) {
+    if (_isReadOnly) return null;
+    final parsed = double.tryParse((value ?? '').trim().replaceAll(',', '.'));
+    if (parsed == null) return 'Informe um percentual válido';
+    if (parsed < 0 || parsed > 100) return 'A comissão deve ficar entre 0% e 100%';
+    return null;
+  }
+
   void _save() {
     if (_isReadOnly || !_formKey.currentState!.validate()) return;
     
@@ -86,12 +109,18 @@ class _EmployeeFormPageState extends ConsumerState<EmployeeFormPage> {
             apelido: _optional(_apelidoController),
             cpf: _optional(_cpfController),
             isAtivo: _isAtivo,
+            commissionPercent: _commissionValue,
+            collectionCommissionPercent: _collectionCommissionValue,
+            tipo: _tipo!,
           )
         : EmployeeEntity.createNew(
             nome: _nomeController.text.trim(),
             apelido: _optional(_apelidoController),
             cpf: _optional(_cpfController),
             isAtivo: _isAtivo,
+            commissionPercent: _commissionValue,
+            collectionCommissionPercent: _collectionCommissionValue,
+            tipo: _tipo!,
           );
           
     ref.read(employeeFormProvider.notifier).saveEmployee(employeeToSave);
@@ -173,6 +202,38 @@ class _EmployeeFormPageState extends ConsumerState<EmployeeFormPage> {
                     keyboardType: TextInputType.number,
                     inputFormatters: [CpfInputFormatter()],
                     validator: _cpfValidator,
+                  ),
+                  const SizedBox(height: 12),
+                  AppFormSelectField<String>(
+                    label: 'Tipo de funcionário',
+                    value: _tipo,
+                    options: const {'Vendedor': 'Vendedor', 'Cobrador': 'Cobrador'},
+                    readOnly: _isReadOnly,
+                    onReadOnlyTap: _requestEdit,
+                    onChanged: (value) {
+                      if (value != null) setState(() => _tipo = value);
+                    },
+                    validator: (value) => !_isReadOnly && (value == null || value.trim().isEmpty)
+                        ? 'O cargo é obrigatório'
+                        : null,
+                  ),
+                  const SizedBox(height: 12),
+                  AppFormTextField(
+                    controller: _commissionController,
+                    label: 'Comissão sobre vendas (%)',
+                    readOnly: _isReadOnly,
+                    onReadOnlyTap: _requestEdit,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    validator: _commissionValidator,
+                  ),
+                  const SizedBox(height: 12),
+                  AppFormTextField(
+                    controller: _collectionCommissionController,
+                    label: 'Comissão sobre cobranças recebidas (%)',
+                    readOnly: _isReadOnly,
+                    onReadOnlyTap: _requestEdit,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    validator: _commissionValidator,
                   ),
                 ],
               ),

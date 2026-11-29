@@ -301,13 +301,24 @@ class _FinancialPageState extends ConsumerState<FinancialPage> {
       endDate: endDate,
       statuses: _selectedStatuses.toList(),
     );
+    final selectedEmployee = _selectedEmployeeValue == _allEmployeesValue
+        ? null
+        : ref.read(financialEmployeesProvider).valueOrNull?.firstWhere(
+              (employee) => employee.id == _selectedEmployeeValue,
+              orElse: () => const FinancialEmployee(
+                id: '',
+                name: 'Funcionário',
+              ),
+            );
 
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => FinancialResultsPage(
           query: query,
           cityLabel: cityLabel,
-          employeeLabel: _selectedEmployeeValue == _allEmployeesValue ? 'Todos os funcionários' : (ref.read(financialEmployeesProvider).valueOrNull?.firstWhere((e) => e.id == _selectedEmployeeValue, orElse: () => FinancialEmployee(id: '', name: 'Funcionário')).name ?? 'Funcionário'),
+          employeeLabel: _selectedEmployeeValue == _allEmployeesValue
+              ? 'Todos os tipos'
+              : selectedEmployee?.type ?? 'Funcionário',
         ),
       ),
     );

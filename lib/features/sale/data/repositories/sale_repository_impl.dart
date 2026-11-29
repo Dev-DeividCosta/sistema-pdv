@@ -36,4 +36,7 @@ class SaleRepositoryImpl implements SaleRepository {
   @override
   Future<void> updateStatus(String saleId, String status) =>
       _localDataSource.updateStatus(saleId, status);
+
+  @override
+  Future<void> deleteSale(String saleId) => _localDataSource.deleteSale(saleId);
 }

@@ -57,6 +57,7 @@ class SaleCart extends StatelessWidget {
               onIncrement: () => onIncrement(items[index].id),
               onDecrement: () => onDecrement(items[index].id),
               onRemove: () => onRemove(items[index].id),
+              canIncrement: items[index].quantity < items[index].stockAvailable,
             ),
             if (index != items.length - 1)
               const Divider(color: Colors.white12, height: 1),
@@ -72,12 +73,14 @@ class _CartItemTile extends StatelessWidget {
   final VoidCallback onIncrement;
   final VoidCallback onDecrement;
   final VoidCallback onRemove;
+  final bool canIncrement;
 
   const _CartItemTile({
     required this.item,
     required this.onIncrement,
     required this.onDecrement,
     required this.onRemove,
+    required this.canIncrement,
   });
 
   @override
@@ -104,6 +107,14 @@ class _CartItemTile extends StatelessWidget {
                   '${_money(item.unitPriceCentavos)} cada  •  ${_money(item.totalCentavos)}',
                   style: TextStyle(color: Colors.grey[400], fontSize: 12),
                 ),
+                const SizedBox(height: 3),
+                Text(
+                  'No carrinho: ${item.quantity} / ${item.stockAvailable} disponíveis',
+                  style: TextStyle(
+                    color: canIncrement ? Colors.white54 : Colors.orangeAccent,
+                    fontSize: 11,
+                  ),
+                ),
               ],
             ),
           ),
@@ -118,8 +129,11 @@ class _CartItemTile extends StatelessWidget {
           ),
           IconButton(
             tooltip: 'Aumentar quantidade',
-            icon: const Icon(Icons.add_circle_outline, color: Colors.white70),
-            onPressed: onIncrement,
+            icon: Icon(
+              Icons.add_circle_outline,
+              color: canIncrement ? Colors.white70 : Colors.white24,
+            ),
+            onPressed: canIncrement ? onIncrement : null,
           ),
           IconButton(
             tooltip: 'Remover item',

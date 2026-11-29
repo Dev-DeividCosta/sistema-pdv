@@ -79,6 +79,7 @@ class SaleCartNotifier extends AutoDisposeNotifier<SaleCartState> {
   SaleCartState build() => const SaleCartState();
 
   void addProduct(SaleProduct product) {
+    if (product.quantidadeEstoque <= 0) return;
     final index = state.items.indexWhere((item) => item.productId == product.id);
     if (index < 0) {
       state = SaleCartState(
@@ -90,6 +91,7 @@ class SaleCartNotifier extends AutoDisposeNotifier<SaleCartState> {
             productNome: product.nomeProduto,
             quantity: 1,
             unitPriceCentavos: product.precoVendaCentavos,
+            stockAvailable: product.quantidadeEstoque,
           ),
         ],
         customerId: state.customerId,
@@ -102,7 +104,11 @@ class SaleCartNotifier extends AutoDisposeNotifier<SaleCartState> {
 
     final updatedItems = [...state.items];
     final item = updatedItems[index];
-    updatedItems[index] = item.copyWith(quantity: item.quantity + 1);
+    if (item.quantity >= product.quantidadeEstoque) return;
+    updatedItems[index] = item.copyWith(
+      quantity: item.quantity + 1,
+      stockAvailable: product.quantidadeEstoque,
+    );
     _replaceItems(updatedItems);
   }
 
@@ -110,6 +116,7 @@ class SaleCartNotifier extends AutoDisposeNotifier<SaleCartState> {
     final items = [...state.items];
     final index = items.indexWhere((item) => item.id == itemId);
     if (index < 0) return;
+    if (items[index].quantity >= items[index].stockAvailable) return;
     items[index] = items[index].copyWith(quantity: items[index].quantity + 1);
     _replaceItems(items);
   }
@@ -232,6 +239,33 @@ class UpdateSaleStatusNotifier extends AutoDisposeAsyncNotifier<void> {
 
 final updateSaleStatusProvider = AutoDisposeAsyncNotifierProvider<
     UpdateSaleStatusNotifier, void>(UpdateSaleStatusNotifier.new);
+
+class DeleteSaleNotifier extends AutoDisposeAsyncNotifier<void> {
+  @override
+  FutureOr<void> build() {}
+
+  Future<void> deleteSale(String saleId) async {
+    var disposed = false;
+    ref.onDispose(() => disposed = true);
+    state = const AsyncLoading();
+    try {
+      await ref.read(saleRepositoryProvider).deleteSale(saleId);
+      if (disposed) return;
+      state = const AsyncData<void>(null);
+      ref.invalidate(saleByIdProvider(saleId));
+      ref.invalidate(saleHistoryStreamProvider);
+    } catch (error, stackTrace) {
+      if (disposed) return;
+      state = AsyncError<void>(error, stackTrace);
+      rethrow;
+    }
+  }
+}
+
+final deleteSaleProvider =
+    AutoDisposeAsyncNotifierProvider<DeleteSaleNotifier, void>(
+  DeleteSaleNotifier.new,
+);
 
 final completeSaleProvider =
     AutoDisposeAsyncNotifierProvider<CompleteSaleNotifier, void>(

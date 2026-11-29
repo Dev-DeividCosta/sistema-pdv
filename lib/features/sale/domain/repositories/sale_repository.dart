@@ -10,4 +10,6 @@ abstract class SaleRepository {
   Future<void> completeSale(SaleDraft draft);
 
   Future<void> updateStatus(String saleId, String status);
+
+  Future<void> deleteSale(String saleId);
 }

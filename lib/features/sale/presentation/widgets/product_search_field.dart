@@ -16,7 +16,7 @@ class ProductSearchField extends StatefulWidget {
 }
 
 class _ProductSearchFieldState extends State<ProductSearchField> {
-  static const _productItemExtent = 72.0;
+  static const _productItemExtent = 84.0;
 
   final _controller = TextEditingController();
   String _query = '';
@@ -81,6 +81,7 @@ class _ProductSearchFieldState extends State<ProductSearchField> {
 
                     return ListTile(
                       dense: true,
+                      enabled: product.quantidadeEstoque > 0,
                       contentPadding: const EdgeInsets.symmetric(horizontal: 16),
                       leading: const Icon(
                         Icons.inventory_2_outlined,
@@ -91,16 +92,26 @@ class _ProductSearchFieldState extends State<ProductSearchField> {
                         style: const TextStyle(color: Colors.white),
                       ),
                       subtitle: Text(
-                        product.codigoBarras == null
-                            ? 'Preço: ${_money(product.precoVenda)}'
-                            : '${product.codigoBarras}  •  ${_money(product.precoVenda)}',
+                        product.quantidadeEstoque <= 0
+                            ? 'SEM ESTOQUE  •  ${_money(product.precoVenda)}'
+                            : '${_money(product.precoVenda)}  •  '
+                                'Estoque disponível: ${product.quantidadeEstoque}'
+                                '${product.codigoBarras == null ? '' : '  •  ${product.codigoBarras}'}',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(color: Colors.grey[400]),
                       ),
-                      trailing: const Icon(
-                        Icons.add_circle_outline,
-                        color: Colors.white70,
+                      trailing: Icon(
+                        product.quantidadeEstoque <= 0
+                            ? Icons.block_outlined
+                            : Icons.add_circle_outline,
+                        color: product.quantidadeEstoque <= 0
+                            ? Colors.redAccent
+                            : Colors.white70,
                       ),
-                      onTap: () {
+                      onTap: product.quantidadeEstoque <= 0
+                          ? null
+                          : () {
                         widget.onProductSelected(product);
                         _controller.clear();
                         setState(() => _query = ''); 

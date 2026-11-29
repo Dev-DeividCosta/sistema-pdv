@@ -1,14 +1,22 @@
-import 'dart:async';
-
+import 'package:drift/drift.dart' show Variable;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../app/providers/app_database_provider.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/widgets/navigation/app_app_bar.dart';
 import '../../../../core/widgets/navigation/app_navigation_bar.dart';
+import '../../../employee/domain/entities/employee.dart';
+import '../../../employee/presentation/pages/employee_hub_page.dart';
+import '../../../employee/presentation/pages/employee_voucher_page.dart';
+import '../../../employee/presentation/providers/employee_provider.dart';
+import '../../../customer/domain/entities/customer.dart';
+import '../../../customer/presentation/pages/customer_hub_page.dart';
+import '../../../customer/presentation/providers/customer_form_provider.dart';
 import '../../../sale/domain/entities/sale_status.dart';
 import '../../../sale/presentation/pages/sale_detail_page.dart';
 import '../../domain/entities/financial_entry.dart';
+import '../../domain/entities/financial_employee.dart';
 import '../../domain/entities/financial_query.dart';
 import '../providers/financial_provider.dart';
 
@@ -16,12 +24,18 @@ class FinancialResultsPage extends ConsumerStatefulWidget {
   final FinancialQuery query;
   final String cityLabel;
   final String employeeLabel;
+  final double commissionPercent;
+  final double collectionCommissionPercent;
+  final bool? cityMode;
 
   const FinancialResultsPage({
     super.key,
     required this.query,
     required this.cityLabel,
     required this.employeeLabel,
+    this.commissionPercent = 10,
+    this.collectionCommissionPercent = 10,
+    this.cityMode,
   });
 
   @override
@@ -29,36 +43,155 @@ class FinancialResultsPage extends ConsumerStatefulWidget {
 }
 
 class _FinancialResultsPageState extends ConsumerState<FinancialResultsPage> {
-  Timer? _refreshTimer;
-
-  void _safeInvalidateReport() {
-    if (!mounted) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      final isCurrentRoute = ModalRoute.of(context)?.isCurrent ?? false;
-      if (isCurrentRoute) {
-        ref.invalidate(financialReportProvider(widget.query));
-      }
-    });
-  }
+  late Future<List<_CustomerPaymentRank>> _customerRankingFuture;
 
   @override
   void initState() {
     super.initState();
-    _refreshTimer = Timer.periodic(const Duration(seconds: 5), (_) {
-      _safeInvalidateReport();
-    });
+    _customerRankingFuture = _loadCustomerPaymentRanking(widget.query);
   }
 
   @override
-  void dispose() {
-    _refreshTimer?.cancel();
-    super.dispose();
+  void didUpdateWidget(covariant FinancialResultsPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.query != widget.query) {
+      _customerRankingFuture = _loadCustomerPaymentRanking(widget.query);
+    }
+  }
+
+  Future<List<_CustomerPaymentRank>> _loadCustomerPaymentRanking(
+    FinancialQuery query,
+  ) async {
+    final db = ref.read(appDatabaseProvider);
+    await db.ensureSalesTables();
+    final cityClause = query.cityId == null ? '' : 'AND c.city_id = ?';
+    final rows = await db.customSelect(
+      '''
+      WITH payment_summary AS (
+        SELECT sale_id,
+               SUM(amount_centavos) AS paid_centavos,
+               MAX(paid_at) AS last_payment_at
+        FROM sale_payments
+        WHERE payment_status = 'pagamento_concluido'
+          AND amount_centavos > 0
+        GROUP BY sale_id
+      ), customer_sales AS (
+        SELECT s.customer_id,
+               COUNT(*) AS purchase_count,
+               SUM(CASE
+                 WHEN s.status IN ('returned', 'cancelled', 'cancelado') THEN 0
+                 WHEN s.total_centavos > COALESCE(p.paid_centavos, 0)
+                   THEN s.total_centavos - COALESCE(p.paid_centavos, 0)
+                 ELSE 0
+               END) AS outstanding_centavos,
+               MIN(CASE
+                 WHEN s.status NOT IN ('returned', 'cancelled', 'cancelado')
+                      AND s.total_centavos > COALESCE(p.paid_centavos, 0)
+                   THEN COALESCE(p.last_payment_at, s.sold_at)
+                 ELSE NULL
+               END) AS pending_reference_at,
+               MIN(CASE
+                 WHEN s.status NOT IN ('returned', 'cancelled', 'cancelado')
+                      AND s.total_centavos > COALESCE(p.paid_centavos, 0)
+                      AND p.last_payment_at IS NOT NULL
+                   THEN p.last_payment_at
+                 ELSE NULL
+               END) AS pending_payment_reference_at
+        FROM sales s
+        LEFT JOIN payment_summary p ON p.sale_id = s.id
+        WHERE s.is_deleted = 0
+        GROUP BY s.customer_id
+      )
+      SELECT c.id AS customer_id,
+             c.apelido AS customer_nickname,
+             c.nome AS customer_name,
+             COALESCE(cs.purchase_count, 0) AS purchase_count,
+             COALESCE(cs.outstanding_centavos, 0) AS outstanding_centavos,
+             cs.pending_reference_at,
+             cs.pending_payment_reference_at
+      FROM customers c
+      INNER JOIN customer_sales cs ON cs.customer_id = c.id
+      WHERE c.is_deleted = 0
+        AND cs.outstanding_centavos > 0
+        $cityClause
+      ORDER BY cs.pending_reference_at ASC,
+               c.apelido COLLATE NOCASE,
+               c.nome COLLATE NOCASE
+      ''',
+      variables: [
+        if (query.cityId != null) Variable<String>(query.cityId!),
+      ],
+    ).get();
+
+    return rows.map((row) {
+      final nickname = row.readNullable<String>('customer_nickname')?.trim() ?? '';
+      final name = row.readNullable<String>('customer_name')?.trim() ?? '';
+      final customerName = nickname.isEmpty
+          ? (name.isEmpty ? 'Cliente não informado' : name)
+          : name.isEmpty || nickname.toLowerCase() == name.toLowerCase()
+              ? nickname
+              : '$nickname — $name';
+      final pendingReferenceAt =
+          row.read<String>('pending_reference_at');
+      final pendingPaymentReferenceAt =
+          row.readNullable<String>('pending_payment_reference_at');
+      return _CustomerPaymentRank(
+        customerId: row.read<String>('customer_id'),
+        customerName: customerName,
+        purchaseCount: row.read<int>('purchase_count'),
+        outstandingCentavos: row.read<int>('outstanding_centavos'),
+        pendingReferenceAt: DateTime.parse(pendingReferenceAt).toLocal(),
+        referenceIsPayment: pendingPaymentReferenceAt == pendingReferenceAt,
+      );
+    }).toList(growable: false);
+  }
+
+  Future<void> _refreshReportAndRanking() async {
+    final rankingFuture = _loadCustomerPaymentRanking(widget.query);
+    setState(() => _customerRankingFuture = rankingFuture);
+    ref.invalidate(financialReportProvider(widget.query));
+    await ref.read(financialReportProvider(widget.query).future);
+    await rankingFuture;
   }
 
   @override
   Widget build(BuildContext context) {
+    final isCityMode = widget.cityMode ?? widget.query.cityId != null;
     final report = ref.watch(financialReportProvider(widget.query));
+    final employees = ref.watch(financialEmployeesProvider).valueOrNull ??
+        const <FinancialEmployee>[];
+    final employeeEntities = ref.watch(employeesStreamProvider).valueOrNull ??
+        const <EmployeeEntity>[];
+    final customerEntities = ref.watch(customersStreamProvider).valueOrNull ??
+        const <CustomerEntity>[];
+    FinancialEmployee? selectedEmployee;
+    EmployeeEntity? selectedEmployeeEntity;
+    if (widget.query.employeeId != null) {
+      for (final employee in employees) {
+        if (employee.id == widget.query.employeeId) {
+          selectedEmployee = employee;
+        }
+      }
+      for (final employee in employeeEntities) {
+        if (employee.id == widget.query.employeeId) {
+          selectedEmployeeEntity = employee;
+          break;
+        }
+      }
+    }
+    final openEmployeeDetails = selectedEmployeeEntity == null
+        ? null
+        : () async {
+            await Navigator.of(context).push<void>(
+              MaterialPageRoute<void>(
+                builder: (_) => EmployeeHubPage(employee: selectedEmployeeEntity!),
+              ),
+            );
+            if (!mounted) return;
+            ref.invalidate(employeesStreamProvider);
+            ref.invalidate(financialEmployeesProvider);
+            ref.invalidate(financialReportProvider(widget.query));
+          };
     final colors = Theme.of(context).colorScheme;
     return Scaffold(
       extendBody: true,
@@ -68,7 +201,7 @@ class _FinancialResultsPageState extends ConsumerState<FinancialResultsPage> {
       ),
       bottomNavigationBar: const AppNavigationBar(),
       body: RefreshIndicator.adaptive(
-        onRefresh: () => ref.refresh(financialReportProvider(widget.query).future),
+        onRefresh: _refreshReportAndRanking,
         child: CustomScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
@@ -82,13 +215,32 @@ class _FinancialResultsPageState extends ConsumerState<FinancialResultsPage> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         const SizedBox(height: 4),
-                        _SelectedEmployeeCard(employeeLabel: widget.employeeLabel),
+                        _SelectedEmployeeCard(
+                          employeeType: selectedEmployee?.type ??
+                              (widget.query.employeeId == null
+                                  ? 'Funcionários'
+                                  : widget.employeeLabel),
+                          employeeName: selectedEmployee?.name ??
+                              (widget.query.employeeId == null
+                                  ? 'Todos os funcionários'
+                                  : 'Funcionário não encontrado'),
+                          icon: Icons.person_outline,
+                          onTap: openEmployeeDetails,
+                        ),
+                        const SizedBox(height: 10),
+                        _SelectedEmployeeCard(
+                          employeeType: 'Cidade',
+                          employeeName: widget.cityLabel,
+                          icon: Icons.location_city_outlined,
+                        ),
                         const SizedBox(height: 10),
                         _AppliedFiltersCard(
                           query: widget.query,
                         ),
                         const SizedBox(height: 18),
                         report.when(
+                          skipLoadingOnRefresh: true,
+                          skipLoadingOnReload: true,
                           loading: () => const _LoadingResults(),
                           error: (error, _) => _ErrorResults(
                             onRetry: () => ref.invalidate(financialReportProvider(widget.query)),
@@ -97,20 +249,82 @@ class _FinancialResultsPageState extends ConsumerState<FinancialResultsPage> {
                             final sales = data.groups
                                 .expand((group) => group.sales)
                                 .toList(growable: false);
+                            final employeesById = <String, EmployeeEntity>{
+                              for (final employee in employeeEntities)
+                                employee.id: employee,
+                            };
                             final actualSales = sales
                                 .where((sale) => sale.saleStatus != 'voucher')
                                 .toList(growable: false);
+                            final collectionCount = data.groups
+                                .expand((group) => group.collections)
+                                .length;
+                            final commissionBaseCentavos = sales
+                                .where((sale) =>
+                                    sale.saleStatus != 'voucher' &&
+                                    sale.saleStatus != SaleStatus.returned.value)
+                                .fold<int>(0, (total, sale) => total + sale.amountCentavos);
+                            final voucherTotalCentavos = sales
+                                .where((sale) => sale.saleStatus == 'voucher')
+                                .fold<int>(0, (total, sale) => total + sale.amountCentavos);
                             return Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                _TotalCard(
-                                  totalCentavos: data.totalCentavos,
-                                  paidCentavos: data.paidCentavos,
-                                  pendingCentavos: data.pendingCentavos,
-                                  netTotalCentavos: data.netTotalCentavos,
-                                  saleCount: actualSales.length,
-                                  statusTotals: data.statusTotals,
-                                  sales: sales,
+                        _TotalCard(
+                          totalCentavos: data.totalCentavos,
+                          paidCentavos: data.collectedCentavos,
+                          pendingCentavos: data.pendingCentavos,
+                          netTotalCentavos: data.netTotalCentavos,
+                          commissionPercent: selectedEmployeeEntity?.commissionPercent ??
+                              widget.commissionPercent,
+                          collectionCommissionPercent:
+                              selectedEmployeeEntity?.collectionCommissionPercent ??
+                                  widget.collectionCommissionPercent,
+                          showCommission: !isCityMode,
+                          commissionBaseCentavos: commissionBaseCentavos,
+                          collectionCommissionBaseCentavos: data.collectedCentavos,
+                          voucherTotalCentavos: voucherTotalCentavos,
+                          saleCount: actualSales.length,
+                          collectionCount: collectionCount,
+                          isSeller: (selectedEmployee?.type ?? widget.employeeLabel)
+                                  .trim()
+                                  .toLowerCase() ==
+                              'vendedor',
+                          isCollector: (selectedEmployee?.type ?? widget.employeeLabel)
+                                  .trim()
+                                  .toLowerCase() ==
+                              'cobrador',
+                          onCommissionTap: openEmployeeDetails,
+                          statusTotals: data.statusTotals,
+                          sales: sales,
+                                ),
+                                const SizedBox(height: 14),
+                                FutureBuilder<List<_CustomerPaymentRank>>(
+                                  future: _customerRankingFuture,
+                                  builder: (context, rankingSnapshot) =>
+                                      _CustomerPaymentRankingCard(
+                                    customers: rankingSnapshot.data ?? const [],
+                                    isLoading:
+                                        rankingSnapshot.connectionState ==
+                                            ConnectionState.waiting &&
+                                        !rankingSnapshot.hasData,
+                                    hasError: rankingSnapshot.hasError,
+                                    onCustomerTap: (rank) {
+                                      CustomerEntity? customer;
+                                      for (final item in customerEntities) {
+                                        if (item.id == rank.customerId) {
+                                          customer = item;
+                                          break;
+                                        }
+                                      }
+                                      if (customer == null || !mounted) return;
+                                      Navigator.of(context).push<void>(
+                                        MaterialPageRoute<void>(
+                                          builder: (_) => CustomerHubPage(customer: customer!),
+                                        ),
+                                      );
+                                    },
+                                  ),
                                 ),
                                 const SizedBox(height: 25),
                                 Row(
@@ -138,7 +352,17 @@ class _FinancialResultsPageState extends ConsumerState<FinancialResultsPage> {
                                   ...data.groups.map(
                                     (group) => Padding(
                                       padding: const EdgeInsets.only(bottom: 12),
-                                      child: _DaySalesSection(group: group),
+                                      child: _DaySalesSection(
+                                        group: group,
+                                        employeesById: employeesById,
+                                        showVoucherOwner: widget.query.employeeId == null,
+                                        onVoucherReturn: () {
+                                          if (!mounted) return;
+                                          ref.invalidate(
+                                            financialReportProvider(widget.query),
+                                          );
+                                        },
+                                      ),
                                     ),
                                   ),
                                 const SizedBox(height: 8),
@@ -155,6 +379,249 @@ class _FinancialResultsPageState extends ConsumerState<FinancialResultsPage> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _CustomerPaymentRank {
+  final String customerId;
+  final String customerName;
+  final int purchaseCount;
+  final int outstandingCentavos;
+  final DateTime pendingReferenceAt;
+  final bool referenceIsPayment;
+
+  const _CustomerPaymentRank({
+    required this.customerId,
+    required this.customerName,
+    required this.purchaseCount,
+    required this.outstandingCentavos,
+    required this.pendingReferenceAt,
+    required this.referenceIsPayment,
+  });
+}
+
+class _CustomerPaymentRankingCard extends StatefulWidget {
+  final List<_CustomerPaymentRank> customers;
+  final bool isLoading;
+  final bool hasError;
+  final ValueChanged<_CustomerPaymentRank> onCustomerTap;
+
+  const _CustomerPaymentRankingCard({
+    required this.customers,
+    required this.isLoading,
+    required this.hasError,
+    required this.onCustomerTap,
+  });
+
+  @override
+  State<_CustomerPaymentRankingCard> createState() =>
+      _CustomerPaymentRankingCardState();
+}
+
+class _CustomerPaymentRankingCardState
+    extends State<_CustomerPaymentRankingCard> {
+  final _searchController = TextEditingController();
+  String _searchQuery = '';
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final filteredCustomers = widget.customers.where((customer) {
+      return customer.customerName.toLowerCase().contains(_searchQuery);
+    }).toList(growable: false);
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(18, 17, 18, 15),
+      decoration: BoxDecoration(
+        color: colors.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(23),
+        border: Border.all(color: colors.outlineVariant.withValues(alpha: 0.55)),
+        boxShadow: [
+          BoxShadow(
+            color: colors.shadow.withValues(alpha: 0.10),
+            blurRadius: 18,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.track_changes_rounded, color: colors.primary, size: 21),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Acompanhamento de pendências',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              if (!widget.isLoading && !widget.hasError)
+                Text(
+                  '${widget.customers.length}',
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    color: colors.primary,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _searchController,
+            onChanged: (value) => setState(() => _searchQuery = value.trim().toLowerCase()),
+            style: const TextStyle(color: Colors.white),
+            decoration: InputDecoration(
+              hintText: 'Buscar cliente por nome',
+              hintStyle: TextStyle(color: Colors.grey),
+              prefixIcon: const Icon(Icons.search, color: Colors.grey),
+              suffixIcon: _searchQuery.isEmpty
+                  ? null
+                  : IconButton(
+                      tooltip: 'Limpar busca',
+                      icon: const Icon(Icons.clear),
+                      onPressed: () {
+                        _searchController.clear();
+                        setState(() => _searchQuery = '');
+                      },
+                    ),
+              filled: true,
+              fillColor: const Color(0xFF262626),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: BorderSide.none,
+              ),
+              contentPadding: const EdgeInsets.symmetric(vertical: 12),
+            ),
+          ),
+          const SizedBox(height: 12),
+          if (widget.isLoading)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 18),
+              child: Center(child: CircularProgressIndicator()),
+            )
+          else if (widget.hasError)
+            _message(context, 'Não foi possível carregar as pendências.')
+          else if (filteredCustomers.isEmpty)
+            _message(
+              context,
+              _searchQuery.isEmpty
+                  ? 'Nenhum cliente com pendência em aberto.'
+                  : 'Nenhum cliente encontrado para "$_searchQuery".',
+            )
+          else
+            _buildCustomerList(context, filteredCustomers),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCustomerList(
+    BuildContext context,
+    List<_CustomerPaymentRank> customers,
+  ) {
+    final colors = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    const rowHeight = 70.0;
+    final visibleRows = customers.length < 3.5 ? customers.length.toDouble() : 3.5;
+
+    return SizedBox(
+      height: rowHeight * visibleRows,
+      child: ListView.separated(
+        padding: EdgeInsets.zero,
+        itemCount: customers.length,
+        separatorBuilder: (_, _) => Divider(
+          height: 1,
+          color: colors.outlineVariant.withValues(alpha: 0.55),
+        ),
+        itemBuilder: (context, index) {
+            final customer = customers[index];
+            return SizedBox(
+              height: rowHeight,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(12),
+                onTap: () => widget.onCustomerTap(customer),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 9),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              customer.customerName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              _customerLastPaymentLabel(customer),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: colors.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Text(
+                            _money(customer.outstandingCentavos),
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: colors.error,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Icon(
+                            Icons.chevron_right,
+                            color: colors.onSurfaceVariant,
+                            size: 20,
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+        },
+      ),
+    );
+  }
+
+  Widget _message(BuildContext context, String text) {
+    final colors = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 18),
+      child: Text(
+        text,
+        textAlign: TextAlign.center,
+        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: colors.onSurfaceVariant,
+            ),
       ),
     );
   }
@@ -225,43 +692,66 @@ class _FilterLine extends StatelessWidget {
 }
 
 class _SelectedEmployeeCard extends StatelessWidget {
-  final String employeeLabel;
+  final String employeeType;
+  final String employeeName;
+  final IconData icon;
+  final VoidCallback? onTap;
 
-  const _SelectedEmployeeCard({required this.employeeLabel});
+  const _SelectedEmployeeCard({
+    required this.employeeType,
+    required this.employeeName,
+    this.icon = Icons.person_outline,
+    this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final label = employeeLabel.trim().isEmpty
-        ? 'TODOS OS FUNCIONÁRIOS'
-        : employeeLabel.toUpperCase();
-    return Container(
-      padding: const EdgeInsets.fromLTRB(15, 14, 15, 14),
-      decoration: BoxDecoration(
-        color: colors.surfaceContainerLow,
+    final typeLabel = employeeType.trim().isEmpty
+        ? 'TODOS OS TIPOS'
+        : employeeType.toUpperCase();
+    final nameLabel = employeeName.trim().isEmpty
+        ? 'Funcionário não encontrado'
+        : employeeName;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: colors.outlineVariant.withValues(alpha: 0.55)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(15, 14, 15, 14),
+          decoration: BoxDecoration(
+            color: colors.surfaceContainerLow,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: colors.outlineVariant.withValues(alpha: 0.55)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(Icons.person_outline, size: 17, color: colors.primary),
-              const SizedBox(width: 7),
-              Text(
-                'FUNCIONÁRIO',
-                style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      color: colors.primary,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 0.8,
-                    ),
+              Row(
+                children: [
+                  Icon(icon, size: 17, color: colors.primary),
+                  const SizedBox(width: 7),
+                  Text(
+                    typeLabel,
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          color: colors.primary,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0.8,
+                        ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 11),
+              _FilterLine(
+                icon: icon == Icons.location_city_outlined
+                    ? Icons.location_on_outlined
+                    : Icons.badge_outlined,
+                text: nameLabel,
               ),
             ],
           ),
-          const SizedBox(height: 11),
-          _FilterLine(icon: Icons.badge_outlined, text: label),
-        ],
+        ),
       ),
     );
   }
@@ -337,12 +827,83 @@ class _SummaryMetric extends StatelessWidget {
       );
 }
 
+class _CommissionSummaryTile extends StatelessWidget {
+  final String title;
+  final double percent;
+  final int amountCentavos;
+  final VoidCallback? onTap;
+
+  const _CommissionSummaryTile({
+    required this.title,
+    required this.percent,
+    required this.amountCentavos,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final formattedPercent = percent
+        .toStringAsFixed(percent == percent.roundToDouble() ? 0 : 2)
+        .replaceAll('.', ',');
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(14),
+        child: Container(
+          padding: const EdgeInsets.all(13),
+          decoration: BoxDecoration(
+            color: colors.surface,
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Row(
+            children: [
+              Icon(Icons.percent_rounded, color: colors.primary),
+              const SizedBox(width: 9),
+              Expanded(
+                child: Text(
+                  '$title · $formattedPercent%',
+                  style: TextStyle(
+                    color: colors.onSurfaceVariant,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 11,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                _money(amountCentavos),
+                style: TextStyle(
+                  color: colors.onSurface,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 18,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _TotalCard extends StatelessWidget {
   final int totalCentavos;
   final int paidCentavos;
   final int pendingCentavos;
   final int netTotalCentavos;
+  final double commissionPercent;
+  final double collectionCommissionPercent;
+  final bool showCommission;
+  final int commissionBaseCentavos;
+  final int collectionCommissionBaseCentavos;
+  final int voucherTotalCentavos;
   final int saleCount;
+  final int collectionCount;
+  final bool isSeller;
+  final bool isCollector;
+  final VoidCallback? onCommissionTap;
   final Map<String, FinancialStatusTotal> statusTotals;
   final List<FinancialEntry> sales;
 
@@ -351,7 +912,17 @@ class _TotalCard extends StatelessWidget {
     required this.paidCentavos,
     required this.pendingCentavos,
     required this.netTotalCentavos,
+    required this.commissionPercent,
+    required this.collectionCommissionPercent,
+    required this.showCommission,
+    required this.commissionBaseCentavos,
+    required this.collectionCommissionBaseCentavos,
+    required this.voucherTotalCentavos,
     required this.saleCount,
+    required this.collectionCount,
+    required this.isSeller,
+    required this.isCollector,
+    required this.onCommissionTap,
     required this.statusTotals,
     required this.sales,
   });
@@ -359,12 +930,12 @@ class _TotalCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final showPercentages = !isSeller && !isCollector;
     final statuses = <({String label, int amount, Color color, String description})>[];
     var paidAmount = 0;
     var pendingAmount = 0;
     var pendingCount = 0;
     var hasPaymentStatus = false;
-    var hasPendingSales = false;
     final completedSales = sales.where(
       (sale) => sale.saleStatus == SaleStatus.paid.value && sale.pendingCentavos == 0,
     );
@@ -372,7 +943,6 @@ class _TotalCard extends StatelessWidget {
       (sale) =>
           sale.pendingCentavos > 0 &&
           sale.paidCentavos > 0 &&
-          sale.saleStatus != SaleStatus.cancelled.value &&
           sale.saleStatus != SaleStatus.returned.value,
     );
     for (final entry in statusTotals.entries) {
@@ -392,20 +962,19 @@ class _TotalCard extends StatelessWidget {
         paidAmount += entry.value.paidCentavos;
         pendingAmount += entry.value.pendingCentavos;
         if (status == SaleStatus.pending) pendingCount += entry.value.saleCount;
-        hasPendingSales = hasPendingSales || status == SaleStatus.pending;
         continue;
       }
       statuses.add((
         label: status.label,
         amount: entry.value.amountCentavos,
         color: status.color,
-        description: status == SaleStatus.cancelled || status == SaleStatus.returned
+        description: status == SaleStatus.returned
             ? '$count ${count == 1 ? 'produto' : 'produtos'}'
             : '$count ${count == 1 ? 'venda' : 'vendas'}',
       ));
     }
 
-    if (hasPaymentStatus) {
+    if (hasPaymentStatus && (!isSeller || isCollector)) {
       statuses.add((
         label: 'Totalmente pago',
         amount: paidAmount,
@@ -414,14 +983,12 @@ class _TotalCard extends StatelessWidget {
             '${completedSales.length} ${completedSales.length == 1 ? 'produto' : 'produtos'}'
             '${partialSales.isNotEmpty ? ' · ${partialSales.length} parcial' : ''}',
       ));
-      if (hasPendingSales || pendingAmount > 0) {
-        statuses.add((
-          label: 'Falta cobrar',
-          amount: pendingAmount,
-          color: SaleStatus.pending.color,
-          description: '$pendingCount ${pendingCount == 1 ? 'produto' : 'produtos'}',
-        ));
-      }
+      statuses.add((
+        label: 'Falta cobrar',
+        amount: pendingAmount,
+        color: SaleStatus.pending.color,
+        description: '$pendingCount ${pendingCount == 1 ? 'produto' : 'produtos'}',
+      ));
     }
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 18, 20, 19),
@@ -433,38 +1000,27 @@ class _TotalCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            padding: const EdgeInsets.all(13),
-            decoration: BoxDecoration(
-              color: theme.colorScheme.surface,
-              borderRadius: BorderRadius.circular(14),
+          if (showCommission) ...[
+            _CommissionSummaryTile(
+              title: 'COMISSÃO PELAS VENDAS',
+              percent: commissionPercent,
+              amountCentavos: (commissionBaseCentavos * commissionPercent / 100).round() +
+                  voucherTotalCentavos,
+              onTap: onCommissionTap,
             ),
-            child: Row(
-              children: [
-                Icon(Icons.trending_up, color: theme.colorScheme.primary),
-                const SizedBox(width: 9),
-                Expanded(
-                  child: Text(
-                    'SALDO LÍQUIDO DAS VENDAS',
-                    style: TextStyle(
-                      color: theme.colorScheme.onSurfaceVariant,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 11,
-                    ),
-                  ),
-                ),
-                Text(
-                  _money(netTotalCentavos),
-                  style: TextStyle(
-                    color: theme.colorScheme.onSurface,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 18,
-                  ),
-                ),
-              ],
+          ],
+          if (showCommission && isCollector) ...[
+            const SizedBox(height: 8),
+            _CommissionSummaryTile(
+              title: 'COMISSÃO PELAS COBRANÇAS',
+              percent: collectionCommissionPercent,
+              amountCentavos:
+                  (collectionCommissionBaseCentavos * collectionCommissionPercent / 100)
+                      .round(),
+              onTap: onCommissionTap,
             ),
-          ),
-          if (statuses.isNotEmpty) ...[
+          ],
+          if (statuses.isNotEmpty || collectionCount > 0) ...[
             const SizedBox(height: 17),
             Row(
               children: [
@@ -494,18 +1050,22 @@ class _TotalCard extends StatelessWidget {
                     detail: '$saleCount ${saleCount == 1 ? 'produto vendido' : 'produtos vendidos'} no período',
                   ),
                 ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: _SummaryMetric(
-                    icon: Icons.payments_outlined,
-                    label: 'COBROU',
-                    value: _money(paidCentavos),
+                if (!isSeller) ...[
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _SummaryMetric(
+                      icon: Icons.payments_outlined,
+                      label: 'COBROU',
+                      value: _money(paidCentavos),
+                      detail: '$collectionCount ${collectionCount == 1 ? 'cobrança feita' : 'cobranças feitas'} no período',
+                    ),
                   ),
-                ),
+                ],
               ],
             ),
             const SizedBox(height: 10),
-            LayoutBuilder(
+            if (statuses.isNotEmpty)
+              LayoutBuilder(
               builder: (context, constraints) {
                 final columns = statuses.length == 1 || constraints.maxWidth < 380 ? 1 : 2;
                 final width = (constraints.maxWidth - (columns - 1) * 8) / columns;
@@ -565,13 +1125,14 @@ class _TotalCard extends StatelessWidget {
                                     ),
                                   ),
                                 ),
-                                Text(
-                                  '${shownPercentage.toStringAsFixed(2).replaceAll('.', ',')}%',
-                                  style: theme.textTheme.labelSmall?.copyWith(
-                                    color: statusTextColor,
-                                    fontWeight: FontWeight.w700,
+                                if (showPercentages)
+                                  Text(
+                                    '${shownPercentage.toStringAsFixed(2).replaceAll('.', ',')}%',
+                                    style: theme.textTheme.labelSmall?.copyWith(
+                                      color: statusTextColor,
+                                      fontWeight: FontWeight.w700,
+                                    ),
                                   ),
-                                ),
                               ],
                             ),
                             const SizedBox(height: 7),
@@ -591,16 +1152,18 @@ class _TotalCard extends StatelessWidget {
                               entry.description,
                               style: theme.textTheme.labelSmall?.copyWith(color: statusTextColor),
                             ),
-                            const SizedBox(height: 8),
-                            ClipRRect(
-                              borderRadius: BorderRadius.circular(4),
-                              child: LinearProgressIndicator(
-                                value: share,
-                                minHeight: 4,
-                                backgroundColor: statusTextColor.withValues(alpha: 0.18),
-                                valueColor: AlwaysStoppedAnimation<Color>(entry.color),
+                            if (showPercentages) ...[
+                              const SizedBox(height: 8),
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(4),
+                                child: LinearProgressIndicator(
+                                  value: share,
+                                  minHeight: 4,
+                                  backgroundColor: statusTextColor.withValues(alpha: 0.18),
+                                  valueColor: AlwaysStoppedAnimation<Color>(entry.color),
+                                ),
                               ),
-                            ),
+                            ],
                           ],
                         ),
                       ),
@@ -618,8 +1181,16 @@ class _TotalCard extends StatelessWidget {
 
 class _DaySalesSection extends StatelessWidget {
   final FinancialGroup group;
+  final Map<String, EmployeeEntity> employeesById;
+  final bool showVoucherOwner;
+  final VoidCallback? onVoucherReturn;
 
-  const _DaySalesSection({required this.group});
+  const _DaySalesSection({
+    required this.group,
+    required this.employeesById,
+    required this.showVoucherOwner,
+    required this.onVoucherReturn,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -627,9 +1198,6 @@ class _DaySalesSection extends StatelessWidget {
     final actualSales = group.sales.where((s) => s.saleStatus != 'voucher');
     final returnedAmount = group.sales
         .where((s) => s.saleStatus == SaleStatus.returned.value)
-        .fold<int>(0, (sum, s) => sum + s.amountCentavos);
-    final cancelledAmount = group.sales
-        .where((s) => s.saleStatus == SaleStatus.cancelled.value)
         .fold<int>(0, (sum, s) => sum + s.amountCentavos);
 
     return Column(
@@ -660,17 +1228,24 @@ class _DaySalesSection extends StatelessWidget {
                   runSpacing: 10,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    _DayMetricText(
-                      label: '${actualSales.length} ${actualSales.length == 1 ? 'venda' : 'vendas'}',
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                    _DayMetricText(
-                      label: 'Total: ${_money(group.amountCentavos)}',
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
+                    if (actualSales.isNotEmpty)
+                      _DayMetricText(
+                        label: '${actualSales.length} ${actualSales.length == 1 ? 'venda' : 'vendas'}',
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    if (actualSales.isNotEmpty)
+                      _DayMetricText(
+                        label: 'Total: ${_money(group.amountCentavos)}',
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    if (group.collections.isNotEmpty)
+                      _DayMetricText(
+                        label: '${group.collections.length} ${group.collections.length == 1 ? 'cobrança' : 'cobranças'}',
+                        color: const Color(0xFF72D6A8),
+                      ),
                     if (group.paidCentavos > 0)
                       _DayMetricText(
-                        label: 'Quitado: ${_money(group.paidCentavos)}',
+                        label: 'Totalmente pago: ${_money(group.paidCentavos)}',
                         color: const Color(0xFF72D6A8),
                       ),
                     if (group.pendingCentavos > 0)
@@ -683,18 +1258,202 @@ class _DaySalesSection extends StatelessWidget {
                         label: 'Devolvido: ${_money(returnedAmount)}',
                         color: SaleStatus.returned.color,
                       ),
-                    if (cancelledAmount > 0)
-                      _DayMetricText(
-                        label: 'Cancelado: ${_money(cancelledAmount)}',
-                        color: SaleStatus.cancelled.color,
-                      ),
                   ],
                 ),
               ),
             ],
           ),
         ),
-        ...group.sales.map((sale) => _FinancialSaleCard(sale: sale)),
+        ...group.sales.map(
+          (sale) => _FinancialSaleCard(
+            sale: sale,
+            voucherEmployee: sale.employeeId == null
+                ? null
+                : employeesById[sale.employeeId],
+            showVoucherOwner: showVoucherOwner,
+            onVoucherReturn: onVoucherReturn,
+          ),
+        ),
+        if (group.collections.isNotEmpty) ...[
+          Padding(
+            padding: const EdgeInsets.only(top: 4, bottom: 10),
+            child: Row(
+              children: [
+                Icon(Icons.payments_outlined, size: 16, color: theme.colorScheme.primary),
+                const SizedBox(width: 7),
+                Text(
+                  'Cobranças recebidas',
+                  style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
+                ),
+              ],
+            ),
+          ),
+          ...group.collections.map((collection) {
+            final colors = Theme.of(context).colorScheme;
+            final itemSummary = collection.itemsSummary.trim();
+            final paymentMethod = collection.paymentMethod?.trim();
+            return Card(
+              color: colors.surfaceContainerLow,
+              margin: const EdgeInsets.only(bottom: 12),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(18),
+                side: BorderSide(color: colors.outlineVariant.withValues(alpha: 0.65)),
+              ),
+              elevation: 0,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(18),
+                onTap: collection.saleId.isEmpty
+                    ? null
+                    : () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => SaleDetailPage(saleId: collection.saleId),
+                          ),
+                        ),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(15, 15, 15, 12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            width: 44,
+                            height: 44,
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF72D6A8).withValues(alpha: 0.16),
+                              borderRadius: BorderRadius.circular(13),
+                            ),
+                            child: const Icon(
+                              Icons.call_received_rounded,
+                              color: Color(0xFF27845C),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Pagamento recebido',
+                                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                ),
+                                const SizedBox(height: 3),
+                                Text(
+                                  'Detalhes deste recebimento',
+                                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                        color: colors.onSurfaceVariant,
+                                      ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            _money(collection.amountCentavos),
+                            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                  color: const Color(0xFF27845C),
+                                  fontWeight: FontWeight.w900,
+                                ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 13),
+                      Divider(height: 1, color: colors.outlineVariant.withValues(alpha: 0.75)),
+                      const SizedBox(height: 5),
+                      _CollectionInfoRow(
+                        icon: Icons.person_outline_rounded,
+                        label: 'Cliente',
+                        value: collection.customerName,
+                      ),
+                      _CollectionInfoRow(
+                        icon: Icons.badge_outlined,
+                        label: 'Cobrador',
+                        value: collection.collectorName,
+                      ),
+                      _CollectionInfoRow(
+                        icon: Icons.inventory_2_outlined,
+                        label: 'Produto',
+                        value: itemSummary.isEmpty ? 'Não informado' : itemSummary,
+                      ),
+                      _CollectionInfoRow(
+                        icon: Icons.payments_outlined,
+                        label: 'Forma de pagamento',
+                        value: paymentMethod?.isNotEmpty == true
+                            ? paymentMethod!
+                            : 'Não informado',
+                      ),
+                      _CollectionInfoRow(
+                        icon: Icons.calendar_today_outlined,
+                        label: 'Data do pagamento',
+                        value: _formatDateTime(collection.paidAt),
+                        showDivider: false,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          }),
+        ],
+      ],
+    );
+  }
+}
+
+class _CollectionInfoRow extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String value;
+  final bool showDivider;
+
+  const _CollectionInfoRow({
+    required this.icon,
+    required this.label,
+    required this.value,
+    this.showDivider = true,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(icon, size: 18, color: const Color(0xFF27845C)),
+              const SizedBox(width: 9),
+              SizedBox(
+                width: 126,
+                child: Text(
+                  label,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: colors.onSurfaceVariant,
+                        fontWeight: FontWeight.w600,
+                      ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  value,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: colors.onSurface,
+                        fontWeight: FontWeight.w700,
+                      ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (showDivider)
+          Divider(height: 1, color: colors.outlineVariant.withValues(alpha: 0.45)),
       ],
     );
   }
@@ -730,8 +1489,16 @@ class _DayMetricText extends StatelessWidget {
 
 class _FinancialSaleCard extends StatelessWidget {
   final FinancialEntry sale;
+  final EmployeeEntity? voucherEmployee;
+  final bool showVoucherOwner;
+  final VoidCallback? onVoucherReturn;
 
-  const _FinancialSaleCard({required this.sale});
+  const _FinancialSaleCard({
+    required this.sale,
+    this.voucherEmployee,
+    this.showVoucherOwner = false,
+    this.onVoucherReturn,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -740,16 +1507,112 @@ class _FinancialSaleCard extends StatelessWidget {
       return Card(
         color: color.withValues(alpha: 0.10),
         margin: const EdgeInsets.only(bottom: 12),
-        child: ListTile(
-          leading: const Icon(Icons.receipt_long_outlined, color: color),
-          title: Text(
-            'Vale de ${sale.customerName}',
-            style: const TextStyle(fontWeight: FontWeight.w700),
-          ),
-          subtitle: Text('Retirada • ${_formatDateTime(sale.soldAt)}'),
-          trailing: Text(
-            _money(sale.amountCentavos.abs()),
-            style: const TextStyle(fontWeight: FontWeight.w800, color: color),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: color.withValues(alpha: 0.45)),
+        ),
+        elevation: 0,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: voucherEmployee == null
+              ? null
+              : () async {
+                  await Navigator.of(context).push<void>(
+                    MaterialPageRoute<void>(
+                      builder: (_) => EmployeeVoucherPage(employee: voucherEmployee!),
+                    ),
+                  );
+                  onVoucherReturn?.call();
+                },
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+              Row(
+                children: [
+                  Container(
+                    width: 46,
+                    height: 46,
+                    decoration: BoxDecoration(
+                      color: color.withValues(alpha: 0.16),
+                      borderRadius: BorderRadius.circular(13),
+                    ),
+                    child: const Icon(Icons.receipt_long_outlined, color: color),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Vale',
+                          style: TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                        const SizedBox(height: 6),
+                        Row(
+                          children: [
+                            Icon(Icons.calendar_today_outlined, size: 14, color: color),
+                            const SizedBox(width: 6),
+                            Text(
+                              _formatDate(sale.soldAt),
+                              style: TextStyle(color: color.withValues(alpha: 0.9), fontSize: 12),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Text(
+                    _money(sale.amountCentavos.abs()),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w800,
+                      color: color,
+                      fontSize: 16,
+                    ),
+                  ),
+                ],
+              ),
+              if (showVoucherOwner) ...[
+                const SizedBox(height: 10),
+                Text(
+                  'Dono do vale: ${voucherEmployee?.nome ?? 'Funcionário não informado'}',
+                  style: TextStyle(
+                    color: color.withValues(alpha: 0.95),
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+              if (sale.itemsSummary.trim().isNotEmpty) ...[
+                const SizedBox(height: 14),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: color.withValues(alpha: 0.10),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'OBSERVAÇÕES',
+                        style: TextStyle(
+                          color: color,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0.5,
+                        ),
+                      ),
+                      const SizedBox(height: 5),
+                      Text(sale.itemsSummary),
+                    ],
+                  ),
+                ),
+              ],
+              ],
+            ),
           ),
         ),
       );
@@ -840,7 +1703,7 @@ class _FinancialSaleCard extends StatelessWidget {
                   children: [
                     Flexible(
                       child: _PaymentAmountLine(
-                        label: 'Quitado',
+                        label: 'Totalmente pago',
                         amountCentavos: sale.paidCentavos,
                         color: const Color(0xFF72D6A8),
                       ),
@@ -1040,8 +1903,28 @@ class _ResultsFootnote extends StatelessWidget {
 String _formatDate(DateTime date) =>
     '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
 
-String _displayStatusLabel(SaleStatus status) =>
-    status == SaleStatus.pending ? 'Falta cobrar' : status.label;
+String _customerLastPaymentLabel(_CustomerPaymentRank customer) {
+  if (customer.purchaseCount == 0) return 'Ainda não comprou';
+  final days = _daysSinceReference(customer.pendingReferenceAt);
+  return 'Última cobrança feita há $days';
+}
+
+String _daysSinceReference(DateTime referenceDate) {
+  final today = DateTime.now();
+  final todayDate = DateTime(today.year, today.month, today.day);
+  final referenceDay = DateTime(
+    referenceDate.year,
+    referenceDate.month,
+    referenceDate.day,
+  );
+  final days = todayDate.difference(referenceDay).inDays.clamp(0, 1000000);
+  return days == 1 ? '1 dia' : '$days dias';
+}
+
+String _displayStatusLabel(SaleStatus status) {
+  if (status == SaleStatus.pending) return 'Falta cobrar';
+  return status.label;
+}
 
 String _money(int centavos) {
   final parts = (centavos / 100).toStringAsFixed(2).split('.');

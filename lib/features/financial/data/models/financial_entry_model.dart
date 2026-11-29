@@ -2,6 +2,7 @@ import '../../domain/entities/financial_entry.dart';
 
 class FinancialEntryModel {
   final String saleId;
+  final String? employeeId;
   final int amountCentavos;
   final int paidCentavos;
   final int pendingCentavos;
@@ -16,6 +17,7 @@ class FinancialEntryModel {
 
   const FinancialEntryModel({
     this.saleId = '',
+    this.employeeId,
     required this.amountCentavos,
     this.paidCentavos = 0,
     this.pendingCentavos = 0,
@@ -31,6 +33,7 @@ class FinancialEntryModel {
 
   FinancialEntry toEntity() => FinancialEntry(
         saleId: saleId,
+        employeeId: employeeId,
         amountCentavos: amountCentavos,
         paidCentavos: paidCentavos,
         pendingCentavos: pendingCentavos,

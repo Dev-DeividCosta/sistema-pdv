@@ -25,6 +25,12 @@ class CompleteSaleUseCase {
     if (draft.discountCentavos > draft.subtotalCentavos) {
       throw Exception('O desconto não pode ser maior que o subtotal.');
     }
+    if (draft.entryCentavos < 0) {
+      throw Exception('O valor da entrada não pode ser negativo.');
+    }
+    if (draft.entryCentavos > draft.totalCentavos) {
+      throw Exception('O valor da entrada não pode ser maior que o total da venda.');
+    }
     if (draft.totalCentavos < 0) {
       throw Exception('O total da venda não pode ser negativo.');
     }
