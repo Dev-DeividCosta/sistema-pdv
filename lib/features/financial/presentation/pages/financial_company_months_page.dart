@@ -7,6 +7,7 @@ import '../../../../core/widgets/navigation/app_app_bar.dart';
 import '../../../../core/widgets/navigation/app_navigation_bar.dart';
 import '../providers/financial_provider.dart';
 import 'financial_company_city_summary_page.dart';
+import 'financial_company_period_page.dart';
 
 class FinancialCompanyMonthsPage extends ConsumerStatefulWidget {
   const FinancialCompanyMonthsPage({super.key});
@@ -77,7 +78,61 @@ class _FinancialCompanyMonthsPageState
                               const EdgeInsets.symmetric(vertical: 12),
                         ),
                       ),
-                      const SizedBox(height: 24),
+                      const SizedBox(height: 10),
+                      Material(
+                        color: const Color(0xFF323232),
+                        borderRadius: BorderRadius.circular(12),
+                        clipBehavior: Clip.antiAlias,
+                        child: InkWell(
+                          onTap: () => _openPeriodSelector(
+                            monthsAsync.valueOrNull ?? const <DateTime>[],
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              vertical: 12,
+                              horizontal: 16,
+                            ),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.date_range_outlined,
+                                  color: AppMenuColors.company,
+                                  size: 21,
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      const Text(
+                                        'Selecione o período',
+                                        style: TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        'Consulte por intervalo de datas',
+                                        style: TextStyle(
+                                          color: Colors.grey[400],
+                                          fontSize: 14,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const Icon(
+                                  Icons.chevron_right,
+                                  color: Colors.grey,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
                       monthsAsync.when(
                         loading: () => const Padding(
                           padding: EdgeInsets.only(top: 32),
@@ -180,6 +235,29 @@ class _FinancialCompanyMonthsPageState
             ),
           ),
       ],
+    );
+  }
+
+
+  Future<void> _openPeriodSelector(
+    List<DateTime> availableMonths,
+  ) async {
+    final selectedRange = await Navigator.of(context).push<DateTimeRange>(
+      MaterialPageRoute<DateTimeRange>(
+        builder: (_) => FinancialCompanyPeriodPage(
+          availableMonths: availableMonths,
+        ),
+      ),
+    );
+    if (!mounted || selectedRange == null) return;
+
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => FinancialCompanyCitySummaryPage(
+          startDate: selectedRange.start,
+          endDate: selectedRange.end,
+        ),
+      ),
     );
   }
 

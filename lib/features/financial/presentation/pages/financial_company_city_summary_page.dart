@@ -25,6 +25,8 @@ class FinancialCompanyCitySummaryPage extends ConsumerStatefulWidget {
 class _FinancialCompanyCitySummaryPageState
     extends ConsumerState<FinancialCompanyCitySummaryPage> {
   late Future<List<_CityFinancialSummary>> _summaryFuture;
+  final TextEditingController _citySearchController = TextEditingController();
+  String _citySearchQuery = '';
 
   @override
   void initState() {
@@ -140,6 +142,12 @@ class _FinancialCompanyCitySummaryPageState
   }
 
   @override
+  void dispose() {
+    _citySearchController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final analysisRange =
         'De ${_formatDate(widget.startDate)} até ${_formatDate(widget.endDate)}';
@@ -177,6 +185,37 @@ class _FinancialCompanyCitySummaryPageState
                 message: 'Nenhuma cidade cadastrada para exibir.',
               );
             }
+            final sortedCities = [...cities]
+              ..sort((a, b) {
+                final nameOrder = _withoutDiacritics(a.name)
+                    .compareTo(_withoutDiacritics(b.name));
+                if (nameOrder != 0) return nameOrder;
+                return _withoutDiacritics(a.state)
+                    .compareTo(_withoutDiacritics(b.state));
+              });
+            final normalizedQuery = _withoutDiacritics(_citySearchQuery.trim());
+            final filteredCities = sortedCities.where((city) {
+              final searchableText = _withoutDiacritics(
+                '${city.name} ${city.state}',
+              );
+              return searchableText.contains(normalizedQuery);
+            }).toList(growable: false);
+            final totalSold = cities.fold<int>(
+              0,
+              (total, city) => total + city.soldCentavos,
+            );
+            final totalCollected = cities.fold<int>(
+              0,
+              (total, city) => total + city.collectedCentavos,
+            );
+            final totalReturned = cities.fold<int>(
+              0,
+              (total, city) => total + city.returnedCentavos,
+            );
+            final totalPending = cities.fold<int>(
+              0,
+              (total, city) => total + city.pendingCentavos,
+            );
 
             return Center(
               child: ConstrainedBox(
@@ -185,9 +224,52 @@ class _FinancialCompanyCitySummaryPageState
                   physics: const AlwaysScrollableScrollPhysics(),
                   padding: const EdgeInsets.fromLTRB(16, 18, 16, 132),
                   children: [
+                    TextField(
+                      controller: _citySearchController,
+                      onChanged: (value) =>
+                          setState(() => _citySearchQuery = value),
+                      decoration: InputDecoration(
+                        hintText: 'Buscar cidade...',
+                        prefixIcon: const Icon(Icons.search),
+                        suffixIcon: _citySearchQuery.isEmpty
+                            ? null
+                            : IconButton(
+                                tooltip: 'Limpar busca',
+                                onPressed: () {
+                                  _citySearchController.clear();
+                                  setState(() => _citySearchQuery = '');
+                                },
+                                icon: const Icon(Icons.close),
+                              ),
+                        filled: true,
+                        fillColor: Theme.of(context)
+                            .colorScheme
+                            .surfaceContainerLow,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide.none,
+                        ),
+                        contentPadding:
+                            const EdgeInsets.symmetric(vertical: 12),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
                     _AnalysisPeriodCard(range: analysisRange),
                     const SizedBox(height: 14),
-                    for (final city in cities) _CitySummaryCard(city: city),
+                    _CompanyTotalCard(
+                      soldCentavos: totalSold,
+                      collectedCentavos: totalCollected,
+                      returnedCentavos: totalReturned,
+                      pendingCentavos: totalPending,
+                    ),
+                    const SizedBox(height: 2),
+                    if (filteredCities.isEmpty)
+                      _SummaryMessage(
+                        message:
+                            'Nenhuma cidade encontrada para "${_citySearchQuery.trim()}".',
+                      ),
+                    for (final city in filteredCities)
+                      _CitySummaryCard(city: city),
                   ],
                 ),
               ),
@@ -217,6 +299,104 @@ class _CityFinancialSummary {
     required this.pendingCentavos,
     required this.saleCount,
   });
+}
+
+class _CompanyTotalCard extends StatelessWidget {
+  final int soldCentavos;
+  final int collectedCentavos;
+  final int returnedCentavos;
+  final int pendingCentavos;
+
+  const _CompanyTotalCard({
+    required this.soldCentavos,
+    required this.collectedCentavos,
+    required this.returnedCentavos,
+    required this.pendingCentavos,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
+    return Card(
+      color: colors.surfaceContainerLow,
+      margin: const EdgeInsets.only(bottom: 12),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: BorderSide(color: colors.outlineVariant.withValues(alpha: 0.65)),
+      ),
+      elevation: 0,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(15, 15, 15, 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF72D6A8).withValues(alpha: 0.16),
+                    borderRadius: BorderRadius.circular(13),
+                  ),
+                  child: const Icon(
+                    Icons.business_outlined,
+                    color: Color(0xFF27845C),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    'Total de todas as cidades',
+                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  _money(soldCentavos),
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        color: const Color(0xFF27845C),
+                        fontWeight: FontWeight.w900,
+                      ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 13),
+            Divider(height: 1, color: colors.outlineVariant.withValues(alpha: 0.75)),
+            const SizedBox(height: 5),
+            _CityInfoRow(
+              icon: Icons.point_of_sale_outlined,
+              label: 'Vendeu',
+              value: _money(soldCentavos),
+              color: colors.onSurfaceVariant,
+            ),
+            _CityInfoRow(
+              icon: Icons.call_received_rounded,
+              label: 'Cobrou',
+              value: _money(collectedCentavos),
+              color: const Color(0xFF72D6A8),
+            ),
+            _CityInfoRow(
+              icon: Icons.assignment_return_outlined,
+              label: 'Devolveu',
+              value: _money(returnedCentavos),
+              color: Colors.redAccent,
+            ),
+            _CityInfoRow(
+              icon: Icons.money_off_csred_outlined,
+              label: 'Falta cobrar',
+              value: _money(pendingCentavos),
+              color: const Color(0xFFFFC857),
+              showDivider: false,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class _CitySummaryCard extends StatelessWidget {
@@ -297,26 +477,25 @@ class _CitySummaryCard extends StatelessWidget {
               icon: Icons.point_of_sale_outlined,
               label: 'Vendeu',
               value: _money(city.soldCentavos),
+              color: colors.onSurfaceVariant,
             ),
             _CityInfoRow(
               icon: Icons.call_received_rounded,
               label: 'Cobrou',
               value: _money(city.collectedCentavos),
+              color: const Color(0xFF72D6A8),
             ),
             _CityInfoRow(
               icon: Icons.assignment_return_outlined,
               label: 'Devolveu',
               value: _money(city.returnedCentavos),
-            ),
-            _CityInfoRow(
-              icon: Icons.shopping_bag_outlined,
-              label: 'Tem vendido',
-              value: '${city.saleCount} ${city.saleCount == 1 ? 'venda' : 'vendas'}',
+              color: Colors.redAccent,
             ),
             _CityInfoRow(
               icon: Icons.money_off_csred_outlined,
               label: 'Falta cobrar',
               value: _money(city.pendingCentavos),
+              color: const Color(0xFFFFC857),
               showDivider: false,
             ),
           ],
@@ -330,12 +509,14 @@ class _CityInfoRow extends StatelessWidget {
   final IconData icon;
   final String label;
   final String value;
+  final Color color;
   final bool showDivider;
 
   const _CityInfoRow({
     required this.icon,
     required this.label,
     required this.value,
+    required this.color,
     this.showDivider = true,
   });
 
@@ -349,7 +530,7 @@ class _CityInfoRow extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(icon, size: 18, color: const Color(0xFF27845C)),
+              Icon(icon, size: 18, color: color),
               const SizedBox(width: 9),
               SizedBox(
                 width: 126,
@@ -368,7 +549,7 @@ class _CityInfoRow extends StatelessWidget {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: colors.onSurface,
+                        color: color,
                         fontWeight: FontWeight.w700,
                       ),
                 ),
@@ -442,6 +623,22 @@ class _SummaryMessage extends StatelessWidget {
 
 String _formatDate(DateTime date) =>
     '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
+
+String _withoutDiacritics(String value) {
+  var normalized = value.toLowerCase();
+  const replacements = {
+    'á': 'a', 'à': 'a', 'â': 'a', 'ã': 'a', 'ä': 'a', 'å': 'a',
+    'é': 'e', 'è': 'e', 'ê': 'e', 'ë': 'e',
+    'í': 'i', 'ì': 'i', 'î': 'i', 'ï': 'i',
+    'ó': 'o', 'ò': 'o', 'ô': 'o', 'õ': 'o', 'ö': 'o',
+    'ú': 'u', 'ù': 'u', 'û': 'u', 'ü': 'u',
+    'ç': 'c', 'ñ': 'n',
+  };
+  for (final entry in replacements.entries) {
+    normalized = normalized.replaceAll(entry.key, entry.value);
+  }
+  return normalized;
+}
 
 String _money(int centavos) {
   final parts = (centavos / 100).toStringAsFixed(2).split('.');
