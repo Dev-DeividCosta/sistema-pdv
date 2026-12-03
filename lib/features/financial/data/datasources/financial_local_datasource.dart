@@ -29,6 +29,27 @@ class FinancialLocalDataSource {
         .toList(growable: false);
   }
 
+  Future<List<DateTime>> getSaleMonths() async {
+    await _db.ensureSalesTables();
+    final rows = await _db.customSelect('''
+      SELECT sold_at
+      FROM sales
+      WHERE is_deleted = 0
+      ORDER BY sold_at DESC
+    ''').get();
+
+    final months = <String, DateTime>{};
+    for (final row in rows) {
+      final soldAt = DateTime.parse(row.read<String>('sold_at')).toLocal();
+      final key = '${soldAt.year}-${soldAt.month.toString().padLeft(2, '0')}';
+      months.putIfAbsent(key, () => DateTime(soldAt.year, soldAt.month));
+    }
+
+    final result = months.values.toList()
+      ..sort((a, b) => b.compareTo(a));
+    return result;
+  }
+
   Future<List<FinancialEmployeeModel>> getEmployees() async {
     await _db.ensureEmployeesTable();
     final rows = await _db.customSelect('''

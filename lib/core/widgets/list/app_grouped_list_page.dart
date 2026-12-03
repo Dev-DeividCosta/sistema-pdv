@@ -15,6 +15,9 @@ class AppGroupedListPage<T> extends StatefulWidget {
   final List<String> Function(T item) searchFields;
   final String Function(T item) groupKey;
   final Widget Function(BuildContext context, T item, int index, int totalItems) itemBuilder;
+  final bool useFullGroupKey;
+  final int Function(T a, T b)? itemComparator;
+  final int Function(String a, String b)? groupComparator;
   final VoidCallback? onAdd;
   final String? actionLabel;
   final IconData actionIcon;
@@ -33,6 +36,9 @@ class AppGroupedListPage<T> extends StatefulWidget {
     required this.searchFields,
     required this.groupKey,
     required this.itemBuilder,
+    this.useFullGroupKey = false,
+    this.itemComparator,
+    this.groupComparator,
     this.onAdd,
     this.actionLabel,
     this.actionIcon = Icons.add,
@@ -127,14 +133,16 @@ class _AppGroupedListPageState<T> extends State<AppGroupedListPage<T>> {
           groupedItems.putIfAbsent(key, () => []).add(item);
         }
 
-        final sortedKeys = groupedItems.keys.toList()..sort();
+        final sortedKeys = groupedItems.keys.toList()
+          ..sort(widget.groupComparator ?? _compareGroupKeys);
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             for (final key in sortedKeys)
               AppGroupCard<T>(
                 title: key,
-                items: [...groupedItems[key]!]..sort(_compareItems),
+                items: [...groupedItems[key]!]
+                  ..sort(widget.itemComparator ?? _compareItems),
                 itemBuilder: widget.itemBuilder,
               ),
           ],
@@ -156,9 +164,12 @@ class _AppGroupedListPageState<T> extends State<AppGroupedListPage<T>> {
     return widget.groupKey(a).toLowerCase().compareTo(widget.groupKey(b).toLowerCase());
   }
 
+  int _compareGroupKeys(String a, String b) => a.compareTo(b);
+
   String _normalizedGroupKey(String value) {
     final normalized = value.trim();
-    return normalized.isEmpty ? '#' : normalized[0].toUpperCase();
+    if (normalized.isEmpty) return '#';
+    return widget.useFullGroupKey ? normalized : normalized[0].toUpperCase();
   }
 }
 
