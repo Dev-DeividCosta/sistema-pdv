@@ -26,6 +26,10 @@ final financialCitiesProvider = FutureProvider.autoDispose<List<FinancialCity>>(
   (ref) => ref.watch(financialRepositoryProvider).getCities(),
 );
 
+final financialSaleMonthsProvider = FutureProvider.autoDispose<List<DateTime>>(
+  (ref) => ref.watch(financialLocalDataSourceProvider).getSaleMonths(),
+);
+
 final financialEmployeesProvider =
     FutureProvider.autoDispose<List<FinancialEmployee>>(
   (ref) => ref.watch(financialRepositoryProvider).getEmployees(),

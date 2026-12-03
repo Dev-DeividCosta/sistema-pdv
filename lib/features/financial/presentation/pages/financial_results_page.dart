@@ -27,6 +27,7 @@ class FinancialResultsPage extends ConsumerStatefulWidget {
   final double commissionPercent;
   final double collectionCommissionPercent;
   final bool? cityMode;
+  final bool companyMode;
 
   const FinancialResultsPage({
     super.key,
@@ -36,6 +37,7 @@ class FinancialResultsPage extends ConsumerStatefulWidget {
     this.commissionPercent = 10,
     this.collectionCommissionPercent = 10,
     this.cityMode,
+    this.companyMode = false,
   });
 
   @override
@@ -216,15 +218,21 @@ class _FinancialResultsPageState extends ConsumerState<FinancialResultsPage> {
                       children: [
                         const SizedBox(height: 4),
                         _SelectedEmployeeCard(
-                          employeeType: selectedEmployee?.type ??
-                              (widget.query.employeeId == null
-                                  ? 'Funcionários'
-                                  : widget.employeeLabel),
-                          employeeName: selectedEmployee?.name ??
-                              (widget.query.employeeId == null
-                                  ? 'Todos os funcionários'
-                                  : 'Funcionário não encontrado'),
-                          icon: Icons.person_outline,
+                          employeeType: widget.companyMode
+                              ? 'Empresa'
+                              : selectedEmployee?.type ??
+                                  (widget.query.employeeId == null
+                                      ? 'Funcionários'
+                                      : widget.employeeLabel),
+                          employeeName: widget.companyMode
+                              ? 'Todas as vendas'
+                              : selectedEmployee?.name ??
+                                  (widget.query.employeeId == null
+                                      ? 'Todos os funcionários'
+                                      : 'Funcionário não encontrado'),
+                          icon: widget.companyMode
+                              ? Icons.business_outlined
+                              : Icons.person_outline,
                           onTap: openEmployeeDetails,
                         ),
                         const SizedBox(height: 10),
@@ -280,7 +288,7 @@ class _FinancialResultsPageState extends ConsumerState<FinancialResultsPage> {
                           collectionCommissionPercent:
                               selectedEmployeeEntity?.collectionCommissionPercent ??
                                   widget.collectionCommissionPercent,
-                          showCommission: !isCityMode,
+                          showCommission: !isCityMode && !widget.companyMode,
                           commissionBaseCentavos: commissionBaseCentavos,
                           collectionCommissionBaseCentavos: data.collectedCentavos,
                           voucherTotalCentavos: voucherTotalCentavos,
