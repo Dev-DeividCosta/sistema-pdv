@@ -62,6 +62,11 @@ class ProductStockPage extends ConsumerWidget {
       0,
       (total, product) => total + product.quantidadeEstoque,
     );
+    final inventorySalesValue = products.fold<double>(
+      0,
+      (total, product) =>
+          total + product.quantidadeEstoque * product.precoVenda,
+    );
 
     return [
       _StockMetric(
@@ -118,6 +123,14 @@ class ProductStockPage extends ConsumerWidget {
         'unidades em estoque',
         Icons.stacked_bar_chart_rounded,
         const Color(0xFF00ACC1),
+        ProductStockListFilter.all,
+      ),
+      _StockMetric(
+        'VALOR DE VENDA DO ESTOQUE',
+        _money(inventorySalesValue),
+        'valor pelo preço de venda',
+        Icons.point_of_sale_outlined,
+        const Color(0xFF16A085),
         ProductStockListFilter.all,
       ),
     ];
