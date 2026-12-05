@@ -9,8 +9,15 @@ import '../providers/product_form_provider.dart';
 import 'product_form_page.dart';
 import 'product_hub_page.dart';
 
+enum ProductStockListFilter { all, low, zero, negative }
+
 class ProductListPage extends ConsumerWidget {
-  const ProductListPage({super.key});
+  final ProductStockListFilter filter;
+
+  const ProductListPage({
+    super.key,
+    this.filter = ProductStockListFilter.all,
+  });
 
   String _money(double value) {
     return 'R\$ ${value.toStringAsFixed(2).replaceAll('.', ',')}';
@@ -18,14 +25,45 @@ class ProductListPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final productsAsync = ref.watch(productsStreamProvider);
+    final visibleProductsAsync = productsAsync.whenData((products) {
+      if (filter == ProductStockListFilter.all) return products;
+      return products.where((product) {
+        if (!product.ativo) return false;
+        switch (filter) {
+          case ProductStockListFilter.all:
+            return true;
+          case ProductStockListFilter.low:
+            return product.quantidadeEstoque > 0 &&
+                product.quantidadeEstoque <= product.estoqueMinimo;
+          case ProductStockListFilter.zero:
+            return product.quantidadeEstoque == 0;
+          case ProductStockListFilter.negative:
+            return product.quantidadeEstoque < 0;
+        }
+      }).toList(growable: false);
+    });
+    final title = switch (filter) {
+      ProductStockListFilter.all => 'Lista de Produtos',
+      ProductStockListFilter.low => 'Produtos com estoque baixo',
+      ProductStockListFilter.zero => 'Produtos com estoque zerado',
+      ProductStockListFilter.negative => 'Produtos com estoque negativo',
+    };
+    final emptyMessage = switch (filter) {
+      ProductStockListFilter.all => 'Nenhum produto cadastrado.',
+      ProductStockListFilter.low => 'Nenhum produto com estoque baixo.',
+      ProductStockListFilter.zero => 'Nenhum produto com estoque zerado.',
+      ProductStockListFilter.negative => 'Nenhum produto com estoque negativo.',
+    };
+
     return AppGroupedListPage<ProductEntity>(
-      title: 'Lista de Produtos',
+      title: title,
       appBarColor: AppMenuColors.products,
       searchHint: 'Buscar por nome ou código de barras...',
-      emptyMessage: 'Nenhum produto cadastrado.',
+      emptyMessage: emptyMessage,
       noResultsMessage: 'Nenhum produto encontrado para',
       loadingErrorLabel: 'Erro ao carregar produtos',
-      itemsAsync: ref.watch(productsStreamProvider),
+      itemsAsync: visibleProductsAsync,
       actionLabel: 'Produto',
       actionBackgroundColor: AppMenuColors.products,
 
