@@ -61,11 +61,7 @@ class _FinancialCompanyCitySummaryPageState
         GROUP BY sale_id
       ), sales_by_city AS (
         SELECT c.city_id,
-               SUM(CASE
-                 WHEN s.status NOT IN ('returned', 'cancelled', 'cancelado')
-                   THEN s.total_centavos
-                 ELSE 0
-               END) AS sold_centavos,
+               SUM(s.total_centavos) AS sold_centavos,
                SUM(CASE
                  WHEN s.status IN ('returned', 'cancelled', 'cancelado')
                    THEN s.total_centavos
@@ -78,6 +74,11 @@ class _FinancialCompanyCitySummaryPageState
                END) AS pending_centavos,
                SUM(CASE
                  WHEN s.status NOT IN ('returned', 'cancelled', 'cancelado')
+                   THEN COALESCE(p.paid_centavos, 0)
+                 ELSE 0
+               END) AS collected_centavos,
+               SUM(CASE
+                 WHEN s.status NOT IN ('returned', 'cancelled', 'cancelado')
                    THEN 1
                  ELSE 0
                END) AS sale_count
@@ -88,13 +89,16 @@ class _FinancialCompanyCitySummaryPageState
           AND s.sold_at >= ? AND s.sold_at < ?
           AND c.city_id IS NOT NULL
         GROUP BY c.city_id
-      ), collections_by_city AS (
-        SELECT c.city_id, SUM(p.amount_centavos) AS collected_centavos
+      ), old_sales_collections_by_city AS (
+        SELECT c.city_id,
+               SUM(p.amount_centavos) AS collected_old_sales_centavos
         FROM sale_payments p
         JOIN sales s ON s.id = p.sale_id AND s.is_deleted = 0
         JOIN customers c ON c.id = s.customer_id AND c.is_deleted = 0
         WHERE p.payment_status = 'pagamento_concluido'
+          AND s.status NOT IN ('returned', 'cancelled', 'cancelado')
           AND p.paid_at >= ? AND p.paid_at < ?
+          AND s.sold_at < ?
           AND c.city_id IS NOT NULL
         GROUP BY c.city_id
       )
@@ -102,13 +106,14 @@ class _FinancialCompanyCitySummaryPageState
              ci.nome AS city_name,
              ci.estado AS state,
              COALESCE(sc.sold_centavos, 0) AS sold_centavos,
-             COALESCE(cc.collected_centavos, 0) AS collected_centavos,
+             COALESCE(sc.collected_centavos, 0) AS collected_centavos,
+             COALESCE(cc.collected_old_sales_centavos, 0) AS collected_old_sales_centavos,
              COALESCE(sc.returned_centavos, 0) AS returned_centavos,
              COALESCE(sc.pending_centavos, 0) AS pending_centavos,
              COALESCE(sc.sale_count, 0) AS sale_count
       FROM cities ci
       LEFT JOIN sales_by_city sc ON sc.city_id = ci.id
-      LEFT JOIN collections_by_city cc ON cc.city_id = ci.id
+      LEFT JOIN old_sales_collections_by_city cc ON cc.city_id = ci.id
       WHERE ci.is_deleted = 0
       ORDER BY ci.nome COLLATE NOCASE, ci.estado COLLATE NOCASE
       ''',
@@ -117,6 +122,7 @@ class _FinancialCompanyCitySummaryPageState
         Variable<String>(endIso),
         Variable<String>(startIso),
         Variable<String>(endIso),
+        Variable<String>(startIso),
       ],
     ).get();
 
@@ -127,6 +133,7 @@ class _FinancialCompanyCitySummaryPageState
             state: row.read<String>('state'),
             soldCentavos: row.read<int>('sold_centavos'),
             collectedCentavos: row.read<int>('collected_centavos'),
+            collectedOldSalesCentavos: row.read<int>('collected_old_sales_centavos'),
             returnedCentavos: row.read<int>('returned_centavos'),
             pendingCentavos: row.read<int>('pending_centavos'),
             saleCount: row.read<int>('sale_count'),
@@ -208,6 +215,10 @@ class _FinancialCompanyCitySummaryPageState
               0,
               (total, city) => total + city.collectedCentavos,
             );
+            final totalCollectedOldSales = cities.fold<int>(
+              0,
+              (total, city) => total + city.collectedOldSalesCentavos,
+            );
             final totalReturned = cities.fold<int>(
               0,
               (total, city) => total + city.returnedCentavos,
@@ -259,6 +270,7 @@ class _FinancialCompanyCitySummaryPageState
                     _CompanyTotalCard(
                       soldCentavos: totalSold,
                       collectedCentavos: totalCollected,
+                      collectedOldSalesCentavos: totalCollectedOldSales,
                       returnedCentavos: totalReturned,
                       pendingCentavos: totalPending,
                     ),
@@ -286,6 +298,7 @@ class _CityFinancialSummary {
   final String state;
   final int soldCentavos;
   final int collectedCentavos;
+  final int collectedOldSalesCentavos;
   final int returnedCentavos;
   final int pendingCentavos;
   final int saleCount;
@@ -295,6 +308,7 @@ class _CityFinancialSummary {
     required this.state,
     required this.soldCentavos,
     required this.collectedCentavos,
+    required this.collectedOldSalesCentavos,
     required this.returnedCentavos,
     required this.pendingCentavos,
     required this.saleCount,
@@ -304,12 +318,14 @@ class _CityFinancialSummary {
 class _CompanyTotalCard extends StatelessWidget {
   final int soldCentavos;
   final int collectedCentavos;
+  final int collectedOldSalesCentavos;
   final int returnedCentavos;
   final int pendingCentavos;
 
   const _CompanyTotalCard({
     required this.soldCentavos,
     required this.collectedCentavos,
+    required this.collectedOldSalesCentavos,
     required this.returnedCentavos,
     required this.pendingCentavos,
   });
@@ -378,6 +394,12 @@ class _CompanyTotalCard extends StatelessWidget {
               label: 'Cobrou',
               value: _money(collectedCentavos),
               color: const Color(0xFF72D6A8),
+            ),
+            _CityInfoRow(
+              icon: Icons.history_rounded,
+              label: 'Cobrou de vendas antigas',
+              value: _money(collectedOldSalesCentavos),
+              color: colors.onSurfaceVariant,
             ),
             _CityInfoRow(
               icon: Icons.assignment_return_outlined,
@@ -484,6 +506,12 @@ class _CitySummaryCard extends StatelessWidget {
               label: 'Cobrou',
               value: _money(city.collectedCentavos),
               color: const Color(0xFF72D6A8),
+            ),
+            _CityInfoRow(
+              icon: Icons.history_rounded,
+              label: 'Cobrou de vendas antigas',
+              value: _money(city.collectedOldSalesCentavos),
+              color: colors.onSurfaceVariant,
             ),
             _CityInfoRow(
               icon: Icons.assignment_return_outlined,
