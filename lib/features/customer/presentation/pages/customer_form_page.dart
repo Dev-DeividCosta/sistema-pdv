@@ -210,6 +210,8 @@ class _CustomerFormPageState extends ConsumerState<CustomerFormPage> {
           readOnly: _isReadOnly,
           onReadOnlyTap: _requestEdit,
           sheetTitle: 'Selecione a Cidade',
+          validator: (value) =>
+              !_isReadOnly && value == null ? 'A cidade é obrigatória' : null,
           onChanged: (value) => setState(() => _selectedCityId = value),
           action: _isReadOnly
               ? null
