@@ -51,7 +51,7 @@ class CityHubPage extends StatelessWidget {
                 ),
                 StatusTag(
                   text: currentCity.isActive ? 'Ativo' : 'Inativo',
-                  color: currentCity.isActive ? const Color(0xFF86C5A6) : Colors.redAccent,
+                  color: currentCity.isActive ? AppMenuColors.city : Colors.redAccent,
                 ),
               ],
             ),
