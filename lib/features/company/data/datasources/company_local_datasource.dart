@@ -1,82 +1,83 @@
-import 'dart:async';
+import 'package:drift/drift.dart';
+import 'package:powersync/powersync.dart';
 
 import '../../../../app/database/app_database.dart';
 import '../models/company_model.dart';
 
 class CompanyLocalDataSource {
   final AppDatabase _db;
-  final StreamController<void> _changes = StreamController.broadcast();
-  bool _tableReady = false;
+  final PowerSyncDatabase _powerSyncDb;
 
-  CompanyLocalDataSource(this._db);
-
-  Future<void> _ensureTable() async {
-    if (_tableReady) return;
-    await _db.ensureCompanyTable();
-    _tableReady = true;
-  }
-
-  Future<CompanyModel?> getCompany() async {
-    await _ensureTable();
-    final rows = await _db.customSelect('''
-      SELECT id, razao_social, nome_fantasia, cnpj, telefone, email,
-             endereco, numero, complemento, bairro, cidade, uf, cep,
-             is_ativo, created_at
-      FROM company
-      WHERE is_deleted = 0
-      LIMIT 1
-    ''').get();
-    if (rows.isEmpty) return null;
-    return CompanyModel.fromRow(rows.first.data);
-  }
+  CompanyLocalDataSource(this._db, this._powerSyncDb);
 
   Stream<CompanyModel?> watchCompany() async* {
-    yield await getCompany();
-    await for (final _ in _changes.stream) {
-      yield await getCompany();
-    }
+    await _migrateLegacyCompanyIfNeeded();
+    yield* _powerSyncDb
+        .watch('''
+          SELECT id, legal_name, trade_name, tax_id, phone, email, address,
+                 address_number, address_complement, district, city, state,
+                 postal_code, is_active, created_at
+          FROM companies
+          WHERE is_deleted = 0
+          ORDER BY created_at
+          LIMIT 1
+        ''')
+        .map((rows) => rows.isEmpty ? null : CompanyModel.fromRow(rows.first));
+  }
+
+  Future<void> _migrateLegacyCompanyIfNeeded() async {
+    final legacyTable = await _db.customSelect(
+      "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'company'",
+    ).get();
+    if (legacyTable.isEmpty) return;
+
+    final currentRows = await _db.customSelect(
+      'SELECT id FROM companies LIMIT 1',
+    ).get();
+    if (currentRows.isNotEmpty) return;
+
+    await _db.customStatement('''
+      INSERT OR IGNORE INTO companies (
+        id, legal_name, trade_name, tax_id, phone, email, address,
+        address_number, address_complement, district, city, state,
+        postal_code, is_active, is_deleted, created_at
+      )
+      SELECT id, razao_social, nome_fantasia, cnpj, telefone, email,
+             endereco, numero, complemento, bairro, cidade, uf, cep,
+             is_ativo, is_deleted, created_at
+      FROM company
+      WHERE is_deleted = 0
+      ORDER BY created_at
+      LIMIT 1
+    ''');
   }
 
   Future<void> saveCompany(CompanyModel company) async {
-    await _ensureTable();
-    await _db.customStatement('''
-      INSERT INTO company (
-        id, razao_social, nome_fantasia, cnpj, telefone, email,
-        endereco, numero, complemento, bairro, cidade, uf, cep,
-        is_ativo, is_deleted, created_at
+    await _db.customInsert(
+      '''
+      INSERT OR REPLACE INTO companies (
+        id, legal_name, trade_name, tax_id, phone, email, address,
+        address_number, address_complement, district, city, state,
+        postal_code, is_active, is_deleted, created_at
       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)
-      ON CONFLICT(id) DO UPDATE SET
-        razao_social = excluded.razao_social,
-        nome_fantasia = excluded.nome_fantasia,
-        cnpj = excluded.cnpj,
-        telefone = excluded.telefone,
-        email = excluded.email,
-        endereco = excluded.endereco,
-        numero = excluded.numero,
-        complemento = excluded.complemento,
-        bairro = excluded.bairro,
-        cidade = excluded.cidade,
-        uf = excluded.uf,
-        cep = excluded.cep,
-        is_ativo = excluded.is_ativo,
-        is_deleted = 0
-    ''', [
-      company.id,
-      company.razaoSocial,
-      company.nomeFantasia,
-      company.cnpj,
-      company.telefone,
-      company.email,
-      company.endereco,
-      company.numero,
-      company.complemento,
-      company.bairro,
-      company.cidade,
-      company.uf,
-      company.cep,
-      company.isAtivo ? 1 : 0,
-      company.createdAt.toIso8601String(),
-    ]);
-    _changes.add(null);
+      ''',
+      variables: [
+        Variable<String>(company.id),
+        Variable<String>(company.legalName),
+        Variable<String>(company.tradeName),
+        Variable<String>(company.taxId),
+        Variable<String>(company.phone),
+        Variable<String>(company.email),
+        Variable<String>(company.address),
+        Variable<String>(company.addressNumber),
+        Variable<String>(company.addressComplement),
+        Variable<String>(company.district),
+        Variable<String>(company.city),
+        Variable<String>(company.state),
+        Variable<String>(company.postalCode),
+        Variable<int>(company.isActive ? 1 : 0),
+        Variable<String>(company.createdAt.toUtc().toIso8601String()),
+      ],
+    );
   }
 }

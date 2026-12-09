@@ -203,12 +203,12 @@ class ReceiptPdfBuilder {
         children: [
           pw.Text('EMPRESA', style: pw.TextStyle(fontWeight: pw.FontWeight.bold)),
           pw.Text(
-            company?.nomeFantasia?.trim().isNotEmpty == true
-                ? company!.nomeFantasia!
-                : company?.razaoSocial ?? 'Não informado',
+            company?.tradeName?.trim().isNotEmpty == true
+                ? company!.tradeName!
+                : company?.legalName ?? 'Não informado',
           ),
-          if (company?.cnpj != null) pw.Text('CNPJ: ${company!.cnpj}'),
-          if (company?.telefone != null) pw.Text('Telefone: ${company!.telefone}'),
+          if (company?.taxId != null) pw.Text('CNPJ: ${company!.taxId}'),
+          if (company?.phone != null) pw.Text('Telefone: ${company!.phone}'),
         ],
       );
 
