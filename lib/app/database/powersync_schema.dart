@@ -27,6 +27,12 @@ const schema = Schema([
     Column.integer('is_deleted'),
     Column.text('created_at'),
   ]),
+  Table('payment_methods', [
+    Column.text('name'),
+    Column.integer('is_active'),
+    Column.integer('is_deleted'),
+    Column.text('created_at'),
+  ]),
   Table('products', [
     Column.text('codigo_barras'),
     Column.text('nome_produto'),

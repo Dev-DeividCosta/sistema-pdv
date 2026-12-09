@@ -107,7 +107,7 @@ class FinancialLocalDataSource {
       SELECT p.id AS payment_id, p.sale_id, p.amount_centavos, p.paid_at,
              COALESCE(NULLIF(TRIM(c.nome), ''), 'Cliente não informado') AS customer_name,
              COALESCE(NULLIF(TRIM(e.nome), ''), 'Cobrador não informado') AS collector_name,
-             pm.nome AS payment_method,
+             pm.name AS payment_method,
              COALESCE((
                SELECT group_concat(items.product_nome, ', ')
                FROM (

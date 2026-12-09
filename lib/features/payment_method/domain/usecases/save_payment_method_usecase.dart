@@ -7,10 +7,10 @@ class SavePaymentMethodUseCase {
   SavePaymentMethodUseCase(this._repository);
 
   Future<void> call(PaymentMethodEntity paymentMethod) async {
-    final nome = paymentMethod.nome.trim();
-    if (nome.isEmpty) {
+    final name = paymentMethod.name.trim();
+    if (name.isEmpty) {
       throw Exception('O nome da forma de pagamento é obrigatório.');
     }
-    await _repository.savePaymentMethod(paymentMethod.copyWith(nome: nome));
+    await _repository.savePaymentMethod(paymentMethod.copyWith(name: name));
   }
 }

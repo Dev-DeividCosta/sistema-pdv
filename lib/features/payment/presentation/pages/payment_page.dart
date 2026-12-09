@@ -177,9 +177,9 @@ class _PaymentPageState extends ConsumerState<PaymentPage> {
   }
 
   Widget _buildPaymentMethodSelector(List<PaymentMethodEntity> paymentMethods) {
-    final activeMethods = paymentMethods.where((method) => method.isAtivo).toList();
+    final activeMethods = paymentMethods.where((method) => method.isActive).toList();
     final options = <String, String>{
-      for (final method in activeMethods) method.id: method.nome,
+      for (final method in activeMethods) method.id: method.name,
     };
 
     return AppFormSelectField<String>(
@@ -304,7 +304,7 @@ class _PaymentPageState extends ConsumerState<PaymentPage> {
       paymentMethodName: paymentMethods
           .where((method) => method.id == _paymentMethodId)
           .firstOrNull
-          ?.nome,
+          ?.name,
     );
     final saved = await ref.read(registerPaymentProvider.notifier).register(payment);
     if (!mounted) return;

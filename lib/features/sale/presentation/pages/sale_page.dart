@@ -376,9 +376,9 @@ class _SalePageState extends ConsumerState<SalePage> {
     List<PaymentMethodEntity> paymentMethods,
   ) {
     final activeMethods =
-        paymentMethods.where((method) => method.isAtivo).toList();
+        paymentMethods.where((method) => method.isActive).toList();
     final options = <String, String>{
-      for (final method in activeMethods) method.id: method.nome,
+      for (final method in activeMethods) method.id: method.name,
     };
     final selectedId = options.containsKey(_entryPaymentMethodId)
         ? _entryPaymentMethodId
@@ -479,7 +479,7 @@ class _SalePageState extends ConsumerState<SalePage> {
       return;
     }
     final activePaymentMethodIds = paymentMethods
-        .where((method) => method.isAtivo)
+        .where((method) => method.isActive)
         .map((method) => method.id)
         .toSet();
     final hasActiveSeller = employees.any(

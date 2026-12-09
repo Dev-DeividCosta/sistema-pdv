@@ -20,8 +20,8 @@ class PaymentMethodRepositoryImpl implements PaymentMethodRepository {
     return _localDataSource.savePaymentMethod(
       PaymentMethodModel(
         id: paymentMethod.id,
-        nome: paymentMethod.nome,
-        isAtivo: paymentMethod.isAtivo,
+        name: paymentMethod.name,
+        isActive: paymentMethod.isActive,
         createdAt: paymentMethod.createdAt,
       ),
     );

@@ -2,36 +2,36 @@ import 'package:uuid/uuid.dart';
 
 class PaymentMethodEntity {
   final String id;
-  final String nome;
-  final bool isAtivo;
+  final String name;
+  final bool isActive;
   final DateTime createdAt;
 
   const PaymentMethodEntity({
     required this.id,
-    required this.nome,
-    required this.isAtivo,
+    required this.name,
+    required this.isActive,
     required this.createdAt,
   });
 
   factory PaymentMethodEntity.createNew({
-    required String nome,
-    required bool isAtivo,
+    required String name,
+    required bool isActive,
   }) => PaymentMethodEntity(
         id: const Uuid().v4(),
-        nome: nome,
-        isAtivo: isAtivo,
+        name: name,
+        isActive: isActive,
         createdAt: DateTime.now().toUtc(),
       );
 
   PaymentMethodEntity copyWith({
     String? id,
-    String? nome,
-    bool? isAtivo,
+    String? name,
+    bool? isActive,
     DateTime? createdAt,
   }) => PaymentMethodEntity(
         id: id ?? this.id,
-        nome: nome ?? this.nome,
-        isAtivo: isAtivo ?? this.isAtivo,
+        name: name ?? this.name,
+        isActive: isActive ?? this.isActive,
         createdAt: createdAt ?? this.createdAt,
       );
 }

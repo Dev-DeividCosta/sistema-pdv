@@ -11,7 +11,10 @@ import '../../domain/usecases/save_payment_method_usecase.dart';
 
 final paymentMethodRepositoryProvider = Provider<PaymentMethodRepository>((ref) {
   return PaymentMethodRepositoryImpl(
-    PaymentMethodLocalDataSource(ref.watch(appDatabaseProvider)),
+    PaymentMethodLocalDataSource(
+      ref.watch(appDatabaseProvider),
+      ref.watch(powerSyncDatabaseProvider),
+    ),
   );
 });
 

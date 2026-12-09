@@ -30,7 +30,7 @@ class PaymentLocalDataSource {
              sale_payments.amount_centavos, sale_payments.payment_status,
              sale_payments.payment_method_id, sale_payments.paid_at,
              sale_payments.created_at,
-             payment_methods.nome AS payment_method_name
+             payment_methods.name AS payment_method_name
       FROM sale_payments
       LEFT JOIN payment_methods ON payment_methods.id = sale_payments.payment_method_id
       WHERE sale_payments.sale_id = ?
