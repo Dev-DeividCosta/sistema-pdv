@@ -11,7 +11,7 @@ class SupabaseConfig {
   );
   static const powerSyncUrl = String.fromEnvironment(
     'POWERSYNC_URL',
-    defaultValue: 'https://EXEMPLO.powersync.journeyapps.com',
+    defaultValue: 'https://6b182949cccfdb19994e407d.powersync.journeyapps.com',
   );
 
   // Precisa corresponder ao scheme cadastrado no Android e ao redirect URL

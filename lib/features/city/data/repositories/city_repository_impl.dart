@@ -19,11 +19,11 @@ class CityRepositoryImpl implements CityRepository {
   Future<void> saveCity(CityEntity city) {
     return _localDataSource.saveCity(CitiesCompanion(
       id: Value(city.id),
-      nome: Value(city.nome),
-      estado: Value(city.estado),
-      isAtivo: Value(city.isAtivo),
+      name: Value(city.name),
+      state: Value(city.state),
+      isActive: Value(city.isActive),
       isDeleted: const Value(false),
-      createdAt: Value(city.createdAt ?? DateTime.now()),
+      createdAt: Value(city.createdAt ?? DateTime.now().toUtc()),
     ));
   }
 

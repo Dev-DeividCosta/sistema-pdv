@@ -149,10 +149,13 @@ class _AppGroupedListPageState<T> extends State<AppGroupedListPage<T>> {
         );
       },
       loading: () => const _Message(child: CircularProgressIndicator(color: Colors.white)),
-      error: (error, _) => _Message(
-        text: '${widget.loadingErrorLabel}: $error',
-        textColor: Colors.redAccent,
-      ),
+      error: (error, stackTrace) {
+        debugPrint('$error\n$stackTrace');
+        return _Message(
+          text: '${widget.loadingErrorLabel}: $error',
+          textColor: Colors.redAccent,
+        );
+      },
     );
   }
 

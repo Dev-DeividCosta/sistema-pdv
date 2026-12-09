@@ -2,10 +2,11 @@ import 'package:drift/drift.dart';
 
 class Cities extends Table {
   TextColumn get id => text()();
-  TextColumn get nome => text()();
-  TextColumn get estado => text()();
+  TextColumn get name => text().named('name')();
+  TextColumn get state => text().named('state')();
 
-  BoolColumn get isAtivo => boolean().withDefault(const Constant(true))();
+  BoolColumn get isActive =>
+      boolean().named('is_active').withDefault(const Constant(true))();
 
   BoolColumn get isDeleted => boolean().withDefault(const Constant(false))();
 

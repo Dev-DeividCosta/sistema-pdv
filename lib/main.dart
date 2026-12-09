@@ -22,7 +22,7 @@ void main() async {
   );
 
   final dir = await getApplicationSupportDirectory();
-  final dbPath = join(dir.path, 'sistema_pdv.sqlite');
+  final dbPath = join(dir.path, 'sistema_pdv_producao.sqlite');
 
   final powerSyncDb = PowerSyncDatabase(
     schema: schema,
@@ -43,14 +43,19 @@ void main() async {
         overrides: [
           appDatabaseProvider.overrideWithValue(bancoDeDados),
         ],
-        child: const MeuPDVApp(),
+        child: MeuPDVApp(powerSyncDb: powerSyncDb),
       ),
     );
   });
 }
 
 class MeuPDVApp extends StatelessWidget {
-  const MeuPDVApp({super.key});
+  final PowerSyncDatabase powerSyncDb;
+
+  const MeuPDVApp({
+    super.key,
+    required this.powerSyncDb,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -63,7 +68,7 @@ class MeuPDVApp extends StatelessWidget {
       // cada tela tenha uma aparência diferente conforme o sistema.
       theme: appTheme,
       darkTheme: appTheme,
-      home: const AuthGate(),
+      home: AuthGate(powerSyncDb: powerSyncDb),
     );
   }
 

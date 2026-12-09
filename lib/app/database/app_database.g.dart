@@ -815,25 +815,25 @@ class $CitiesTable extends Cities with TableInfo<$CitiesTable, City> {
   late final GeneratedColumn<String> id = GeneratedColumn<String>(
       'id', aliasedName, false,
       type: DriftSqlType.string, requiredDuringInsert: true);
-  static const VerificationMeta _nomeMeta = const VerificationMeta('nome');
+  static const VerificationMeta _nomeMeta = const VerificationMeta('name');
   @override
-  late final GeneratedColumn<String> nome = GeneratedColumn<String>(
-      'nome', aliasedName, false,
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+      'name', aliasedName, false,
       type: DriftSqlType.string, requiredDuringInsert: true);
-  static const VerificationMeta _estadoMeta = const VerificationMeta('estado');
+  static const VerificationMeta _estadoMeta = const VerificationMeta('state');
   @override
-  late final GeneratedColumn<String> estado = GeneratedColumn<String>(
-      'estado', aliasedName, false,
+  late final GeneratedColumn<String> state = GeneratedColumn<String>(
+      'state', aliasedName, false,
       type: DriftSqlType.string, requiredDuringInsert: true);
   static const VerificationMeta _isAtivoMeta =
-      const VerificationMeta('isAtivo');
+      const VerificationMeta('isActive');
   @override
-  late final GeneratedColumn<bool> isAtivo = GeneratedColumn<bool>(
-      'is_ativo', aliasedName, false,
+  late final GeneratedColumn<bool> isActive = GeneratedColumn<bool>(
+      'is_active', aliasedName, false,
       type: DriftSqlType.bool,
       requiredDuringInsert: false,
       defaultConstraints:
-          GeneratedColumn.constraintIsAlways('CHECK ("is_ativo" IN (0, 1))'),
+          GeneratedColumn.constraintIsAlways('CHECK ("is_active" IN (0, 1))'),
       defaultValue: const Constant(true));
   static const VerificationMeta _isDeletedMeta =
       const VerificationMeta('isDeleted');
@@ -855,7 +855,7 @@ class $CitiesTable extends Cities with TableInfo<$CitiesTable, City> {
       defaultValue: currentDateAndTime);
   @override
   List<GeneratedColumn> get $columns =>
-      [id, nome, estado, isAtivo, isDeleted, createdAt];
+      [id, name, state, isActive, isDeleted, createdAt];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -871,21 +871,21 @@ class $CitiesTable extends Cities with TableInfo<$CitiesTable, City> {
     } else if (isInserting) {
       context.missing(_idMeta);
     }
-    if (data.containsKey('nome')) {
+    if (data.containsKey('name')) {
       context.handle(
-          _nomeMeta, nome.isAcceptableOrUnknown(data['nome']!, _nomeMeta));
+          _nomeMeta, name.isAcceptableOrUnknown(data['name']!, _nomeMeta));
     } else if (isInserting) {
       context.missing(_nomeMeta);
     }
-    if (data.containsKey('estado')) {
+    if (data.containsKey('state')) {
       context.handle(_estadoMeta,
-          estado.isAcceptableOrUnknown(data['estado']!, _estadoMeta));
+          state.isAcceptableOrUnknown(data['state']!, _estadoMeta));
     } else if (isInserting) {
       context.missing(_estadoMeta);
     }
-    if (data.containsKey('is_ativo')) {
+    if (data.containsKey('is_active')) {
       context.handle(_isAtivoMeta,
-          isAtivo.isAcceptableOrUnknown(data['is_ativo']!, _isAtivoMeta));
+          isActive.isAcceptableOrUnknown(data['is_active']!, _isAtivoMeta));
     }
     if (data.containsKey('is_deleted')) {
       context.handle(_isDeletedMeta,
@@ -906,12 +906,12 @@ class $CitiesTable extends Cities with TableInfo<$CitiesTable, City> {
     return City(
       id: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}id'])!,
-      nome: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}nome'])!,
-      estado: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}estado'])!,
-      isAtivo: attachedDatabase.typeMapping
-          .read(DriftSqlType.bool, data['${effectivePrefix}is_ativo'])!,
+      name: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}name'])!,
+      state: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}state'])!,
+      isActive: attachedDatabase.typeMapping
+          .read(DriftSqlType.bool, data['${effectivePrefix}is_active'])!,
       isDeleted: attachedDatabase.typeMapping
           .read(DriftSqlType.bool, data['${effectivePrefix}is_deleted'])!,
       createdAt: attachedDatabase.typeMapping
@@ -927,25 +927,25 @@ class $CitiesTable extends Cities with TableInfo<$CitiesTable, City> {
 
 class City extends DataClass implements Insertable<City> {
   final String id;
-  final String nome;
-  final String estado;
-  final bool isAtivo;
+  final String name;
+  final String state;
+  final bool isActive;
   final bool isDeleted;
   final DateTime createdAt;
   const City(
       {required this.id,
-      required this.nome,
-      required this.estado,
-      required this.isAtivo,
+      required this.name,
+      required this.state,
+      required this.isActive,
       required this.isDeleted,
       required this.createdAt});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<String>(id);
-    map['nome'] = Variable<String>(nome);
-    map['estado'] = Variable<String>(estado);
-    map['is_ativo'] = Variable<bool>(isAtivo);
+    map['name'] = Variable<String>(name);
+    map['state'] = Variable<String>(state);
+    map['is_active'] = Variable<bool>(isActive);
     map['is_deleted'] = Variable<bool>(isDeleted);
     map['created_at'] = Variable<DateTime>(createdAt);
     return map;
@@ -954,9 +954,9 @@ class City extends DataClass implements Insertable<City> {
   CitiesCompanion toCompanion(bool nullToAbsent) {
     return CitiesCompanion(
       id: Value(id),
-      nome: Value(nome),
-      estado: Value(estado),
-      isAtivo: Value(isAtivo),
+      name: Value(name),
+      state: Value(state),
+      isActive: Value(isActive),
       isDeleted: Value(isDeleted),
       createdAt: Value(createdAt),
     );
@@ -967,9 +967,9 @@ class City extends DataClass implements Insertable<City> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return City(
       id: serializer.fromJson<String>(json['id']),
-      nome: serializer.fromJson<String>(json['nome']),
-      estado: serializer.fromJson<String>(json['estado']),
-      isAtivo: serializer.fromJson<bool>(json['isAtivo']),
+      name: serializer.fromJson<String>(json['name']),
+      state: serializer.fromJson<String>(json['state']),
+      isActive: serializer.fromJson<bool>(json['isActive']),
       isDeleted: serializer.fromJson<bool>(json['isDeleted']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
     );
@@ -979,9 +979,9 @@ class City extends DataClass implements Insertable<City> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
       'id': serializer.toJson<String>(id),
-      'nome': serializer.toJson<String>(nome),
-      'estado': serializer.toJson<String>(estado),
-      'isAtivo': serializer.toJson<bool>(isAtivo),
+      'name': serializer.toJson<String>(name),
+      'state': serializer.toJson<String>(state),
+      'isActive': serializer.toJson<bool>(isActive),
       'isDeleted': serializer.toJson<bool>(isDeleted),
       'createdAt': serializer.toJson<DateTime>(createdAt),
     };
@@ -989,16 +989,16 @@ class City extends DataClass implements Insertable<City> {
 
   City copyWith(
           {String? id,
-          String? nome,
-          String? estado,
-          bool? isAtivo,
+          String? name,
+          String? state,
+          bool? isActive,
           bool? isDeleted,
           DateTime? createdAt}) =>
       City(
         id: id ?? this.id,
-        nome: nome ?? this.nome,
-        estado: estado ?? this.estado,
-        isAtivo: isAtivo ?? this.isAtivo,
+        name: name ?? this.name,
+        state: state ?? this.state,
+        isActive: isActive ?? this.isActive,
         isDeleted: isDeleted ?? this.isDeleted,
         createdAt: createdAt ?? this.createdAt,
       );
@@ -1006,9 +1006,9 @@ class City extends DataClass implements Insertable<City> {
   String toString() {
     return (StringBuffer('City(')
           ..write('id: $id, ')
-          ..write('nome: $nome, ')
-          ..write('estado: $estado, ')
-          ..write('isAtivo: $isAtivo, ')
+          ..write('name: $name, ')
+          ..write('state: $state, ')
+          ..write('isActive: $isActive, ')
           ..write('isDeleted: $isDeleted, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
@@ -1017,61 +1017,61 @@ class City extends DataClass implements Insertable<City> {
 
   @override
   int get hashCode =>
-      Object.hash(id, nome, estado, isAtivo, isDeleted, createdAt);
+      Object.hash(id, name, state, isActive, isDeleted, createdAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is City &&
           other.id == this.id &&
-          other.nome == this.nome &&
-          other.estado == this.estado &&
-          other.isAtivo == this.isAtivo &&
+          other.name == this.name &&
+          other.state == this.state &&
+          other.isActive == this.isActive &&
           other.isDeleted == this.isDeleted &&
           other.createdAt == this.createdAt);
 }
 
 class CitiesCompanion extends UpdateCompanion<City> {
   final Value<String> id;
-  final Value<String> nome;
-  final Value<String> estado;
-  final Value<bool> isAtivo;
+  final Value<String> name;
+  final Value<String> state;
+  final Value<bool> isActive;
   final Value<bool> isDeleted;
   final Value<DateTime> createdAt;
   final Value<int> rowid;
   const CitiesCompanion({
     this.id = const Value.absent(),
-    this.nome = const Value.absent(),
-    this.estado = const Value.absent(),
-    this.isAtivo = const Value.absent(),
+    this.name = const Value.absent(),
+    this.state = const Value.absent(),
+    this.isActive = const Value.absent(),
     this.isDeleted = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   CitiesCompanion.insert({
     required String id,
-    required String nome,
-    required String estado,
-    this.isAtivo = const Value.absent(),
+    required String name,
+    required String state,
+    this.isActive = const Value.absent(),
     this.isDeleted = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.rowid = const Value.absent(),
   })  : id = Value(id),
-        nome = Value(nome),
-        estado = Value(estado);
+        name = Value(name),
+        state = Value(state);
   static Insertable<City> custom({
     Expression<String>? id,
-    Expression<String>? nome,
-    Expression<String>? estado,
-    Expression<bool>? isAtivo,
+    Expression<String>? name,
+    Expression<String>? state,
+    Expression<bool>? isActive,
     Expression<bool>? isDeleted,
     Expression<DateTime>? createdAt,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
-      if (nome != null) 'nome': nome,
-      if (estado != null) 'estado': estado,
-      if (isAtivo != null) 'is_ativo': isAtivo,
+      if (name != null) 'name': name,
+      if (state != null) 'state': state,
+      if (isActive != null) 'is_active': isActive,
       if (isDeleted != null) 'is_deleted': isDeleted,
       if (createdAt != null) 'created_at': createdAt,
       if (rowid != null) 'rowid': rowid,
@@ -1080,17 +1080,17 @@ class CitiesCompanion extends UpdateCompanion<City> {
 
   CitiesCompanion copyWith(
       {Value<String>? id,
-      Value<String>? nome,
-      Value<String>? estado,
-      Value<bool>? isAtivo,
+      Value<String>? name,
+      Value<String>? state,
+      Value<bool>? isActive,
       Value<bool>? isDeleted,
       Value<DateTime>? createdAt,
       Value<int>? rowid}) {
     return CitiesCompanion(
       id: id ?? this.id,
-      nome: nome ?? this.nome,
-      estado: estado ?? this.estado,
-      isAtivo: isAtivo ?? this.isAtivo,
+      name: name ?? this.name,
+      state: state ?? this.state,
+      isActive: isActive ?? this.isActive,
       isDeleted: isDeleted ?? this.isDeleted,
       createdAt: createdAt ?? this.createdAt,
       rowid: rowid ?? this.rowid,
@@ -1103,14 +1103,14 @@ class CitiesCompanion extends UpdateCompanion<City> {
     if (id.present) {
       map['id'] = Variable<String>(id.value);
     }
-    if (nome.present) {
-      map['nome'] = Variable<String>(nome.value);
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
     }
-    if (estado.present) {
-      map['estado'] = Variable<String>(estado.value);
+    if (state.present) {
+      map['state'] = Variable<String>(state.value);
     }
-    if (isAtivo.present) {
-      map['is_ativo'] = Variable<bool>(isAtivo.value);
+    if (isActive.present) {
+      map['is_active'] = Variable<bool>(isActive.value);
     }
     if (isDeleted.present) {
       map['is_deleted'] = Variable<bool>(isDeleted.value);
@@ -1128,9 +1128,9 @@ class CitiesCompanion extends UpdateCompanion<City> {
   String toString() {
     return (StringBuffer('CitiesCompanion(')
           ..write('id: $id, ')
-          ..write('nome: $nome, ')
-          ..write('estado: $estado, ')
-          ..write('isAtivo: $isAtivo, ')
+          ..write('name: $name, ')
+          ..write('state: $state, ')
+          ..write('isActive: $isActive, ')
           ..write('isDeleted: $isDeleted, ')
           ..write('createdAt: $createdAt, ')
           ..write('rowid: $rowid')
@@ -2071,4 +2071,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   @override
   List<DatabaseSchemaEntity> get allSchemaEntities =>
       [customers, cities, itineraryItems, products];
+  @override
+  DriftDatabaseOptions get options =>
+      const DriftDatabaseOptions(storeDateTimeAsText: true);
 }

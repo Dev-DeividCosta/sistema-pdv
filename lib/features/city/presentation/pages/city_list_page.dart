@@ -25,8 +25,8 @@ class CityListPage extends ConsumerWidget {
       itemsAsync: ref.watch(citiesStreamProvider),
       actionLabel: 'Cidade',
       actionBackgroundColor: AppMenuColors.city,
-      searchFields: (city) => [city.nome, city.estado],
-      groupKey: (city) => city.nome,
+      searchFields: (city) => [city.name, city.state],
+      groupKey: (city) => city.name,
       onAdd: () => Navigator.push(
         context,
         MaterialPageRoute(builder: (_) => const CityFormPage()),
@@ -54,7 +54,7 @@ class CityListPage extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        city.nome,
+                        city.name,
                         style: const TextStyle(
                           color: Colors.white,
                           fontSize: 16,
@@ -63,15 +63,15 @@ class CityListPage extends ConsumerWidget {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'Estado: ${city.estado}',
+                        'Estado: ${city.state}',
                         style: TextStyle(color: Colors.grey[400], fontSize: 14),
                       ),
                     ],
                   ),
                 ),
                 StatusTag(
-                  text: city.isAtivo ? 'Ativo' : 'Inativo',
-                  color: city.isAtivo
+                  text: city.isActive ? 'Ativo' : 'Inativo',
+                  color: city.isActive
                       ? const Color(0xFF86C5A6)
                       : Colors.redAccent,
                 ),

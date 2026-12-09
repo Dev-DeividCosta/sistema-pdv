@@ -35,7 +35,7 @@ class _CustomerListPageState extends ConsumerState<CustomerListPage> {
   @override
   Widget build(BuildContext context) {
     final cities = ref.watch(citiesStreamProvider).valueOrNull ?? const <CityEntity>[];
-    final cityNamesById = <String, String>{for (final city in cities) city.id: city.nome};
+    final cityNamesById = <String, String>{for (final city in cities) city.id: city.name};
     final customersAsync = ref.watch(customersStreamProvider);
     final filteredCustomersAsync = customersAsync.whenData(
       (customers) => customers.where((customer) => customer.isAtivo != _showArchived).toList(),

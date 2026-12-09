@@ -7,10 +7,10 @@ class SaveCityUseCase {
   SaveCityUseCase(this._repository);
 
   Future<void> call(CityEntity city) {
-    final nome = city.nome.trim();
-    final estado = city.estado.trim();
-    if (nome.isEmpty) throw Exception('O nome da cidade é obrigatório.');
-    if (estado.isEmpty) throw Exception('O estado é obrigatório.');
-    return _repository.saveCity(city.copyWith(nome: nome, estado: estado));
+    final name = city.name.trim();
+    final state = city.state.trim();
+    if (name.isEmpty) throw Exception('O nome da cidade é obrigatório.');
+    if (state.isEmpty) throw Exception('O estado é obrigatório.');
+    return _repository.saveCity(city.copyWith(name: name, state: state));
   }
 }
