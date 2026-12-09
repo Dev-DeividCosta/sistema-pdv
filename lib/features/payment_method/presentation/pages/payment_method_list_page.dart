@@ -25,8 +25,8 @@ class PaymentMethodListPage extends ConsumerWidget {
       itemsAsync: ref.watch(paymentMethodsStreamProvider),
       actionLabel: 'Forma de pagamento',
       actionBackgroundColor: AppMenuColors.paymentMethods,
-      searchFields: (item) => [item.nome],
-      groupKey: (item) => item.nome,
+      searchFields: (item) => [item.name],
+      groupKey: (item) => item.name,
       onAdd: () => Navigator.push(
         context,
         MaterialPageRoute(builder: (_) => const PaymentMethodFormPage(mode: AppFormMode.create)),
@@ -37,11 +37,11 @@ class PaymentMethodListPage extends ConsumerWidget {
           backgroundColor: AppMenuColors.paymentMethods.withValues(alpha: 0.18),
           child: Icon(Icons.credit_card, color: AppMenuColors.paymentMethods),
         ),
-        title: Text(item.nome, style: const TextStyle(fontWeight: FontWeight.w600)),
+        title: Text(item.name, style: const TextStyle(fontWeight: FontWeight.w600)),
         subtitle: const Text('Forma de pagamento'),
         trailing: StatusTag(
-          text: item.isAtivo ? 'Ativo' : 'Inativo',
-          color: item.isAtivo ? const Color(0xFF86C5A6) : Colors.redAccent,
+          text: item.isActive ? 'Ativo' : 'Inativo',
+          color: item.isActive ? const Color(0xFF86C5A6) : Colors.redAccent,
         ),
         onTap: () => Navigator.push(
           context,

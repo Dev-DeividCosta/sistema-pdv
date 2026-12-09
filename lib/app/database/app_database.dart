@@ -58,18 +58,6 @@ class AppDatabase extends _$AppDatabase {
   /// antes da migração 7 ou quando a migração não foi executada pelo executor.
   Future<void> ensureSalesTables() => _createSalesTables();
 
-  Future<void> ensurePaymentMethodsTable() async {
-    await customStatement('''
-      CREATE TABLE IF NOT EXISTS payment_methods (
-        id TEXT NOT NULL PRIMARY KEY,
-        nome TEXT NOT NULL,
-        is_ativo INTEGER NOT NULL DEFAULT 1,
-        is_deleted INTEGER NOT NULL DEFAULT 0,
-        created_at TEXT NOT NULL
-      )
-    ''');
-  }
-
   Future<void> ensureEmployeeVouchersTable() async {
     await ensureEmployeesTable();
     await customStatement("""CREATE TABLE IF NOT EXISTS employee_vouchers (id TEXT NOT NULL PRIMARY KEY, employee_id TEXT NOT NULL, date TEXT NOT NULL, amount_centavos INTEGER NOT NULL, observations TEXT, created_at TEXT NOT NULL)""");
@@ -172,7 +160,6 @@ class AppDatabase extends _$AppDatabase {
   Future<void> ensurePaymentTables() => _createPaymentTables();
 
   Future<void> _createPaymentTables() async {
-    await ensurePaymentMethodsTable();
     await customStatement('''
       CREATE TABLE IF NOT EXISTS sale_payments (
         id TEXT NOT NULL PRIMARY KEY,

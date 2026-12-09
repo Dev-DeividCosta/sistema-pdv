@@ -27,8 +27,8 @@ class PaymentMethodFormPage extends ConsumerStatefulWidget {
 class _PaymentMethodFormPageState extends ConsumerState<PaymentMethodFormPage> {
   final _formKey = GlobalKey<FormState>();
   late AppFormMode _currentMode;
-  late final TextEditingController _nomeController;
-  late bool _isAtivo;
+  late final TextEditingController _nameController;
+  late bool _isActive;
 
   bool get _isReadOnly => _currentMode.isReadOnly;
 
@@ -36,13 +36,13 @@ class _PaymentMethodFormPageState extends ConsumerState<PaymentMethodFormPage> {
   void initState() {
     super.initState();
     _currentMode = widget.mode;
-    _nomeController = TextEditingController(text: widget.paymentMethod?.nome ?? '');
-    _isAtivo = widget.paymentMethod?.isAtivo ?? true;
+    _nameController = TextEditingController(text: widget.paymentMethod?.name ?? '');
+    _isActive = widget.paymentMethod?.isActive ?? true;
   }
 
   @override
   void dispose() {
-    _nomeController.dispose();
+    _nameController.dispose();
     super.dispose();
   }
 
@@ -58,8 +58,8 @@ class _PaymentMethodFormPageState extends ConsumerState<PaymentMethodFormPage> {
     if (_isReadOnly || !_formKey.currentState!.validate()) return;
     final current = widget.paymentMethod;
     final item = (_currentMode.isEditing && current != null)
-        ? current.copyWith(nome: _nomeController.text.trim(), isAtivo: _isAtivo)
-        : PaymentMethodEntity.createNew(nome: _nomeController.text.trim(), isAtivo: _isAtivo);
+        ? current.copyWith(name: _nameController.text.trim(), isActive: _isActive)
+        : PaymentMethodEntity.createNew(name: _nameController.text.trim(), isActive: _isActive);
     ref.read(paymentMethodFormProvider.notifier).savePaymentMethod(item);
   }
 
@@ -101,16 +101,16 @@ class _PaymentMethodFormPageState extends ConsumerState<PaymentMethodFormPage> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             AppFormStatusCard(
-              value: _isAtivo,
+              value: _isActive,
               readOnly: _isReadOnly,
               title: 'Status da Forma de Pagamento',
-              subtitle: 'Esta forma está ${_isAtivo ? 'ativa' : 'inativa'}.',
-              onChanged: (value) => setState(() => _isAtivo = value),
+              subtitle: 'Esta forma está ${_isActive ? 'ativa' : 'inativa'}.',
+              onChanged: (value) => setState(() => _isActive = value),
               onReadOnlyTap: _requestEdit,
             ),
             const SizedBox(height: 16),
             AppFormTextField(
-              controller: _nomeController,
+              controller: _nameController,
               label: 'Nome',
               readOnly: _isReadOnly,
               onReadOnlyTap: _requestEdit,

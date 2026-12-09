@@ -2,21 +2,21 @@ import '../../domain/entities/payment_method.dart';
 
 class PaymentMethodModel {
   final String id;
-  final String nome;
-  final bool isAtivo;
+  final String name;
+  final bool isActive;
   final DateTime createdAt;
 
   const PaymentMethodModel({
     required this.id,
-    required this.nome,
-    required this.isAtivo,
+    required this.name,
+    required this.isActive,
     required this.createdAt,
   });
 
   PaymentMethodEntity toEntity() => PaymentMethodEntity(
         id: id,
-        nome: nome,
-        isAtivo: isAtivo,
+        name: name,
+        isActive: isActive,
         createdAt: createdAt,
       );
 }

@@ -29,11 +29,11 @@ class PaymentMethodHubPage extends StatelessWidget {
       previewBuilder: (context, current) => Card(
         child: ListTile(
           leading: const Icon(Icons.credit_card),
-          title: Text(current.nome),
+          title: Text(current.name),
           subtitle: const Text('Forma de pagamento'),
           trailing: StatusTag(
-            text: current.isAtivo ? 'Ativo' : 'Inativo',
-            color: current.isAtivo ? const Color(0xFF86C5A6) : Colors.redAccent,
+            text: current.isActive ? 'Ativo' : 'Inativo',
+            color: current.isActive ? const Color(0xFF86C5A6) : Colors.redAccent,
           ),
         ),
       ),
