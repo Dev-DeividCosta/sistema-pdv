@@ -41,7 +41,7 @@ class CityHubPage extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    currentCity.nome,
+                    currentCity.name,
                     style: const TextStyle(
                       color: Colors.white,
                       fontSize: 20,
@@ -50,14 +50,14 @@ class CityHubPage extends StatelessWidget {
                   ),
                 ),
                 StatusTag(
-                  text: currentCity.isAtivo ? 'Ativo' : 'Inativo',
-                  color: currentCity.isAtivo ? const Color(0xFF86C5A6) : Colors.redAccent,
+                  text: currentCity.isActive ? 'Ativo' : 'Inativo',
+                  color: currentCity.isActive ? const Color(0xFF86C5A6) : Colors.redAccent,
                 ),
               ],
             ),
             const SizedBox(height: 8),
             Text(
-              'Estado: ${currentCity.estado}',
+              'Estado: ${currentCity.state}',
               style: TextStyle(color: Colors.grey[400], fontSize: 16),
             ),
           ],

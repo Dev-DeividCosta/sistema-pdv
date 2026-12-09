@@ -2,42 +2,42 @@ import 'package:uuid/uuid.dart';
 
 class CityEntity {
   final String id;
-  final String nome;
-  final String estado;
-  final bool isAtivo;
+  final String name;
+  final String state;
+  final bool isActive;
   final DateTime? createdAt;
 
   const CityEntity({
     required this.id,
-    required this.nome,
-    required this.estado,
-    required this.isAtivo,
+    required this.name,
+    required this.state,
+    required this.isActive,
     this.createdAt,
   });
 
   factory CityEntity.createNew({
-    required String nome,
-    required String estado,
-    bool isAtivo = true,
+    required String name,
+    required String state,
+    bool isActive = true,
   }) => CityEntity(
         id: const Uuid().v4(),
-        nome: nome,
-        estado: estado,
-        isAtivo: isAtivo,
+        name: name,
+        state: state,
+        isActive: isActive,
         createdAt: DateTime.now().toUtc(),
       );
 
   CityEntity copyWith({
     String? id,
-    String? nome,
-    String? estado,
-    bool? isAtivo,
+    String? name,
+    String? state,
+    bool? isActive,
     DateTime? createdAt,
   }) => CityEntity(
         id: id ?? this.id,
-        nome: nome ?? this.nome,
-        estado: estado ?? this.estado,
-        isAtivo: isAtivo ?? this.isAtivo,
+        name: name ?? this.name,
+        state: state ?? this.state,
+        isActive: isActive ?? this.isActive,
         createdAt: createdAt ?? this.createdAt,
       );
 }

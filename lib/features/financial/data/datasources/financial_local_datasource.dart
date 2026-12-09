@@ -14,17 +14,17 @@ class FinancialLocalDataSource {
 
   Future<List<FinancialCityModel>> getCities() async {
     final rows = await _db.customSelect('''
-      SELECT id, nome, estado
+      SELECT id, name, state
       FROM cities
       WHERE is_deleted = 0
-      ORDER BY nome COLLATE NOCASE, estado COLLATE NOCASE
+      ORDER BY name COLLATE NOCASE, state COLLATE NOCASE
     ''').get();
 
     return rows
         .map((row) => FinancialCityModel(
               id: row.read<String>('id'),
-              name: row.read<String>('nome'),
-              state: row.read<String>('estado'),
+              name: row.read<String>('name'),
+              state: row.read<String>('state'),
             ))
         .toList(growable: false);
   }
@@ -192,7 +192,7 @@ class FinancialLocalDataSource {
              ) AS item
              ), '') AS items_summary,
              (SELECT COUNT(*) FROM sale_items WHERE sale_id = s.id) AS items_count,
-             COALESCE(NULLIF(TRIM(ci.nome), ''), 'Cidade não informada') AS city
+             COALESCE(NULLIF(TRIM(ci.name), ''), 'Cidade não informada') AS city
       FROM sales s
       LEFT JOIN customers c ON c.id = s.customer_id
       LEFT JOIN cities ci ON ci.id = c.city_id AND ci.is_deleted = 0

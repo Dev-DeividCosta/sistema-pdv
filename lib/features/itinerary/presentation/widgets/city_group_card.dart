@@ -42,7 +42,7 @@ class CityGroupCard extends StatelessWidget {
                 final city = entry.value; // Agora entry.value é um CityEntity
                 return CityTile(
                   cityId: city.id,       // <-- Passa o ID sem erro
-                  cityUf: city.nome,     // <-- Passa o Nome 
+                  cityUf: city.name,     // <-- Passa o Nome 
                   index: entry.key,
                   totalItems: cities.length,
                 );

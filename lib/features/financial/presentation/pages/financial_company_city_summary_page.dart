@@ -108,8 +108,8 @@ class _FinancialCompanyCitySummaryPageState
         GROUP BY c.city_id
       )
       SELECT ci.id AS city_id,
-             ci.nome AS city_name,
-             ci.estado AS state,
+             ci.name AS city_name,
+             ci.state AS state,
              COALESCE(ob.carried_centavos, 0) AS carried_centavos,
              COALESCE(sc.sold_centavos, 0) AS sold_centavos,
              COALESCE(cc.collected_centavos, 0) AS collected_centavos,
@@ -123,7 +123,7 @@ class _FinancialCompanyCitySummaryPageState
       LEFT JOIN sales_by_city sc ON sc.city_id = ci.id
       LEFT JOIN collections_by_city cc ON cc.city_id = ci.id
       WHERE ci.is_deleted = 0
-      ORDER BY ci.nome COLLATE NOCASE, ci.estado COLLATE NOCASE
+      ORDER BY ci.name COLLATE NOCASE, ci.state COLLATE NOCASE
       ''',
       variables: [
         Variable<String>(startIso),

@@ -197,10 +197,10 @@ class _CustomerFormPageState extends ConsumerState<CustomerFormPage> {
         child: Text('Erro ao carregar cidades: $error'),
       ),
       data: (cities) {
-        final activeCities = cities.where((city) => city.isAtivo).toList()
-          ..sort((a, b) => a.nome.toLowerCase().compareTo(b.nome.toLowerCase()));
+        final activeCities = cities.where((city) => city.isActive).toList()
+          ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
         final options = <String, String>{
-          for (final CityEntity city in activeCities) city.id: '${city.nome} - ${city.estado}',
+          for (final CityEntity city in activeCities) city.id: '${city.name} - ${city.state}',
         };
         final selectedCityId = options.containsKey(_selectedCityId) ? _selectedCityId : null;
         return AppFormSelectField<String>(

@@ -42,14 +42,14 @@ class _CityFormPageState extends ConsumerState<CityFormPage> {
     _currentMode = widget.mode;
     
     final city = widget.city;
-    _nomeController = TextEditingController(text: city?.nome ?? '');
+    _nomeController = TextEditingController(text: city?.name ?? '');
 
-    final estadoInicial = city?.estado;
+    final estadoInicial = city?.state;
     if (estadoInicial != null && AppConstants.estadosBrasil.containsKey(estadoInicial)) {
       _estadoSelecionado = estadoInicial;
     }
 
-    _isAtivo = city?.isAtivo ?? true;
+    _isAtivo = city?.isActive ?? true;
   }
 
   @override
@@ -72,14 +72,14 @@ class _CityFormPageState extends ConsumerState<CityFormPage> {
     final current = widget.city;
     final cityToSave = (_currentMode.isEditing && current != null)
         ? current.copyWith(
-            nome: _nomeController.text.trim(),
-            estado: _estadoSelecionado ?? '',
-            isAtivo: _isAtivo,
+            name: _nomeController.text.trim(),
+            state: _estadoSelecionado ?? '',
+            isActive: _isAtivo,
           )
         : CityEntity.createNew(
-            nome: _nomeController.text.trim(),
-            estado: _estadoSelecionado ?? '',
-            isAtivo: _isAtivo,
+            name: _nomeController.text.trim(),
+            state: _estadoSelecionado ?? '',
+            isActive: _isAtivo,
           );
           
     ref.read(cityFormProvider.notifier).saveCity(cityToSave);

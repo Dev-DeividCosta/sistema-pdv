@@ -124,8 +124,8 @@ class _CompanyFormPageState extends ConsumerState<CompanyFormPage> {
       'numero': _optional('numero'),
       'complemento': _optional('complemento'),
       'bairro': _optional('bairro'),
-      'cidade': selectedCity?.nome ?? current?.cidade,
-      'uf': selectedCity?.estado ?? current?.uf,
+      'cidade': selectedCity?.name ?? current?.cidade,
+      'uf': selectedCity?.state ?? current?.uf,
       'cep': _optional('cep'),
     };
     final company = current == null
@@ -184,14 +184,14 @@ class _CompanyFormPageState extends ConsumerState<CompanyFormPage> {
         child: Text('Erro ao carregar cidades: $error'),
       ),
       data: (cities) {
-        final activeCities = cities.where((city) => city.isAtivo).toList()
-          ..sort((a, b) => a.nome.toLowerCase().compareTo(b.nome.toLowerCase()));
+        final activeCities = cities.where((city) => city.isActive).toList()
+          ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
         final options = <String, String>{
-          for (final CityEntity city in activeCities) city.id: '${city.nome} - ${city.estado}',
+          for (final CityEntity city in activeCities) city.id: '${city.name} - ${city.state}',
         };
         final matchingCity = activeCities.where(
-          (city) => city.nome.toLowerCase() == company?.cidade?.toLowerCase() &&
-              city.estado.toUpperCase() == company?.uf?.toUpperCase(),
+          (city) => city.name.toLowerCase() == company?.cidade?.toLowerCase() &&
+              city.state.toUpperCase() == company?.uf?.toUpperCase(),
         ).firstOrNull;
         final selectedCityId = options.containsKey(_selectedCityId)
             ? _selectedCityId

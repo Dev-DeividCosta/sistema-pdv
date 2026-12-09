@@ -9,7 +9,7 @@ class CityLocalDataSource {
   Stream<List<City>> watchCities() {
     return (_db.select(_db.cities)
           ..where((table) => table.isDeleted.equals(false))
-          ..orderBy([(table) => OrderingTerm(expression: table.nome)]))
+          ..orderBy([(table) => OrderingTerm(expression: table.name)]))
         .watch();
   }
 

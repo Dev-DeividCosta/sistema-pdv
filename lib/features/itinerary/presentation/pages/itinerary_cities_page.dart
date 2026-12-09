@@ -15,7 +15,7 @@ class ItineraryCitiesPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final citiesAsync = ref.watch(citiesStreamProvider).whenData(
-          (cities) => cities.where((c) => c.isAtivo).toList(),
+          (cities) => cities.where((c) => c.isActive).toList(),
         );
 
     return AppGroupedListPage<CityEntity>(
@@ -28,8 +28,8 @@ class ItineraryCitiesPage extends ConsumerWidget {
       itemsAsync: citiesAsync,
       actionLabel: 'Cidade',
       actionBackgroundColor: AppMenuColors.city,
-      searchFields: (city) => [city.nome, city.estado],
-      groupKey: (city) => city.nome.isNotEmpty ? city.nome[0].toUpperCase() : '',
+      searchFields: (city) => [city.name, city.state],
+      groupKey: (city) => city.name.isNotEmpty ? city.name[0].toUpperCase() : '',
       onAdd: () => Navigator.push(
         context,
         MaterialPageRoute(builder: (_) => const CityFormPage()),
@@ -41,7 +41,7 @@ class ItineraryCitiesPage extends ConsumerWidget {
             MaterialPageRoute(
               builder: (_) => ItineraryPlanningPage(
                 cityId: city.id,
-                cityName: city.nome,
+                cityName: city.name,
               ),
             ),
           ),
@@ -62,7 +62,7 @@ class ItineraryCitiesPage extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        city.nome,
+                        city.name,
                         style: const TextStyle(
                           color: Colors.white,
                           fontSize: 16,
@@ -71,15 +71,15 @@ class ItineraryCitiesPage extends ConsumerWidget {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'Estado: ${city.estado}',
+                        'Estado: ${city.state}',
                         style: TextStyle(color: Colors.grey[400], fontSize: 14),
                       ),
                     ],
                   ),
                 ),
                 StatusTag(
-                  text: city.isAtivo ? 'Ativo' : 'Inativo',
-                  color: city.isAtivo
+                  text: city.isActive ? 'Ativo' : 'Inativo',
+                  color: city.isActive
                       ? const Color(0xFF86C5A6)
                       : Colors.redAccent,
                 ),

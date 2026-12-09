@@ -21,9 +21,9 @@ const schema = Schema([
     Column.text('created_at'),
   ]),
   Table('cities', [
-    Column.text('nome'),
-    Column.text('estado'),
-    Column.integer('is_ativo'),
+    Column.text('name'),
+    Column.text('state'),
+    Column.integer('is_active'),
     Column.integer('is_deleted'),
     Column.text('created_at'),
   ]),
