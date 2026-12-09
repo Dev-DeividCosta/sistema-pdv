@@ -84,9 +84,9 @@ class _SaleCompletedPageState extends State<SaleCompletedPage> {
             pw.Divider(),
             
             pw.Text('EMPRESA', style: pw.TextStyle(fontWeight: pw.FontWeight.bold)),
-            pw.Text(company?.nomeFantasia?.trim().isNotEmpty == true ? company!.nomeFantasia! : company?.razaoSocial ?? 'Não informado'),
-            if (company?.cnpj != null) pw.Text('CNPJ: ${company!.cnpj}'),
-            if (company?.telefone != null) pw.Text('Telefone: ${company!.telefone}'),
+            pw.Text(company?.tradeName?.trim().isNotEmpty == true ? company!.tradeName! : company?.legalName ?? 'Não informado'),
+            if (company?.taxId != null) pw.Text('CNPJ: ${company!.taxId}'),
+            if (company?.phone != null) pw.Text('Telefone: ${company!.phone}'),
             pw.SizedBox(height: 12),
             
             pw.Text('CLIENTE', style: pw.TextStyle(fontWeight: pw.FontWeight.bold)),

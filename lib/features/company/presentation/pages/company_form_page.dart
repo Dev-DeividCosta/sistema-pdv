@@ -36,7 +36,7 @@ class _CompanyFormPageState extends ConsumerState<CompanyFormPage> {
   final _formKey = GlobalKey<FormState>();
   late AppFormMode _currentMode;
   late final Map<String, TextEditingController> _controllers;
-  late bool _isAtivo;
+  late bool _isActive;
   String? _selectedCityId;
   String? _hydratedCompanyId;
 
@@ -47,17 +47,17 @@ class _CompanyFormPageState extends ConsumerState<CompanyFormPage> {
   void initState() {
     super.initState();
     _currentMode = widget.mode;
-    _isAtivo = widget.company?.isAtivo ?? true;
+    _isActive = widget.company?.isActive ?? true;
     _controllers = {
-      'nomeEmpresa': TextEditingController(text: widget.company?.razaoSocial ?? ''),
-      'cnpj': TextEditingController(text: widget.company?.cnpj ?? ''),
-      'telefone': TextEditingController(text: widget.company?.telefone ?? ''),
+      'legalName': TextEditingController(text: widget.company?.legalName ?? ''),
+      'taxId': TextEditingController(text: widget.company?.taxId ?? ''),
+      'phone': TextEditingController(text: widget.company?.phone ?? ''),
       'email': TextEditingController(text: widget.company?.email ?? ''),
-      'endereco': TextEditingController(text: widget.company?.endereco ?? ''),
-      'numero': TextEditingController(text: widget.company?.numero ?? ''),
-      'complemento': TextEditingController(text: widget.company?.complemento ?? ''),
-      'bairro': TextEditingController(text: widget.company?.bairro ?? ''),
-      'cep': TextEditingController(text: widget.company?.cep ?? ''),
+      'address': TextEditingController(text: widget.company?.address ?? ''),
+      'addressNumber': TextEditingController(text: widget.company?.addressNumber ?? ''),
+      'addressComplement': TextEditingController(text: widget.company?.addressComplement ?? ''),
+      'district': TextEditingController(text: widget.company?.district ?? ''),
+      'postalCode': TextEditingController(text: widget.company?.postalCode ?? ''),
     };
     _hydratedCompanyId = widget.company?.id;
   }
@@ -74,20 +74,20 @@ class _CompanyFormPageState extends ConsumerState<CompanyFormPage> {
     if (!mounted || company == null || _hydratedCompanyId == company.id) return;
     _hydratedCompanyId = company.id;
     final values = {
-      'nomeEmpresa': company.razaoSocial,
-      'cnpj': company.cnpj,
-      'telefone': company.telefone,
+      'legalName': company.legalName,
+      'taxId': company.taxId,
+      'phone': company.phone,
       'email': company.email,
-      'endereco': company.endereco,
-      'numero': company.numero,
-      'complemento': company.complemento,
-      'bairro': company.bairro,
-      'cep': company.cep,
+      'address': company.address,
+      'addressNumber': company.addressNumber,
+      'addressComplement': company.addressComplement,
+      'district': company.district,
+      'postalCode': company.postalCode,
     };
     for (final entry in values.entries) {
       _controller(entry.key).text = entry.value ?? '';
     }
-    _isAtivo = company.isAtivo;
+    _isActive = company.isActive;
   }
 
   void _requestEdit() {
@@ -116,48 +116,48 @@ class _CompanyFormPageState extends ConsumerState<CompanyFormPage> {
         ? null
         : cities.where((city) => city.id == _selectedCityId).firstOrNull;
     final values = {
-      'razaoSocial': _controller('nomeEmpresa').text.trim(),
-      'cnpj': _optional('cnpj'),
-      'telefone': _optional('telefone'),
+      'legalName': _controller('legalName').text.trim(),
+      'taxId': _optional('taxId'),
+      'phone': _optional('phone'),
       'email': _optional('email'),
-      'endereco': _optional('endereco'),
-      'numero': _optional('numero'),
-      'complemento': _optional('complemento'),
-      'bairro': _optional('bairro'),
-      'cidade': selectedCity?.name ?? current?.cidade,
-      'uf': selectedCity?.state ?? current?.uf,
-      'cep': _optional('cep'),
+      'address': _optional('address'),
+      'addressNumber': _optional('addressNumber'),
+      'addressComplement': _optional('addressComplement'),
+      'district': _optional('district'),
+      'city': selectedCity?.name ?? current?.city,
+      'state': selectedCity?.state ?? current?.state,
+      'postalCode': _optional('postalCode'),
     };
     final company = current == null
         ? CompanyEntity.createNew(
-            razaoSocial: values['razaoSocial']!,
-            nomeFantasia: null,
-            cnpj: values['cnpj'],
-            telefone: values['telefone'],
+            legalName: values['legalName']!,
+            tradeName: null,
+            taxId: values['taxId'],
+            phone: values['phone'],
             email: values['email'],
-            endereco: values['endereco'],
-            numero: values['numero'],
-            complemento: values['complemento'],
-            bairro: values['bairro'],
-            cidade: values['cidade'],
-            uf: values['uf'],
-            cep: values['cep'],
-            isAtivo: _isAtivo,
+            address: values['address'],
+            addressNumber: values['addressNumber'],
+            addressComplement: values['addressComplement'],
+            district: values['district'],
+            city: values['city'],
+            state: values['state'],
+            postalCode: values['postalCode'],
+            isActive: _isActive,
           )
         : current.copyWith(
-            razaoSocial: values['razaoSocial'],
-            nomeFantasia: null,
-            cnpj: values['cnpj'],
-            telefone: values['telefone'],
+            legalName: values['legalName'],
+            tradeName: null,
+            taxId: values['taxId'],
+            phone: values['phone'],
             email: values['email'],
-            endereco: values['endereco'],
-            numero: values['numero'],
-            complemento: values['complemento'],
-            bairro: values['bairro'],
-            cidade: values['cidade'],
-            uf: values['uf'],
-            cep: values['cep'],
-            isAtivo: _isAtivo,
+            address: values['address'],
+            addressNumber: values['addressNumber'],
+            addressComplement: values['addressComplement'],
+            district: values['district'],
+            city: values['city'],
+            state: values['state'],
+            postalCode: values['postalCode'],
+            isActive: _isActive,
           );
     ref.read(companyFormProvider.notifier).saveCompany(company);
   }
@@ -190,8 +190,8 @@ class _CompanyFormPageState extends ConsumerState<CompanyFormPage> {
           for (final CityEntity city in activeCities) city.id: '${city.name} - ${city.state}',
         };
         final matchingCity = activeCities.where(
-          (city) => city.name.toLowerCase() == company?.cidade?.toLowerCase() &&
-              city.state.toUpperCase() == company?.uf?.toUpperCase(),
+          (city) => city.name.toLowerCase() == company?.city?.toLowerCase() &&
+              city.state.toUpperCase() == company?.state?.toUpperCase(),
         ).firstOrNull;
         final selectedCityId = options.containsKey(_selectedCityId)
             ? _selectedCityId
@@ -255,16 +255,16 @@ class _CompanyFormPageState extends ConsumerState<CompanyFormPage> {
         key: _formKey,
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           AppFormStatusCard(
-            value: _isAtivo, readOnly: _isReadOnly,
+            value: _isActive, readOnly: _isReadOnly,
             title: 'Status da Empresa',
-            subtitle: 'Esta empresa está ${_isAtivo ? 'ativa' : 'inativa'}.',
-            onChanged: (value) => setState(() => _isAtivo = value),
+            subtitle: 'Esta empresa está ${_isActive ? 'ativa' : 'inativa'}.',
+            onChanged: (value) => setState(() => _isActive = value),
             onReadOnlyTap: _requestEdit,
           ),
           const SizedBox(height: 16),
           AppFormSection(icon: Icons.business_outlined, title: 'Identificação', child: Column(children: [
             AppFormTextField(
-              controller: _controller('nomeEmpresa'),
+              controller: _controller('legalName'),
               label: 'Nome da empresa',
               readOnly: _isReadOnly,
               onReadOnlyTap: _requestEdit,
@@ -274,7 +274,7 @@ class _CompanyFormPageState extends ConsumerState<CompanyFormPage> {
             ),
             const SizedBox(height: 12),
             AppFormTextField(
-              controller: _controller('cnpj'),
+              controller: _controller('taxId'),
               label: 'CNPJ',
               readOnly: _isReadOnly,
               onReadOnlyTap: _requestEdit,
@@ -285,7 +285,7 @@ class _CompanyFormPageState extends ConsumerState<CompanyFormPage> {
           const SizedBox(height: 16),
           AppFormSection(icon: Icons.contact_phone_outlined, title: 'Contato', child: Column(children: [
             AppFormTextField(
-              controller: _controller('telefone'),
+              controller: _controller('phone'),
               label: 'Telefone',
               readOnly: _isReadOnly,
               onReadOnlyTap: _requestEdit,
@@ -304,11 +304,11 @@ class _CompanyFormPageState extends ConsumerState<CompanyFormPage> {
           ])),
           const SizedBox(height: 16),
           AppFormSection(icon: Icons.location_on_outlined, title: 'Endereço', child: Column(children: [
-            AppFormTextField(controller: _controller('endereco'), label: 'Logradouro', readOnly: _isReadOnly, onReadOnlyTap: _requestEdit),
+            AppFormTextField(controller: _controller('address'), label: 'Logradouro', readOnly: _isReadOnly, onReadOnlyTap: _requestEdit),
             const SizedBox(height: 12),
             Row(children: [
               Expanded(child: AppFormTextField(
-                controller: _controller('numero'),
+                controller: _controller('addressNumber'),
                 label: 'Número',
                 readOnly: _isReadOnly,
                 onReadOnlyTap: _requestEdit,
@@ -316,15 +316,15 @@ class _CompanyFormPageState extends ConsumerState<CompanyFormPage> {
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly],
               )),
               const SizedBox(width: 12),
-              Expanded(child: AppFormTextField(controller: _controller('complemento'), label: 'Complemento', readOnly: _isReadOnly, onReadOnlyTap: _requestEdit)),
+              Expanded(child: AppFormTextField(controller: _controller('addressComplement'), label: 'Complemento', readOnly: _isReadOnly, onReadOnlyTap: _requestEdit)),
             ]),
             const SizedBox(height: 12),
-            AppFormTextField(controller: _controller('bairro'), label: 'Bairro', readOnly: _isReadOnly, onReadOnlyTap: _requestEdit),
+            AppFormTextField(controller: _controller('district'), label: 'Bairro', readOnly: _isReadOnly, onReadOnlyTap: _requestEdit),
             const SizedBox(height: 12),
             _buildCityField(company),
             const SizedBox(height: 12),
             AppFormTextField(
-              controller: _controller('cep'),
+              controller: _controller('postalCode'),
               label: 'CEP',
               readOnly: _isReadOnly,
               onReadOnlyTap: _requestEdit,

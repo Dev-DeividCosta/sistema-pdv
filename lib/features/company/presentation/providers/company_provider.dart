@@ -11,7 +11,10 @@ import '../../domain/usecases/save_company_usecase.dart';
 
 final companyRepositoryProvider = Provider<CompanyRepository>((ref) {
   return CompanyRepositoryImpl(
-    CompanyLocalDataSource(ref.watch(appDatabaseProvider)),
+    CompanyLocalDataSource(
+      ref.watch(appDatabaseProvider),
+      ref.watch(powerSyncDatabaseProvider),
+    ),
   );
 });
 
