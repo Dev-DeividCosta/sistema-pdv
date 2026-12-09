@@ -104,7 +104,7 @@ class _SaleCompletedPageState extends State<SaleCompletedPage> {
             pw.TableHelper.fromTextArray(
               headers: const ['Produto', 'Qtd.', 'Unitário', 'Total'],
               data: widget.draft.items.map((item) => [
-                item.productNome,
+                item.productName,
                 '${item.quantity}',
                 money(item.unitPriceCentavos),
                 money(item.totalCentavos)

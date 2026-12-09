@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/utils/app_form_utils.dart';
+import '../../../../core/utils/uuid_generator.dart';
 import '../../../../core/widgets/forms/app_form_components.dart';
 import '../../../../core/widgets/forms/app_form_layout.dart';
 import '../../../../core/widgets/forms/app_form_status_card.dart';
@@ -36,7 +37,7 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
   late final TextEditingController _stock;
   late final TextEditingController _minimum;
   late final TextEditingController _description;
-  late bool _isAtivo;
+  late bool _isActive;
 
   bool get _isReadOnly => _currentMode.isReadOnly;
 
@@ -58,14 +59,14 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
     _currentMode = widget.mode;
     final product = widget.product;
     
-    _barcode = TextEditingController(text: product?.codigoBarras ?? '');
-    _name = TextEditingController(text: product?.nomeProduto ?? '');
-    _cost = TextEditingController(text: product == null ? '' : _money(product.precoCusto));
-    _sale = TextEditingController(text: product == null ? '' : _money(product.precoVenda));
-    _stock = TextEditingController(text: product == null ? '0' : '${product.quantidadeEstoque}');
-    _minimum = TextEditingController(text: product == null ? '0' : '${product.estoqueMinimo}');
-    _description = TextEditingController(text: product?.descricao ?? '');
-    _isAtivo = product?.ativo ?? true;
+    _barcode = TextEditingController(text: product?.barcode ?? '');
+    _name = TextEditingController(text: product?.name ?? '');
+    _cost = TextEditingController(text: product == null ? '' : _money(product.costPrice));
+    _sale = TextEditingController(text: product == null ? '' : _money(product.salePrice));
+    _stock = TextEditingController(text: product == null ? '0' : '${product.stockQuantity}');
+    _minimum = TextEditingController(text: product == null ? '0' : '${product.minimumStock}');
+    _description = TextEditingController(text: product?.description ?? '');
+    _isActive = product?.isActive ?? true;
   }
 
   @override
@@ -121,15 +122,15 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
     final oldProduct = widget.product;
 
     final productToSave = ProductEntity(
-      id: oldProduct?.id ?? DateTime.now().microsecondsSinceEpoch.toString(),
-      codigoBarras: _optionalValue(_barcode),
-      nomeProduto: _name.text.trim(),
-      precoCusto: _number(_cost.text),
-      precoVenda: _number(_sale.text),
-      quantidadeEstoque: _integer(_stock.text),
-      ativo: _isAtivo,
-      descricao: _optionalValue(_description),
-      estoqueMinimo: _integer(_minimum.text),
+      id: oldProduct?.id ?? generateUuidV4(),
+      barcode: _optionalValue(_barcode),
+      name: _name.text.trim(),
+      costPrice: _number(_cost.text),
+      salePrice: _number(_sale.text),
+      stockQuantity: _integer(_stock.text),
+      isActive: _isActive,
+      description: _optionalValue(_description),
+      minimumStock: _integer(_minimum.text),
       createdAt: oldProduct?.createdAt ?? DateTime.now().toUtc(),
       updatedAt: DateTime.now().toUtc(),
     );
@@ -179,11 +180,11 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             AppFormStatusCard(
-              value: _isAtivo,
+              value: _isActive,
               readOnly: _isReadOnly,
               title: 'Status do Produto',
-              subtitle: 'Este produto está ${_isAtivo ? 'ativo' : 'inativo'}.',
-              onChanged: (value) => setState(() => _isAtivo = value),
+              subtitle: 'Este produto está ${_isActive ? 'ativo' : 'inativo'}.',
+              onChanged: (value) => setState(() => _isActive = value),
               onReadOnlyTap: _requestEdit,
             ),
             const SizedBox(height: 16),

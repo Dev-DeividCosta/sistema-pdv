@@ -172,7 +172,7 @@ class _SaleHistoryPageState extends ConsumerState<SaleHistoryPage> {
             .firstOrNull;
     final displayClient = customerName ?? 'Cliente Não informado';
 
-    final productNames = sale.items.map((i) => i.productNome).take(2).join(', ');
+    final productNames = sale.items.map((i) => i.productName).take(2).join(', ');
     final extraCount = sale.items.length > 2 ? ' e mais ${sale.items.length - 2}' : '';
     final itemsSummary = '$productNames$extraCount';
     final status = sale.saleStatus;
@@ -342,7 +342,7 @@ class _SaleHistoryPageState extends ConsumerState<SaleHistoryPage> {
         status.label.toLowerCase().contains(query) || sale.status.toLowerCase().contains(query) ||
         (sale.paymentMethod ?? '').toLowerCase().contains(query) ||
         customerName.contains(query) ||
-        sale.items.any((item) => item.productNome.toLowerCase().contains(query));
+        sale.items.any((item) => item.productName.toLowerCase().contains(query));
   }
 
   Future<void> _chooseDateRange() async {

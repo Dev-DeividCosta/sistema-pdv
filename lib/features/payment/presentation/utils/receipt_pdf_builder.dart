@@ -52,7 +52,7 @@ class ReceiptPdfBuilder {
               headers: const ['Produto', 'Qtd.', 'Unitário', 'Total'],
               data: sale.items
                   .map((item) => [
-                        item.productNome,
+                        item.productName,
                         '${item.quantity}',
                         _money(item.unitPriceCentavos),
                         _money(item.totalCentavos),
@@ -150,7 +150,7 @@ class ReceiptPdfBuilder {
               headers: const ['Produto', 'Qtd.', 'Unitário', 'Total'],
               data: sale.items
                   .map((item) => [
-                        item.productNome,
+                        item.productName,
                         '${item.quantity}',
                         _money(item.unitPriceCentavos),
                         _money(item.totalCentavos),

@@ -209,7 +209,7 @@ class _CustomerPurchaseHistoryPageState
   }
 
   Widget _purchaseCard(SaleEntity sale) {
-    final productNames = sale.items.map((item) => item.productNome).take(2).join(', ');
+    final productNames = sale.items.map((item) => item.productName).take(2).join(', ');
     final extraCount = sale.items.length > 2 ? ' e mais ${sale.items.length - 2}' : '';
     final itemsSummary = productNames.isEmpty
         ? 'Nenhum item informado'
@@ -369,7 +369,7 @@ class _CustomerPurchaseHistoryPageState
     return sale.id.toLowerCase().contains(query) ||
         status.label.toLowerCase().contains(query) || sale.status.toLowerCase().contains(query) ||
         (sale.paymentMethod ?? '').toLowerCase().contains(query) ||
-        sale.items.any((item) => item.productNome.toLowerCase().contains(query));
+        sale.items.any((item) => item.productName.toLowerCase().contains(query));
   }
 
   Future<void> _chooseDateRange() async {

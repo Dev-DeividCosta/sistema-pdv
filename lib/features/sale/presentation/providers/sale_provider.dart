@@ -79,7 +79,7 @@ class SaleCartNotifier extends AutoDisposeNotifier<SaleCartState> {
   SaleCartState build() => const SaleCartState();
 
   void addProduct(SaleProduct product) {
-    if (product.quantidadeEstoque <= 0) return;
+    if (product.stockQuantity <= 0) return;
     final index = state.items.indexWhere((item) => item.productId == product.id);
     if (index < 0) {
       state = SaleCartState(
@@ -88,10 +88,10 @@ class SaleCartNotifier extends AutoDisposeNotifier<SaleCartState> {
           SaleItemDraft(
             id: DateTime.now().microsecondsSinceEpoch.toString(),
             productId: product.id,
-            productNome: product.nomeProduto,
+            productName: product.name,
             quantity: 1,
-            unitPriceCentavos: product.precoVendaCentavos,
-            stockAvailable: product.quantidadeEstoque,
+            unitPriceCentavos: product.salePriceCents,
+            stockAvailable: product.stockQuantity,
           ),
         ],
         customerId: state.customerId,
@@ -104,10 +104,10 @@ class SaleCartNotifier extends AutoDisposeNotifier<SaleCartState> {
 
     final updatedItems = [...state.items];
     final item = updatedItems[index];
-    if (item.quantity >= product.quantidadeEstoque) return;
+    if (item.quantity >= product.stockQuantity) return;
     updatedItems[index] = item.copyWith(
       quantity: item.quantity + 1,
-      stockAvailable: product.quantidadeEstoque,
+      stockAvailable: product.stockQuantity,
     );
     _replaceItems(updatedItems);
   }

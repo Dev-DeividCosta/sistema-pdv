@@ -1,26 +1,26 @@
 class ProductEntity {
   final String id;
-  final String? codigoBarras;
-  final String nomeProduto;
-  final double precoCusto;
-  final double precoVenda;
-  final int quantidadeEstoque;
-  final bool ativo;
-  final String? descricao;
-  final int estoqueMinimo;
+  final String? barcode;
+  final String name;
+  final double costPrice;
+  final double salePrice;
+  final int stockQuantity;
+  final bool isActive;
+  final String? description;
+  final int minimumStock;
   final DateTime createdAt;
   final DateTime updatedAt;
 
   const ProductEntity({
     required this.id,
-    this.codigoBarras,
-    required this.nomeProduto,
-    required this.precoCusto,
-    required this.precoVenda,
-    this.quantidadeEstoque = 0,
-    this.ativo = true,
-    this.descricao,
-    this.estoqueMinimo = 0,
+    this.barcode,
+    required this.name,
+    required this.costPrice,
+    required this.salePrice,
+    this.stockQuantity = 0,
+    this.isActive = true,
+    this.description,
+    this.minimumStock = 0,
     required this.createdAt,
     required this.updatedAt,
   });

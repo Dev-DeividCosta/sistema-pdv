@@ -18,7 +18,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
   @override
-  int get schemaVersion => 10;
+  int get schemaVersion => 11;
 
   // --- ADICIONADO: Estratégia de Migração ---
   @override
@@ -47,6 +47,9 @@ class AppDatabase extends _$AppDatabase {
         }
         if (from < 10) {
           await ensureEmployeeVouchersTable();
+        }
+        if (from < 11) {
+          await ensureSalesTables();
         }
       },
     );
@@ -126,12 +129,22 @@ class AppDatabase extends _$AppDatabase {
         id TEXT NOT NULL PRIMARY KEY,
         sale_id TEXT NOT NULL,
         product_id TEXT NOT NULL,
-        product_nome TEXT NOT NULL,
+        product_name TEXT NOT NULL,
         quantity INTEGER NOT NULL,
         unit_price_centavos INTEGER NOT NULL,
         total_centavos INTEGER NOT NULL
       )
     ''');
+    final saleItemColumns = await customSelect('PRAGMA table_info(sale_items)').get();
+    final hasLegacyProductName =
+        saleItemColumns.any((row) => row.read<String>('name') == 'product_nome');
+    final hasProductName =
+        saleItemColumns.any((row) => row.read<String>('name') == 'product_name');
+    if (hasLegacyProductName && !hasProductName) {
+      await customStatement(
+        'ALTER TABLE sale_items RENAME COLUMN product_nome TO product_name',
+      );
+    }
     await _createPaymentTables();
   }
 
