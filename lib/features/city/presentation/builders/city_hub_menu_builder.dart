@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
+import '../../../../core/constants/app_colors.dart';
 import '../../../../core/models/app_menu_item.dart';
-import '../../../../core/widgets/forms/form_mode.dart'; // Importe o enum de modo
+import '../../../../core/widgets/forms/form_mode.dart';
 import '../../domain/entities/city.dart';
 import '../pages/city_form_page.dart';
 
@@ -17,14 +18,14 @@ class CityHubMenuBuilderImpl implements CityHubMenuBuilder {
       AppMenuItem(
         title: 'Visualizar',
         icon: Icons.visibility,
-        color: const Color(0xFFB71C1C),
+        color: AppMenuColors.city,
         onTap: () {
           Navigator.push(
             context,
             MaterialPageRoute(
               builder: (_) => CityFormPage(
                 city: city,
-                mode: AppFormMode.view, // Usando o AppFormMode unificado
+                mode: AppFormMode.view,
               ),
             ),
           );
@@ -33,14 +34,14 @@ class CityHubMenuBuilderImpl implements CityHubMenuBuilder {
       AppMenuItem(
         title: 'Editar',
         icon: Icons.edit,
-        color: const Color(0xFFB71C1C),
+        color: AppMenuColors.city,
         onTap: () {
           Navigator.push(
             context,
             MaterialPageRoute(
               builder: (_) => CityFormPage(
                 city: city,
-                mode: AppFormMode.edit, // Usando o AppFormMode unificado
+                mode: AppFormMode.edit,
               ),
             ),
           );

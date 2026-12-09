@@ -6,6 +6,7 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/widgets/list/app_grouped_list_page.dart';
 import '../../../../core/widgets/status_tag.dart';
 import '../../domain/entities/city.dart';
+import '../../domain/utils/city_name_utils.dart';
 import '../providers/city_form_provider.dart';
 import 'city_form_page.dart';
 import 'city_hub_page.dart';
@@ -26,7 +27,9 @@ class CityListPage extends ConsumerWidget {
       actionLabel: 'Cidade',
       actionBackgroundColor: AppMenuColors.city,
       searchFields: (city) => [city.name, city.state],
-      groupKey: (city) => city.name,
+      groupKey: (city) => CityNameUtils.groupKey(city.name),
+      itemComparator: (first, second) => CityNameUtils.compare(first.name, second.name),
+      groupComparator: CityNameUtils.compare,
       onAdd: () => Navigator.push(
         context,
         MaterialPageRoute(builder: (_) => const CityFormPage()),

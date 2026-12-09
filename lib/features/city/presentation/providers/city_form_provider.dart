@@ -8,7 +8,10 @@ import '../../domain/usecases/save_city_usecase.dart';
 import '../../../../app/providers/app_database_provider.dart';
 
 final cityLocalDataSourceProvider = Provider<CityLocalDataSource>((ref) {
-  return CityLocalDataSource(ref.watch(appDatabaseProvider));
+  return CityLocalDataSource(
+    ref.watch(appDatabaseProvider),
+    ref.watch(powerSyncDatabaseProvider),
+  );
 });
 
 final cityRepositoryProvider = Provider<CityRepository>((ref) {

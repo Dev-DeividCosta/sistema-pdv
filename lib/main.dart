@@ -42,6 +42,7 @@ void main() async {
       ProviderScope(
         overrides: [
           appDatabaseProvider.overrideWithValue(bancoDeDados),
+          powerSyncDatabaseProvider.overrideWithValue(powerSyncDb),
         ],
         child: MeuPDVApp(powerSyncDb: powerSyncDb),
       ),
