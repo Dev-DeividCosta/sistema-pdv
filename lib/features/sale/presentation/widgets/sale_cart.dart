@@ -96,7 +96,7 @@ class _CartItemTile extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  item.productNome,
+                  item.productName,
                   style: const TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.w600,

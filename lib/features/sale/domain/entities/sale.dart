@@ -2,28 +2,28 @@ import 'sale_status.dart';
 
 class SaleProduct {
   final String id;
-  final String nomeProduto;
-  final String? codigoBarras;
-  final double precoVenda;
-  final int quantidadeEstoque;
-  final bool ativo;
+  final String name;
+  final String? barcode;
+  final double salePrice;
+  final int stockQuantity;
+  final bool isActive;
 
   const SaleProduct({
     required this.id,
-    required this.nomeProduto,
-    this.codigoBarras,
-    required this.precoVenda,
-    this.quantidadeEstoque = 0,
-    required this.ativo,
+    required this.name,
+    this.barcode,
+    required this.salePrice,
+    this.stockQuantity = 0,
+    required this.isActive,
   });
 
-  int get precoVendaCentavos => (precoVenda * 100).round();
+  int get salePriceCents => (salePrice * 100).round();
 }
 
 class SaleItemDraft {
   final String id;
   final String productId;
-  final String productNome;
+  final String productName;
   final int quantity;
   final int unitPriceCentavos;
   final int stockAvailable;
@@ -31,7 +31,7 @@ class SaleItemDraft {
   const SaleItemDraft({
     required this.id,
     required this.productId,
-    required this.productNome,
+    required this.productName,
     required this.quantity,
     required this.unitPriceCentavos,
     this.stockAvailable = 0,
@@ -42,7 +42,7 @@ class SaleItemDraft {
   SaleItemDraft copyWith({
     String? id,
     String? productId,
-    String? productNome,
+    String? productName,
     int? quantity,
     int? unitPriceCentavos,
     int? stockAvailable,
@@ -50,7 +50,7 @@ class SaleItemDraft {
     return SaleItemDraft(
       id: id ?? this.id,
       productId: productId ?? this.productId,
-      productNome: productNome ?? this.productNome,
+      productName: productName ?? this.productName,
       quantity: quantity ?? this.quantity,
       unitPriceCentavos: unitPriceCentavos ?? this.unitPriceCentavos,
       stockAvailable: stockAvailable ?? this.stockAvailable,
@@ -93,7 +93,7 @@ class SaleItem {
   final String id;
   final String saleId;
   final String productId;
-  final String productNome;
+  final String productName;
   final int quantity;
   final int unitPriceCentavos;
   final int totalCentavos;
@@ -102,7 +102,7 @@ class SaleItem {
     required this.id,
     required this.saleId,
     required this.productId,
-    required this.productNome,
+    required this.productName,
     required this.quantity,
     required this.unitPriceCentavos,
     required this.totalCentavos,

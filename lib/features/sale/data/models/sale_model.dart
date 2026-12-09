@@ -5,7 +5,7 @@ class SaleItemModel {
   final String id;
   final String saleId;
   final String productId;
-  final String productNome;
+  final String productName;
   final int quantity;
   final int unitPriceCentavos;
   final int totalCentavos;
@@ -14,7 +14,7 @@ class SaleItemModel {
     required this.id,
     required this.saleId,
     required this.productId,
-    required this.productNome,
+    required this.productName,
     required this.quantity,
     required this.unitPriceCentavos,
     required this.totalCentavos,
@@ -25,7 +25,7 @@ class SaleItemModel {
       id: item.id,
       saleId: saleId,
       productId: item.productId,
-      productNome: item.productNome,
+      productName: item.productName,
       quantity: item.quantity,
       unitPriceCentavos: item.unitPriceCentavos,
       totalCentavos: item.totalCentavos,
@@ -37,7 +37,7 @@ class SaleItemModel {
       id: id,
       saleId: saleId,
       productId: productId,
-      productNome: productNome,
+      productName: productName,
       quantity: quantity,
       unitPriceCentavos: unitPriceCentavos,
       totalCentavos: totalCentavos,
@@ -124,29 +124,29 @@ class SaleModel {
 
 class SaleProductModel {
   final String id;
-  final String nomeProduto;
-  final String? codigoBarras;
-  final double precoVenda;
-  final int quantidadeEstoque;
-  final bool ativo;
+  final String name;
+  final String? barcode;
+  final double salePrice;
+  final int stockQuantity;
+  final bool isActive;
 
   const SaleProductModel({
     required this.id,
-    required this.nomeProduto,
-    this.codigoBarras,
-    required this.precoVenda,
-    this.quantidadeEstoque = 0,
-    required this.ativo,
+    required this.name,
+    this.barcode,
+    required this.salePrice,
+    this.stockQuantity = 0,
+    required this.isActive,
   });
 
   SaleProduct toEntity() {
     return SaleProduct(
       id: id,
-      nomeProduto: nomeProduto,
-      codigoBarras: codigoBarras,
-      precoVenda: precoVenda,
-      quantidadeEstoque: quantidadeEstoque,
-      ativo: ativo,
+      name: name,
+      barcode: barcode,
+      salePrice: salePrice,
+      stockQuantity: stockQuantity,
+      isActive: isActive,
     );
   }
 }

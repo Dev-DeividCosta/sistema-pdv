@@ -33,8 +33,8 @@ class _ProductSearchFieldState extends State<ProductSearchField> {
     
     final matches = widget.products.where((product) {
       if (normalizedQuery.isEmpty) return true;
-      return product.nomeProduto.toLowerCase().contains(normalizedQuery) ||
-          (product.codigoBarras ?? '').toLowerCase().contains(normalizedQuery);
+      return product.name.toLowerCase().contains(normalizedQuery) ||
+          (product.barcode ?? '').toLowerCase().contains(normalizedQuery);
     }).toList(growable: false);
 
     return Column(
@@ -81,35 +81,35 @@ class _ProductSearchFieldState extends State<ProductSearchField> {
 
                     return ListTile(
                       dense: true,
-                      enabled: product.quantidadeEstoque > 0,
+                      enabled: product.stockQuantity > 0,
                       contentPadding: const EdgeInsets.symmetric(horizontal: 16),
                       leading: const Icon(
                         Icons.inventory_2_outlined,
                         color: Colors.white70,
                       ),
                       title: Text(
-                        product.nomeProduto,
+                        product.name,
                         style: const TextStyle(color: Colors.white),
                       ),
                       subtitle: Text(
-                        product.quantidadeEstoque <= 0
-                            ? 'SEM ESTOQUE  •  ${_money(product.precoVenda)}'
-                            : '${_money(product.precoVenda)}  •  '
-                                'Estoque disponível: ${product.quantidadeEstoque}'
-                                '${product.codigoBarras == null ? '' : '  •  ${product.codigoBarras}'}',
+                        product.stockQuantity <= 0
+                            ? 'SEM ESTOQUE  •  ${_money(product.salePrice)}'
+                            : '${_money(product.salePrice)}  •  '
+                                'Estoque disponível: ${product.stockQuantity}'
+                                '${product.barcode == null ? '' : '  •  ${product.barcode}'}',
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(color: Colors.grey[400]),
                       ),
                       trailing: Icon(
-                        product.quantidadeEstoque <= 0
+                        product.stockQuantity <= 0
                             ? Icons.block_outlined
                             : Icons.add_circle_outline,
-                        color: product.quantidadeEstoque <= 0
+                        color: product.stockQuantity <= 0
                             ? Colors.redAccent
                             : Colors.white70,
                       ),
-                      onTap: product.quantidadeEstoque <= 0
+                      onTap: product.stockQuantity <= 0
                           ? null
                           : () {
                         widget.onProductSelected(product);

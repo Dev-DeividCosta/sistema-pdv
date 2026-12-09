@@ -1522,58 +1522,58 @@ class $ProductsTable extends Products with TableInfo<$ProductsTable, Product> {
   late final GeneratedColumn<String> id = GeneratedColumn<String>(
       'id', aliasedName, false,
       type: DriftSqlType.string, requiredDuringInsert: true);
-  static const VerificationMeta _codigoBarrasMeta =
-      const VerificationMeta('codigoBarras');
+  static const VerificationMeta _barcodeMeta =
+      const VerificationMeta('barcode');
   @override
-  late final GeneratedColumn<String> codigoBarras = GeneratedColumn<String>(
-      'codigo_barras', aliasedName, true,
+  late final GeneratedColumn<String> barcode = GeneratedColumn<String>(
+      'barcode', aliasedName, true,
       type: DriftSqlType.string, requiredDuringInsert: false);
-  static const VerificationMeta _nomeProdutoMeta =
-      const VerificationMeta('nomeProduto');
+  static const VerificationMeta _nameMeta =
+      const VerificationMeta('name');
   @override
-  late final GeneratedColumn<String> nomeProduto = GeneratedColumn<String>(
-      'nome_produto', aliasedName, false,
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+      'name', aliasedName, false,
       type: DriftSqlType.string, requiredDuringInsert: true);
-  static const VerificationMeta _precoCustoMeta =
-      const VerificationMeta('precoCusto');
+  static const VerificationMeta _costPriceMeta =
+      const VerificationMeta('costPrice');
   @override
-  late final GeneratedColumn<double> precoCusto = GeneratedColumn<double>(
-      'preco_custo', aliasedName, false,
+  late final GeneratedColumn<double> costPrice = GeneratedColumn<double>(
+      'cost_price', aliasedName, false,
       type: DriftSqlType.double, requiredDuringInsert: true);
-  static const VerificationMeta _precoVendaMeta =
-      const VerificationMeta('precoVenda');
+  static const VerificationMeta _salePriceMeta =
+      const VerificationMeta('salePrice');
   @override
-  late final GeneratedColumn<double> precoVenda = GeneratedColumn<double>(
-      'preco_venda', aliasedName, false,
+  late final GeneratedColumn<double> salePrice = GeneratedColumn<double>(
+      'sale_price', aliasedName, false,
       type: DriftSqlType.double, requiredDuringInsert: true);
-  static const VerificationMeta _quantidadeEstoqueMeta =
-      const VerificationMeta('quantidadeEstoque');
+  static const VerificationMeta _stockQuantityMeta =
+      const VerificationMeta('stockQuantity');
   @override
-  late final GeneratedColumn<int> quantidadeEstoque = GeneratedColumn<int>(
-      'quantidade_estoque', aliasedName, false,
+  late final GeneratedColumn<int> stockQuantity = GeneratedColumn<int>(
+      'stock_quantity', aliasedName, false,
       type: DriftSqlType.int,
       requiredDuringInsert: false,
       defaultValue: const Constant(0));
-  static const VerificationMeta _ativoMeta = const VerificationMeta('ativo');
+  static const VerificationMeta _isActiveMeta = const VerificationMeta('isActive');
   @override
-  late final GeneratedColumn<bool> ativo = GeneratedColumn<bool>(
-      'ativo', aliasedName, false,
+  late final GeneratedColumn<bool> isActive = GeneratedColumn<bool>(
+      'is_active', aliasedName, false,
       type: DriftSqlType.bool,
       requiredDuringInsert: false,
       defaultConstraints:
-          GeneratedColumn.constraintIsAlways('CHECK ("ativo" IN (0, 1))'),
+          GeneratedColumn.constraintIsAlways('CHECK ("is_active" IN (0, 1))'),
       defaultValue: const Constant(true));
-  static const VerificationMeta _descricaoMeta =
-      const VerificationMeta('descricao');
+  static const VerificationMeta _descriptionMeta =
+      const VerificationMeta('description');
   @override
-  late final GeneratedColumn<String> descricao = GeneratedColumn<String>(
-      'descricao', aliasedName, true,
+  late final GeneratedColumn<String> description = GeneratedColumn<String>(
+      'description', aliasedName, true,
       type: DriftSqlType.string, requiredDuringInsert: false);
-  static const VerificationMeta _estoqueMinimoMeta =
-      const VerificationMeta('estoqueMinimo');
+  static const VerificationMeta _minimumStockMeta =
+      const VerificationMeta('minimumStock');
   @override
-  late final GeneratedColumn<int> estoqueMinimo = GeneratedColumn<int>(
-      'estoque_minimo', aliasedName, false,
+  late final GeneratedColumn<int> minimumStock = GeneratedColumn<int>(
+      'minimum_stock', aliasedName, false,
       type: DriftSqlType.int,
       requiredDuringInsert: false,
       defaultValue: const Constant(0));
@@ -1596,14 +1596,14 @@ class $ProductsTable extends Products with TableInfo<$ProductsTable, Product> {
   @override
   List<GeneratedColumn> get $columns => [
         id,
-        codigoBarras,
-        nomeProduto,
-        precoCusto,
-        precoVenda,
-        quantidadeEstoque,
-        ativo,
-        descricao,
-        estoqueMinimo,
+        barcode,
+        name,
+        costPrice,
+        salePrice,
+        stockQuantity,
+        isActive,
+        description,
+        minimumStock,
         createdAt,
         updatedAt
       ];
@@ -1622,55 +1622,55 @@ class $ProductsTable extends Products with TableInfo<$ProductsTable, Product> {
     } else if (isInserting) {
       context.missing(_idMeta);
     }
-    if (data.containsKey('codigo_barras')) {
+    if (data.containsKey('barcode')) {
       context.handle(
-          _codigoBarrasMeta,
-          codigoBarras.isAcceptableOrUnknown(
-              data['codigo_barras']!, _codigoBarrasMeta));
+          _barcodeMeta,
+          barcode.isAcceptableOrUnknown(
+              data['barcode']!, _barcodeMeta));
     }
-    if (data.containsKey('nome_produto')) {
+    if (data.containsKey('name')) {
       context.handle(
-          _nomeProdutoMeta,
-          nomeProduto.isAcceptableOrUnknown(
-              data['nome_produto']!, _nomeProdutoMeta));
+          _nameMeta,
+          name.isAcceptableOrUnknown(
+              data['name']!, _nameMeta));
     } else if (isInserting) {
-      context.missing(_nomeProdutoMeta);
+      context.missing(_nameMeta);
     }
-    if (data.containsKey('preco_custo')) {
+    if (data.containsKey('cost_price')) {
       context.handle(
-          _precoCustoMeta,
-          precoCusto.isAcceptableOrUnknown(
-              data['preco_custo']!, _precoCustoMeta));
+          _costPriceMeta,
+          costPrice.isAcceptableOrUnknown(
+              data['cost_price']!, _costPriceMeta));
     } else if (isInserting) {
-      context.missing(_precoCustoMeta);
+      context.missing(_costPriceMeta);
     }
-    if (data.containsKey('preco_venda')) {
+    if (data.containsKey('sale_price')) {
       context.handle(
-          _precoVendaMeta,
-          precoVenda.isAcceptableOrUnknown(
-              data['preco_venda']!, _precoVendaMeta));
+          _salePriceMeta,
+          salePrice.isAcceptableOrUnknown(
+              data['sale_price']!, _salePriceMeta));
     } else if (isInserting) {
-      context.missing(_precoVendaMeta);
+      context.missing(_salePriceMeta);
     }
-    if (data.containsKey('quantidade_estoque')) {
+    if (data.containsKey('stock_quantity')) {
       context.handle(
-          _quantidadeEstoqueMeta,
-          quantidadeEstoque.isAcceptableOrUnknown(
-              data['quantidade_estoque']!, _quantidadeEstoqueMeta));
+          _stockQuantityMeta,
+          stockQuantity.isAcceptableOrUnknown(
+              data['stock_quantity']!, _stockQuantityMeta));
     }
-    if (data.containsKey('ativo')) {
+    if (data.containsKey('is_active')) {
       context.handle(
-          _ativoMeta, ativo.isAcceptableOrUnknown(data['ativo']!, _ativoMeta));
+          _isActiveMeta, isActive.isAcceptableOrUnknown(data['is_active']!, _isActiveMeta));
     }
-    if (data.containsKey('descricao')) {
-      context.handle(_descricaoMeta,
-          descricao.isAcceptableOrUnknown(data['descricao']!, _descricaoMeta));
+    if (data.containsKey('description')) {
+      context.handle(_descriptionMeta,
+          description.isAcceptableOrUnknown(data['description']!, _descriptionMeta));
     }
-    if (data.containsKey('estoque_minimo')) {
+    if (data.containsKey('minimum_stock')) {
       context.handle(
-          _estoqueMinimoMeta,
-          estoqueMinimo.isAcceptableOrUnknown(
-              data['estoque_minimo']!, _estoqueMinimoMeta));
+          _minimumStockMeta,
+          minimumStock.isAcceptableOrUnknown(
+              data['minimum_stock']!, _minimumStockMeta));
     }
     if (data.containsKey('created_at')) {
       context.handle(_createdAtMeta,
@@ -1691,22 +1691,22 @@ class $ProductsTable extends Products with TableInfo<$ProductsTable, Product> {
     return Product(
       id: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}id'])!,
-      codigoBarras: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}codigo_barras']),
-      nomeProduto: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}nome_produto'])!,
-      precoCusto: attachedDatabase.typeMapping
-          .read(DriftSqlType.double, data['${effectivePrefix}preco_custo'])!,
-      precoVenda: attachedDatabase.typeMapping
-          .read(DriftSqlType.double, data['${effectivePrefix}preco_venda'])!,
-      quantidadeEstoque: attachedDatabase.typeMapping.read(
-          DriftSqlType.int, data['${effectivePrefix}quantidade_estoque'])!,
-      ativo: attachedDatabase.typeMapping
-          .read(DriftSqlType.bool, data['${effectivePrefix}ativo'])!,
-      descricao: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}descricao']),
-      estoqueMinimo: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}estoque_minimo'])!,
+      barcode: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}barcode']),
+      name: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}name'])!,
+      costPrice: attachedDatabase.typeMapping
+          .read(DriftSqlType.double, data['${effectivePrefix}cost_price'])!,
+      salePrice: attachedDatabase.typeMapping
+          .read(DriftSqlType.double, data['${effectivePrefix}sale_price'])!,
+      stockQuantity: attachedDatabase.typeMapping.read(
+          DriftSqlType.int, data['${effectivePrefix}stock_quantity'])!,
+      isActive: attachedDatabase.typeMapping
+          .read(DriftSqlType.bool, data['${effectivePrefix}is_active'])!,
+      description: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}description']),
+      minimumStock: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}minimum_stock'])!,
       createdAt: attachedDatabase.typeMapping
           .read(DriftSqlType.dateTime, data['${effectivePrefix}created_at'])!,
       updatedAt: attachedDatabase.typeMapping
@@ -1722,44 +1722,44 @@ class $ProductsTable extends Products with TableInfo<$ProductsTable, Product> {
 
 class Product extends DataClass implements Insertable<Product> {
   final String id;
-  final String? codigoBarras;
-  final String nomeProduto;
-  final double precoCusto;
-  final double precoVenda;
-  final int quantidadeEstoque;
-  final bool ativo;
-  final String? descricao;
-  final int estoqueMinimo;
+  final String? barcode;
+  final String name;
+  final double costPrice;
+  final double salePrice;
+  final int stockQuantity;
+  final bool isActive;
+  final String? description;
+  final int minimumStock;
   final DateTime createdAt;
   final DateTime updatedAt;
   const Product(
       {required this.id,
-      this.codigoBarras,
-      required this.nomeProduto,
-      required this.precoCusto,
-      required this.precoVenda,
-      required this.quantidadeEstoque,
-      required this.ativo,
-      this.descricao,
-      required this.estoqueMinimo,
+      this.barcode,
+      required this.name,
+      required this.costPrice,
+      required this.salePrice,
+      required this.stockQuantity,
+      required this.isActive,
+      this.description,
+      required this.minimumStock,
       required this.createdAt,
       required this.updatedAt});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<String>(id);
-    if (!nullToAbsent || codigoBarras != null) {
-      map['codigo_barras'] = Variable<String>(codigoBarras);
+    if (!nullToAbsent || barcode != null) {
+      map['barcode'] = Variable<String>(barcode);
     }
-    map['nome_produto'] = Variable<String>(nomeProduto);
-    map['preco_custo'] = Variable<double>(precoCusto);
-    map['preco_venda'] = Variable<double>(precoVenda);
-    map['quantidade_estoque'] = Variable<int>(quantidadeEstoque);
-    map['ativo'] = Variable<bool>(ativo);
-    if (!nullToAbsent || descricao != null) {
-      map['descricao'] = Variable<String>(descricao);
+    map['name'] = Variable<String>(name);
+    map['cost_price'] = Variable<double>(costPrice);
+    map['sale_price'] = Variable<double>(salePrice);
+    map['stock_quantity'] = Variable<int>(stockQuantity);
+    map['is_active'] = Variable<bool>(isActive);
+    if (!nullToAbsent || description != null) {
+      map['description'] = Variable<String>(description);
     }
-    map['estoque_minimo'] = Variable<int>(estoqueMinimo);
+    map['minimum_stock'] = Variable<int>(minimumStock);
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
     return map;
@@ -1768,18 +1768,18 @@ class Product extends DataClass implements Insertable<Product> {
   ProductsCompanion toCompanion(bool nullToAbsent) {
     return ProductsCompanion(
       id: Value(id),
-      codigoBarras: codigoBarras == null && nullToAbsent
+      barcode: barcode == null && nullToAbsent
           ? const Value.absent()
-          : Value(codigoBarras),
-      nomeProduto: Value(nomeProduto),
-      precoCusto: Value(precoCusto),
-      precoVenda: Value(precoVenda),
-      quantidadeEstoque: Value(quantidadeEstoque),
-      ativo: Value(ativo),
-      descricao: descricao == null && nullToAbsent
+          : Value(barcode),
+      name: Value(name),
+      costPrice: Value(costPrice),
+      salePrice: Value(salePrice),
+      stockQuantity: Value(stockQuantity),
+      isActive: Value(isActive),
+      description: description == null && nullToAbsent
           ? const Value.absent()
-          : Value(descricao),
-      estoqueMinimo: Value(estoqueMinimo),
+          : Value(description),
+      minimumStock: Value(minimumStock),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
     );
@@ -1790,14 +1790,14 @@ class Product extends DataClass implements Insertable<Product> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return Product(
       id: serializer.fromJson<String>(json['id']),
-      codigoBarras: serializer.fromJson<String?>(json['codigoBarras']),
-      nomeProduto: serializer.fromJson<String>(json['nomeProduto']),
-      precoCusto: serializer.fromJson<double>(json['precoCusto']),
-      precoVenda: serializer.fromJson<double>(json['precoVenda']),
-      quantidadeEstoque: serializer.fromJson<int>(json['quantidadeEstoque']),
-      ativo: serializer.fromJson<bool>(json['ativo']),
-      descricao: serializer.fromJson<String?>(json['descricao']),
-      estoqueMinimo: serializer.fromJson<int>(json['estoqueMinimo']),
+      barcode: serializer.fromJson<String?>(json['barcode']),
+      name: serializer.fromJson<String>(json['name']),
+      costPrice: serializer.fromJson<double>(json['costPrice']),
+      salePrice: serializer.fromJson<double>(json['salePrice']),
+      stockQuantity: serializer.fromJson<int>(json['stockQuantity']),
+      isActive: serializer.fromJson<bool>(json['isActive']),
+      description: serializer.fromJson<String?>(json['description']),
+      minimumStock: serializer.fromJson<int>(json['minimumStock']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
@@ -1807,14 +1807,14 @@ class Product extends DataClass implements Insertable<Product> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
       'id': serializer.toJson<String>(id),
-      'codigoBarras': serializer.toJson<String?>(codigoBarras),
-      'nomeProduto': serializer.toJson<String>(nomeProduto),
-      'precoCusto': serializer.toJson<double>(precoCusto),
-      'precoVenda': serializer.toJson<double>(precoVenda),
-      'quantidadeEstoque': serializer.toJson<int>(quantidadeEstoque),
-      'ativo': serializer.toJson<bool>(ativo),
-      'descricao': serializer.toJson<String?>(descricao),
-      'estoqueMinimo': serializer.toJson<int>(estoqueMinimo),
+      'barcode': serializer.toJson<String?>(barcode),
+      'name': serializer.toJson<String>(name),
+      'costPrice': serializer.toJson<double>(costPrice),
+      'salePrice': serializer.toJson<double>(salePrice),
+      'stockQuantity': serializer.toJson<int>(stockQuantity),
+      'isActive': serializer.toJson<bool>(isActive),
+      'description': serializer.toJson<String?>(description),
+      'minimumStock': serializer.toJson<int>(minimumStock),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
@@ -1822,27 +1822,27 @@ class Product extends DataClass implements Insertable<Product> {
 
   Product copyWith(
           {String? id,
-          Value<String?> codigoBarras = const Value.absent(),
-          String? nomeProduto,
-          double? precoCusto,
-          double? precoVenda,
-          int? quantidadeEstoque,
-          bool? ativo,
-          Value<String?> descricao = const Value.absent(),
-          int? estoqueMinimo,
+          Value<String?> barcode = const Value.absent(),
+          String? name,
+          double? costPrice,
+          double? salePrice,
+          int? stockQuantity,
+          bool? isActive,
+          Value<String?> description = const Value.absent(),
+          int? minimumStock,
           DateTime? createdAt,
           DateTime? updatedAt}) =>
       Product(
         id: id ?? this.id,
-        codigoBarras:
-            codigoBarras.present ? codigoBarras.value : this.codigoBarras,
-        nomeProduto: nomeProduto ?? this.nomeProduto,
-        precoCusto: precoCusto ?? this.precoCusto,
-        precoVenda: precoVenda ?? this.precoVenda,
-        quantidadeEstoque: quantidadeEstoque ?? this.quantidadeEstoque,
-        ativo: ativo ?? this.ativo,
-        descricao: descricao.present ? descricao.value : this.descricao,
-        estoqueMinimo: estoqueMinimo ?? this.estoqueMinimo,
+        barcode:
+            barcode.present ? barcode.value : this.barcode,
+        name: name ?? this.name,
+        costPrice: costPrice ?? this.costPrice,
+        salePrice: salePrice ?? this.salePrice,
+        stockQuantity: stockQuantity ?? this.stockQuantity,
+        isActive: isActive ?? this.isActive,
+        description: description.present ? description.value : this.description,
+        minimumStock: minimumStock ?? this.minimumStock,
         createdAt: createdAt ?? this.createdAt,
         updatedAt: updatedAt ?? this.updatedAt,
       );
@@ -1850,14 +1850,14 @@ class Product extends DataClass implements Insertable<Product> {
   String toString() {
     return (StringBuffer('Product(')
           ..write('id: $id, ')
-          ..write('codigoBarras: $codigoBarras, ')
-          ..write('nomeProduto: $nomeProduto, ')
-          ..write('precoCusto: $precoCusto, ')
-          ..write('precoVenda: $precoVenda, ')
-          ..write('quantidadeEstoque: $quantidadeEstoque, ')
-          ..write('ativo: $ativo, ')
-          ..write('descricao: $descricao, ')
-          ..write('estoqueMinimo: $estoqueMinimo, ')
+          ..write('barcode: $barcode, ')
+          ..write('name: $name, ')
+          ..write('costPrice: $costPrice, ')
+          ..write('salePrice: $salePrice, ')
+          ..write('stockQuantity: $stockQuantity, ')
+          ..write('isActive: $isActive, ')
+          ..write('description: $description, ')
+          ..write('minimumStock: $minimumStock, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
@@ -1867,14 +1867,14 @@ class Product extends DataClass implements Insertable<Product> {
   @override
   int get hashCode => Object.hash(
       id,
-      codigoBarras,
-      nomeProduto,
-      precoCusto,
-      precoVenda,
-      quantidadeEstoque,
-      ativo,
-      descricao,
-      estoqueMinimo,
+      barcode,
+      name,
+      costPrice,
+      salePrice,
+      stockQuantity,
+      isActive,
+      description,
+      minimumStock,
       createdAt,
       updatedAt);
   @override
@@ -1882,86 +1882,86 @@ class Product extends DataClass implements Insertable<Product> {
       identical(this, other) ||
       (other is Product &&
           other.id == this.id &&
-          other.codigoBarras == this.codigoBarras &&
-          other.nomeProduto == this.nomeProduto &&
-          other.precoCusto == this.precoCusto &&
-          other.precoVenda == this.precoVenda &&
-          other.quantidadeEstoque == this.quantidadeEstoque &&
-          other.ativo == this.ativo &&
-          other.descricao == this.descricao &&
-          other.estoqueMinimo == this.estoqueMinimo &&
+          other.barcode == this.barcode &&
+          other.name == this.name &&
+          other.costPrice == this.costPrice &&
+          other.salePrice == this.salePrice &&
+          other.stockQuantity == this.stockQuantity &&
+          other.isActive == this.isActive &&
+          other.description == this.description &&
+          other.minimumStock == this.minimumStock &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt);
 }
 
 class ProductsCompanion extends UpdateCompanion<Product> {
   final Value<String> id;
-  final Value<String?> codigoBarras;
-  final Value<String> nomeProduto;
-  final Value<double> precoCusto;
-  final Value<double> precoVenda;
-  final Value<int> quantidadeEstoque;
-  final Value<bool> ativo;
-  final Value<String?> descricao;
-  final Value<int> estoqueMinimo;
+  final Value<String?> barcode;
+  final Value<String> name;
+  final Value<double> costPrice;
+  final Value<double> salePrice;
+  final Value<int> stockQuantity;
+  final Value<bool> isActive;
+  final Value<String?> description;
+  final Value<int> minimumStock;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
   final Value<int> rowid;
   const ProductsCompanion({
     this.id = const Value.absent(),
-    this.codigoBarras = const Value.absent(),
-    this.nomeProduto = const Value.absent(),
-    this.precoCusto = const Value.absent(),
-    this.precoVenda = const Value.absent(),
-    this.quantidadeEstoque = const Value.absent(),
-    this.ativo = const Value.absent(),
-    this.descricao = const Value.absent(),
-    this.estoqueMinimo = const Value.absent(),
+    this.barcode = const Value.absent(),
+    this.name = const Value.absent(),
+    this.costPrice = const Value.absent(),
+    this.salePrice = const Value.absent(),
+    this.stockQuantity = const Value.absent(),
+    this.isActive = const Value.absent(),
+    this.description = const Value.absent(),
+    this.minimumStock = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ProductsCompanion.insert({
     required String id,
-    this.codigoBarras = const Value.absent(),
-    required String nomeProduto,
-    required double precoCusto,
-    required double precoVenda,
-    this.quantidadeEstoque = const Value.absent(),
-    this.ativo = const Value.absent(),
-    this.descricao = const Value.absent(),
-    this.estoqueMinimo = const Value.absent(),
+    this.barcode = const Value.absent(),
+    required String name,
+    required double costPrice,
+    required double salePrice,
+    this.stockQuantity = const Value.absent(),
+    this.isActive = const Value.absent(),
+    this.description = const Value.absent(),
+    this.minimumStock = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   })  : id = Value(id),
-        nomeProduto = Value(nomeProduto),
-        precoCusto = Value(precoCusto),
-        precoVenda = Value(precoVenda);
+        name = Value(name),
+        costPrice = Value(costPrice),
+        salePrice = Value(salePrice);
   static Insertable<Product> custom({
     Expression<String>? id,
-    Expression<String>? codigoBarras,
-    Expression<String>? nomeProduto,
-    Expression<double>? precoCusto,
-    Expression<double>? precoVenda,
-    Expression<int>? quantidadeEstoque,
-    Expression<bool>? ativo,
-    Expression<String>? descricao,
-    Expression<int>? estoqueMinimo,
+    Expression<String>? barcode,
+    Expression<String>? name,
+    Expression<double>? costPrice,
+    Expression<double>? salePrice,
+    Expression<int>? stockQuantity,
+    Expression<bool>? isActive,
+    Expression<String>? description,
+    Expression<int>? minimumStock,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
-      if (codigoBarras != null) 'codigo_barras': codigoBarras,
-      if (nomeProduto != null) 'nome_produto': nomeProduto,
-      if (precoCusto != null) 'preco_custo': precoCusto,
-      if (precoVenda != null) 'preco_venda': precoVenda,
-      if (quantidadeEstoque != null) 'quantidade_estoque': quantidadeEstoque,
-      if (ativo != null) 'ativo': ativo,
-      if (descricao != null) 'descricao': descricao,
-      if (estoqueMinimo != null) 'estoque_minimo': estoqueMinimo,
+      if (barcode != null) 'barcode': barcode,
+      if (name != null) 'name': name,
+      if (costPrice != null) 'cost_price': costPrice,
+      if (salePrice != null) 'sale_price': salePrice,
+      if (stockQuantity != null) 'stock_quantity': stockQuantity,
+      if (isActive != null) 'is_active': isActive,
+      if (description != null) 'description': description,
+      if (minimumStock != null) 'minimum_stock': minimumStock,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (rowid != null) 'rowid': rowid,
@@ -1970,27 +1970,27 @@ class ProductsCompanion extends UpdateCompanion<Product> {
 
   ProductsCompanion copyWith(
       {Value<String>? id,
-      Value<String?>? codigoBarras,
-      Value<String>? nomeProduto,
-      Value<double>? precoCusto,
-      Value<double>? precoVenda,
-      Value<int>? quantidadeEstoque,
-      Value<bool>? ativo,
-      Value<String?>? descricao,
-      Value<int>? estoqueMinimo,
+      Value<String?>? barcode,
+      Value<String>? name,
+      Value<double>? costPrice,
+      Value<double>? salePrice,
+      Value<int>? stockQuantity,
+      Value<bool>? isActive,
+      Value<String?>? description,
+      Value<int>? minimumStock,
       Value<DateTime>? createdAt,
       Value<DateTime>? updatedAt,
       Value<int>? rowid}) {
     return ProductsCompanion(
       id: id ?? this.id,
-      codigoBarras: codigoBarras ?? this.codigoBarras,
-      nomeProduto: nomeProduto ?? this.nomeProduto,
-      precoCusto: precoCusto ?? this.precoCusto,
-      precoVenda: precoVenda ?? this.precoVenda,
-      quantidadeEstoque: quantidadeEstoque ?? this.quantidadeEstoque,
-      ativo: ativo ?? this.ativo,
-      descricao: descricao ?? this.descricao,
-      estoqueMinimo: estoqueMinimo ?? this.estoqueMinimo,
+      barcode: barcode ?? this.barcode,
+      name: name ?? this.name,
+      costPrice: costPrice ?? this.costPrice,
+      salePrice: salePrice ?? this.salePrice,
+      stockQuantity: stockQuantity ?? this.stockQuantity,
+      isActive: isActive ?? this.isActive,
+      description: description ?? this.description,
+      minimumStock: minimumStock ?? this.minimumStock,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       rowid: rowid ?? this.rowid,
@@ -2003,29 +2003,29 @@ class ProductsCompanion extends UpdateCompanion<Product> {
     if (id.present) {
       map['id'] = Variable<String>(id.value);
     }
-    if (codigoBarras.present) {
-      map['codigo_barras'] = Variable<String>(codigoBarras.value);
+    if (barcode.present) {
+      map['barcode'] = Variable<String>(barcode.value);
     }
-    if (nomeProduto.present) {
-      map['nome_produto'] = Variable<String>(nomeProduto.value);
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
     }
-    if (precoCusto.present) {
-      map['preco_custo'] = Variable<double>(precoCusto.value);
+    if (costPrice.present) {
+      map['cost_price'] = Variable<double>(costPrice.value);
     }
-    if (precoVenda.present) {
-      map['preco_venda'] = Variable<double>(precoVenda.value);
+    if (salePrice.present) {
+      map['sale_price'] = Variable<double>(salePrice.value);
     }
-    if (quantidadeEstoque.present) {
-      map['quantidade_estoque'] = Variable<int>(quantidadeEstoque.value);
+    if (stockQuantity.present) {
+      map['stock_quantity'] = Variable<int>(stockQuantity.value);
     }
-    if (ativo.present) {
-      map['ativo'] = Variable<bool>(ativo.value);
+    if (isActive.present) {
+      map['is_active'] = Variable<bool>(isActive.value);
     }
-    if (descricao.present) {
-      map['descricao'] = Variable<String>(descricao.value);
+    if (description.present) {
+      map['description'] = Variable<String>(description.value);
     }
-    if (estoqueMinimo.present) {
-      map['estoque_minimo'] = Variable<int>(estoqueMinimo.value);
+    if (minimumStock.present) {
+      map['minimum_stock'] = Variable<int>(minimumStock.value);
     }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
@@ -2043,14 +2043,14 @@ class ProductsCompanion extends UpdateCompanion<Product> {
   String toString() {
     return (StringBuffer('ProductsCompanion(')
           ..write('id: $id, ')
-          ..write('codigoBarras: $codigoBarras, ')
-          ..write('nomeProduto: $nomeProduto, ')
-          ..write('precoCusto: $precoCusto, ')
-          ..write('precoVenda: $precoVenda, ')
-          ..write('quantidadeEstoque: $quantidadeEstoque, ')
-          ..write('ativo: $ativo, ')
-          ..write('descricao: $descricao, ')
-          ..write('estoqueMinimo: $estoqueMinimo, ')
+          ..write('barcode: $barcode, ')
+          ..write('name: $name, ')
+          ..write('costPrice: $costPrice, ')
+          ..write('salePrice: $salePrice, ')
+          ..write('stockQuantity: $stockQuantity, ')
+          ..write('isActive: $isActive, ')
+          ..write('description: $description, ')
+          ..write('minimumStock: $minimumStock, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')

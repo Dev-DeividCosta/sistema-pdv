@@ -12,6 +12,7 @@ import '../../domain/usecases/save_product_usecase.dart';
 final productLocalDataSourceProvider = Provider<ProductLocalDataSource>(
   (ref) => ProductLocalDataSource(
     ref.watch(appDatabaseProvider),
+    ref.watch(powerSyncDatabaseProvider),
   ),
 );
 

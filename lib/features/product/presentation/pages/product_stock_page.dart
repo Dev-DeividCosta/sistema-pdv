@@ -32,40 +32,40 @@ class ProductStockPage extends ConsumerWidget {
   }
 
   List<_StockMetric> _metrics(List<ProductEntity> allProducts) {
-    final products = allProducts.where((product) => product.ativo).toList();
+    final products = allProducts.where((product) => product.isActive).toList();
     final lowStock = products
         .where((product) =>
-            product.quantidadeEstoque > 0 &&
-            product.quantidadeEstoque <= product.estoqueMinimo)
+            product.stockQuantity > 0 &&
+            product.stockQuantity <= product.minimumStock)
         .length;
     final zeroStock = products
-        .where((product) => product.quantidadeEstoque == 0)
+        .where((product) => product.stockQuantity == 0)
         .length;
     final negativeStock = products
-        .where((product) => product.quantidadeEstoque < 0)
+        .where((product) => product.stockQuantity < 0)
         .length;
     final inventoryCost = products.fold<double>(
       0,
       (total, product) =>
-          total + product.quantidadeEstoque * product.precoCusto,
+          total + product.stockQuantity * product.costPrice,
     );
     final replenishmentCost = products.fold<double>(
       0,
       (total, product) =>
           total +
-          (product.estoqueMinimo - product.quantidadeEstoque > 0
-                  ? product.estoqueMinimo - product.quantidadeEstoque
+          (product.minimumStock - product.stockQuantity > 0
+                  ? product.minimumStock - product.stockQuantity
                   : 0) *
-              product.precoCusto,
+              product.costPrice,
     );
     final totalStock = products.fold<int>(
       0,
-      (total, product) => total + product.quantidadeEstoque,
+      (total, product) => total + product.stockQuantity,
     );
     final inventorySalesValue = products.fold<double>(
       0,
       (total, product) =>
-          total + product.quantidadeEstoque * product.precoVenda,
+          total + product.stockQuantity * product.salePrice,
     );
 
     return [

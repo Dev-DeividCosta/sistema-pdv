@@ -46,7 +46,7 @@ class ProductHubPage extends StatelessWidget {
                 children: [
                   Expanded(
                     child: Text(
-                      product.nomeProduto,
+                      product.name,
                       style: const TextStyle(
                         color: Colors.white,
                         fontSize: 20,
@@ -56,8 +56,8 @@ class ProductHubPage extends StatelessWidget {
                   ),
                   const SizedBox(width: 12),
                   StatusTag(
-                    text: product.ativo ? 'Ativo' : 'Inativo',
-                    color: product.ativo
+                    text: product.isActive ? 'Ativo' : 'Inativo',
+                    color: product.isActive
                         ? const Color(0xFF86C5A6)
                         : Colors.redAccent,
                   ),
@@ -65,30 +65,30 @@ class ProductHubPage extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               Text(
-                'Venda: ${_money(product.precoVenda)}',
+                'Venda: ${_money(product.salePrice)}',
                 style: TextStyle(
                   color: Colors.grey[300],
                   fontSize: 16,
                 ),
               ),
               Text(
-                'Custo: ${_money(product.precoCusto)}',
+                'Custo: ${_money(product.costPrice)}',
                 style: TextStyle(
                   color: Colors.grey[400],
                   fontSize: 14,
                 ),
               ),
               Text(
-                'Estoque: ${product.quantidadeEstoque} '
-                '(mínimo ${product.estoqueMinimo})',
+                'Estoque: ${product.stockQuantity} '
+                '(mínimo ${product.minimumStock})',
                 style: TextStyle(
                   color: Colors.grey[400],
                   fontSize: 14,
                 ),
               ),
-              if ((product.codigoBarras ?? '').isNotEmpty)
+              if ((product.barcode ?? '').isNotEmpty)
                 Text(
-                  'Código de barras: ${product.codigoBarras}',
+                  'Código de barras: ${product.barcode}',
                   style: TextStyle(
                     color: Colors.grey[400],
                     fontSize: 14,

@@ -16,9 +16,9 @@ class SaleLocalDataSource {
 
   Stream<List<SaleProductModel>> watchActiveProducts() {
     return (_db.select(_db.products)
-          ..where((table) => table.ativo.equals(true))
+          ..where((table) => table.isActive.equals(true))
           ..orderBy([
-            (table) => OrderingTerm(expression: table.nomeProduto),
+            (table) => OrderingTerm(expression: table.name),
           ]))
         .watch()
         .map(
@@ -26,11 +26,11 @@ class SaleLocalDataSource {
               .map(
                 (row) => SaleProductModel(
                   id: row.id,
-                  nomeProduto: row.nomeProduto,
-                  codigoBarras: row.codigoBarras,
-                  precoVenda: row.precoVenda,
-                  quantidadeEstoque: row.quantidadeEstoque,
-                  ativo: row.ativo,
+                  name: row.name,
+                  barcode: row.barcode,
+                  salePrice: row.salePrice,
+                  stockQuantity: row.stockQuantity,
+                  isActive: row.isActive,
                 ),
               )
               .toList(growable: false),
@@ -140,7 +140,7 @@ class SaleLocalDataSource {
     final rows = await _db
         .customSelect(
           '''
-          SELECT id, sale_id, product_id, product_nome, quantity,
+          SELECT id, sale_id, product_id, product_name, quantity,
                  unit_price_centavos, total_centavos
           FROM sale_items
           WHERE sale_id = ?
@@ -156,7 +156,7 @@ class SaleLocalDataSource {
             id: row.read<String>('id'),
             saleId: row.read<String>('sale_id'),
             productId: row.read<String>('product_id'),
-            productNome: row.read<String>('product_nome'),
+            productName: row.read<String>('product_name'),
             quantity: row.read<int>('quantity'),
             unitPriceCentavos: row.read<int>('unit_price_centavos'),
             totalCentavos: row.read<int>('total_centavos'),
@@ -196,15 +196,15 @@ class SaleLocalDataSource {
 
         if (product == null) {
           throw Exception(
-            'Produto não encontrado para a venda: ${item.productNome} '
+            'Produto não encontrado para a venda: ${item.productName} '
             '(ID: ${item.productId}).',
           );
         }
 
-        if (product.quantidadeEstoque < item.quantity) {
+        if (product.stockQuantity < item.quantity) {
           throw Exception(
-            'Estoque insuficiente para o produto ${item.productNome}. '
-            'Disponível: ${product.quantidadeEstoque}; solicitado: ${item.quantity}.',
+            'Estoque insuficiente para o produto ${item.productName}. '
+            'Disponível: ${product.stockQuantity}; solicitado: ${item.quantity}.',
           );
         }
 
@@ -212,8 +212,8 @@ class SaleLocalDataSource {
               ..where((table) => table.id.equals(item.productId)))
             .write(
           ProductsCompanion(
-            quantidadeEstoque: Value(
-              product.quantidadeEstoque - item.quantity,
+            stockQuantity: Value(
+              product.stockQuantity - item.quantity,
             ),
             updatedAt: Value(DateTime.now()),
           ),
@@ -222,7 +222,7 @@ class SaleLocalDataSource {
         await _db.customInsert(
           '''
           INSERT INTO sale_items (
-            id, sale_id, product_id, product_nome, quantity,
+            id, sale_id, product_id, product_name, quantity,
             unit_price_centavos, total_centavos
           ) VALUES (?, ?, ?, ?, ?, ?, ?)
           ''',
@@ -230,7 +230,7 @@ class SaleLocalDataSource {
             Variable<String>(item.id),
             Variable<String>(item.saleId),
             Variable<String>(item.productId),
-            Variable<String>(item.productNome),
+            Variable<String>(item.productName),
             Variable<int>(item.quantity),
             Variable<int>(item.unitPriceCentavos),
             Variable<int>(item.totalCentavos),
@@ -333,7 +333,7 @@ class SaleLocalDataSource {
               ..where((table) => table.id.equals(productId)))
             .write(
           ProductsCompanion(
-            quantidadeEstoque: Value(product.quantidadeEstoque + quantity),
+            stockQuantity: Value(product.stockQuantity + quantity),
             updatedAt: Value(DateTime.now()),
           ),
         );

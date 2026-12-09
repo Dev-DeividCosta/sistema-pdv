@@ -29,17 +29,17 @@ class ProductListPage extends ConsumerWidget {
     final visibleProductsAsync = productsAsync.whenData((products) {
       if (filter == ProductStockListFilter.all) return products;
       return products.where((product) {
-        if (!product.ativo) return false;
+        if (!product.isActive) return false;
         switch (filter) {
           case ProductStockListFilter.all:
             return true;
           case ProductStockListFilter.low:
-            return product.quantidadeEstoque > 0 &&
-                product.quantidadeEstoque <= product.estoqueMinimo;
+            return product.stockQuantity > 0 &&
+                product.stockQuantity <= product.minimumStock;
           case ProductStockListFilter.zero:
-            return product.quantidadeEstoque == 0;
+            return product.stockQuantity == 0;
           case ProductStockListFilter.negative:
-            return product.quantidadeEstoque < 0;
+            return product.stockQuantity < 0;
         }
       }).toList(growable: false);
     });
@@ -68,12 +68,12 @@ class ProductListPage extends ConsumerWidget {
       actionBackgroundColor: AppMenuColors.products,
 
       searchFields: (product) => [
-        product.nomeProduto,
-        product.codigoBarras ?? '',
-        product.descricao ?? '',
+        product.name,
+        product.barcode ?? '',
+        product.description ?? '',
       ],
 
-      groupKey: (product) => product.nomeProduto,
+      groupKey: (product) => product.name,
 
       onAdd: () {
         Navigator.push(
@@ -98,22 +98,22 @@ class ProductListPage extends ConsumerWidget {
             ),
           ),
           title: Text(
-            product.nomeProduto,
+            product.name,
             style: const TextStyle(
               color: Colors.white,
               fontWeight: FontWeight.w600,
             ),
           ),
           subtitle: Text(
-            'Estoque: ${product.quantidadeEstoque}  •  '
-            'Venda: ${_money(product.precoVenda)}',
+            'Estoque: ${product.stockQuantity}  •  '
+            'Venda: ${_money(product.salePrice)}',
             style: TextStyle(
               color: Colors.grey[400],
             ),
           ),
           trailing: StatusTag(
-            text: product.ativo ? 'Ativo' : 'Inativo',
-            color: product.ativo
+            text: product.isActive ? 'Ativo' : 'Inativo',
+            color: product.isActive
                 ? const Color(0xFF86C5A6)
                 : Colors.redAccent,
           ),

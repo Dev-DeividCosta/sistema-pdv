@@ -312,7 +312,7 @@ class SaleDetailPage extends ConsumerWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(items[index].productNome, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
+                        Text(items[index].productName, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
                         const SizedBox(height: 2),
                         Text('${items[index].quantity} x ${_money(items[index].unitPriceCentavos)}', style: TextStyle(color: Colors.grey[400])),
                       ],
