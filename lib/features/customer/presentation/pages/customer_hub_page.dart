@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/utils/input_formatters.dart';
 import '../../../../core/widgets/hub/app_entity_hub_page.dart';
 import '../../../../core/widgets/cards/app_customer_card.dart';
 import '../../../../core/widgets/status_tag.dart';
@@ -45,9 +46,9 @@ class CustomerHubPage extends StatelessWidget {
               ? '${currentCustomer.name} (${currentCustomer.nickname})'
               : currentCustomer.name,
           taxId: _formatTaxId(currentCustomer.taxId),
-          phone: currentCustomer.mobilePhone ??
-              currentCustomer.landlinePhone ??
-              'Não informado',
+          phone: _formatPhone(
+            currentCustomer.mobilePhone ?? currentCustomer.landlinePhone,
+          ),
           onTap: null,
           showChevron: false,
           topTags: [
@@ -61,5 +62,10 @@ class CustomerHubPage extends StatelessWidget {
         );
       },
     );
+  }
+
+  String _formatPhone(String? phone) {
+    if (phone == null || phone.trim().isEmpty) return 'Não informado';
+    return TelefoneInputFormatter.format(phone);
   }
 }
