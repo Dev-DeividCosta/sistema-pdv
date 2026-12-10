@@ -75,7 +75,16 @@ const schema = Schema([
     Column.text('created_at'),
     Column.text('updated_at'),
   ]),
-  // Os itens de roteiro permanecem locais e usam um nome interno próprio.
+  Table('itinerary_items', [
+    Column.text('user_id'),
+    Column.text('customer_id'),
+    Column.text('city_id'),
+    Column.integer('visit_order'),
+    Column.integer('is_visited'),
+    Column.text('created_at'),
+  ]),
+  // Preserva a tabela local da versão anterior para copiar seus itens uma vez
+  // para a conta autenticada. O destino sincronizado agora é itinerary_items.
   Table.localOnly(
     'local_itinerary_items',
     [
@@ -86,6 +95,6 @@ const schema = Schema([
       Column.integer('is_visited'),
       Column.text('created_at'),
     ],
-    viewName: 'itinerary_items',
+    viewName: 'legacy_itinerary_items',
   ),
 ]);

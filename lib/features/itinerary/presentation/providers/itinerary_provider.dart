@@ -1,30 +1,43 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
 import '../../../../app/providers/app_database_provider.dart';
 import '../../data/datasources/itinerary_local_datasource.dart';
 import '../../data/repositories/itinerary_repository_impl.dart';
 import '../../domain/entities/itinerary_item.dart';
 import '../../domain/repositories/itinerary_repository.dart';
-import '../../../customer/presentation/providers/customer_form_provider.dart';
+
+final authenticatedUserIdProvider = StreamProvider.autoDispose<String?>((ref) async* {
+  final auth = Supabase.instance.client.auth;
+  yield auth.currentUser?.id;
+
+  await for (final authState in auth.onAuthStateChange) {
+    yield authState.session?.user.id;
+  }
+});
 
 final itineraryLocalDataSourceProvider = Provider<ItineraryLocalDataSource>((ref) {
-  return ItineraryLocalDataSource(ref.watch(appDatabaseProvider));
+  return ItineraryLocalDataSource(
+    ref.watch(appDatabaseProvider),
+    ref.watch(powerSyncDatabaseProvider),
+  );
 });
 
 final itineraryRepositoryProvider = Provider<ItineraryRepository>((ref) {
   return ItineraryRepositoryImpl(ref.watch(itineraryLocalDataSourceProvider));
 });
 
-// Identidade provisória para o modo local. Deve ser substituída pelo ID real
-// do usuário autenticado quando o login for implementado.
-const currentUserId = 'LOCAL_DEVICE_USER';
+final itineraryListProvider =
+    StreamProvider.autoDispose.family<List<ItineraryItemEntity>, String>((ref, cityId) {
+  final userId = ref.watch(authenticatedUserIdProvider).valueOrNull;
+  if (userId == null) {
+    return Stream.value(const <ItineraryItemEntity>[]);
+  }
 
-final itineraryListProvider = StreamProvider.family<List<ItineraryItemEntity>, String>((ref, cityId) {
-  // O JOIN do PowerSync pode não emitir novamente quando apenas o cliente
-  // muda de ativo para inativo. Declarar a dependência garante que o roteiro
-  // seja reconstruído assim que o stream de clientes receber essa alteração.
-  ref.watch(customersStreamProvider);
-  return ref.watch(itineraryRepositoryProvider).watchItineraryForCity(cityId, currentUserId);
+  return ref
+      .watch(itineraryRepositoryProvider)
+      .watchItineraryForCity(cityId, userId);
 });
 
 class ItineraryNotifier extends Notifier<AsyncValue<void>> {
@@ -39,59 +52,77 @@ class ItineraryNotifier extends Notifier<AsyncValue<void>> {
     return next;
   }
 
+  Future<String> _requireAuthenticatedUserId() async {
+    final userId = await ref.read(authenticatedUserIdProvider.future);
+    if (userId == null || userId.isEmpty) {
+      throw StateError('A signed-in user is required to update an itinerary.');
+    }
+    return userId;
+  }
+
   Future<void> toggleVisited(ItineraryItemEntity item, String cityId) {
     return _enqueue(() async {
       state = const AsyncLoading();
       try {
+        final userId = await _requireAuthenticatedUserId();
         await ref.read(itineraryRepositoryProvider).saveItineraryAction(
-          userId: currentUserId,
-          customerId: item.customer.id,
-          cityId: cityId,
-          isVisited: !item.isVisited,
-          visitOrder: item.isNew ? 999 : item.visitOrder,
-        );
+              userId: userId,
+              customerId: item.customer.id,
+              cityId: cityId,
+              isVisited: !item.isVisited,
+              visitOrder: item.isNew ? 999 : item.visitOrder,
+            );
         state = const AsyncData(null);
-      } catch (e, stack) {
-        debugPrint('Erro ao alternar visita: $e');
-        state = AsyncError(e, stack);
+      } catch (error, stackTrace) {
+        debugPrint('Erro ao alternar visita: $error');
+        state = AsyncError(error, stackTrace);
         rethrow;
       }
     });
   }
 
-  Future<void> confirmNewUser(ItineraryItemEntity item, String cityId, int newOrder) {
+  Future<void> confirmNewCustomer(
+    ItineraryItemEntity item,
+    String cityId,
+    int newOrder,
+  ) {
     return _enqueue(() async {
       state = const AsyncLoading();
       try {
+        final userId = await _requireAuthenticatedUserId();
         await ref.read(itineraryRepositoryProvider).saveItineraryAction(
-          userId: currentUserId,
-          customerId: item.customer.id,
-          cityId: cityId,
-          visitOrder: newOrder,
-          isVisited: false,
-        );
+              userId: userId,
+              customerId: item.customer.id,
+              cityId: cityId,
+              visitOrder: newOrder,
+              isVisited: false,
+            );
         state = const AsyncData(null);
-      } catch (e, stack) {
-        debugPrint('Erro ao confirmar novo usuário: $e');
-        state = AsyncError(e, stack);
+      } catch (error, stackTrace) {
+        debugPrint('Erro ao confirmar novo cliente: $error');
+        state = AsyncError(error, stackTrace);
         rethrow;
       }
     });
   }
 
-  Future<void> updateFullListOrder(List<ItineraryItemEntity> items, String cityId) {
+  Future<void> updateFullListOrder(
+    List<ItineraryItemEntity> items,
+    String cityId,
+  ) {
     return _enqueue(() async {
       state = const AsyncLoading();
       try {
+        final userId = await _requireAuthenticatedUserId();
         await ref.read(itineraryRepositoryProvider).saveItineraryBatch(
-          userId: currentUserId,
-          cityId: cityId,
-          items: items,
-        );
+              userId: userId,
+              cityId: cityId,
+              items: items,
+            );
         state = const AsyncData(null);
-      } catch (e, stack) {
-        debugPrint('Erro ao reordenar lista: $e');
-        state = AsyncError(e, stack);
+      } catch (error, stackTrace) {
+        debugPrint('Erro ao reordenar lista: $error');
+        state = AsyncError(error, stackTrace);
         rethrow;
       }
     });
@@ -101,20 +132,20 @@ class ItineraryNotifier extends Notifier<AsyncValue<void>> {
     return _enqueue(() async {
       state = const AsyncLoading();
       try {
+        final userId = await _requireAuthenticatedUserId();
         await ref.read(itineraryRepositoryProvider).resetVisits(
-          userId: currentUserId,
-          cityId: cityId,
-        );
+              userId: userId,
+              cityId: cityId,
+            );
         state = const AsyncData(null);
-      } catch (e, stack) {
-        debugPrint('Erro ao resetar visitas: $e');
-        state = AsyncError(e, stack);
+      } catch (error, stackTrace) {
+        debugPrint('Erro ao resetar visitas: $error');
+        state = AsyncError(error, stackTrace);
         rethrow;
       }
     });
   }
 }
 
-final itineraryNotifierProvider = NotifierProvider<ItineraryNotifier, AsyncValue<void>>(
-  ItineraryNotifier.new,
-);
+final itineraryNotifierProvider =
+    NotifierProvider<ItineraryNotifier, AsyncValue<void>>(ItineraryNotifier.new);
