@@ -18,7 +18,7 @@ class EmployeeLocalDataSource {
     await _normalizeLegacyRows();
     yield* _powerSyncDb
         .watch('''
-          SELECT id, name, nickname, tax_id, is_active, is_deleted,
+          SELECT id, name, email, nickname, tax_id, is_active, is_deleted,
                  created_at, commission_percent, collection_commission_percent, role
           FROM employees
           WHERE is_deleted = 0
@@ -74,13 +74,14 @@ class EmployeeLocalDataSource {
     await _db.customInsert(
       '''
       INSERT OR REPLACE INTO employees (
-        id, name, nickname, tax_id, is_active, is_deleted, created_at,
+        id, name, email, nickname, tax_id, is_active, is_deleted, created_at,
         commission_percent, collection_commission_percent, role
-      ) VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?, ?)
+      ) VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?)
       ''',
       variables: [
         Variable<String>(employee.id),
         Variable<String>(employee.name),
+        Variable<String>(employee.email),
         Variable<String>(employee.nickname),
         Variable<String>(employee.taxId),
         Variable<int>(employee.isActive ? 1 : 0),

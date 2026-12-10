@@ -29,6 +29,7 @@ class EmployeeRole {
 class EmployeeEntity {
   final String id;
   final String name;
+  final String? email;
   final String? nickname;
   final String? taxId;
   final bool isActive;
@@ -40,6 +41,7 @@ class EmployeeEntity {
   const EmployeeEntity({
     required this.id,
     required this.name,
+    this.email,
     this.nickname,
     this.taxId,
     required this.isActive,
@@ -51,6 +53,7 @@ class EmployeeEntity {
 
   factory EmployeeEntity.createNew({
     required String name,
+    String? email,
     String? nickname,
     String? taxId,
     required bool isActive,
@@ -61,6 +64,7 @@ class EmployeeEntity {
       EmployeeEntity(
         id: generateUuidV4(),
         name: name,
+        email: email,
         nickname: nickname,
         taxId: taxId,
         isActive: isActive,
@@ -73,6 +77,7 @@ class EmployeeEntity {
   EmployeeEntity copyWith({
     String? id,
     String? name,
+    Object? email = _undefined,
     Object? nickname = _undefined,
     Object? taxId = _undefined,
     bool? isActive,
@@ -84,6 +89,7 @@ class EmployeeEntity {
       EmployeeEntity(
         id: id ?? this.id,
         name: name ?? this.name,
+        email: email == _undefined ? this.email : email as String?,
         nickname: nickname == _undefined ? this.nickname : nickname as String?,
         taxId: taxId == _undefined ? this.taxId : taxId as String?,
         isActive: isActive ?? this.isActive,

@@ -3,6 +3,7 @@ import '../../domain/entities/employee.dart';
 class EmployeeModel {
   final String id;
   final String name;
+  final String? email;
   final String? nickname;
   final String? taxId;
   final bool isActive;
@@ -14,6 +15,7 @@ class EmployeeModel {
   const EmployeeModel({
     required this.id,
     required this.name,
+    this.email,
     this.nickname,
     this.taxId,
     required this.isActive,
@@ -33,6 +35,7 @@ class EmployeeModel {
     return EmployeeModel(
       id: row['id'] as String,
       name: row['name'] as String? ?? '',
+      email: row['email'] as String?,
       nickname: row['nickname'] as String?,
       taxId: row['tax_id'] as String?,
       isActive: (row['is_active'] as num? ?? 1) != 0,
@@ -47,6 +50,7 @@ class EmployeeModel {
   EmployeeEntity toEntity() => EmployeeEntity(
         id: id,
         name: name,
+        email: email,
         nickname: nickname,
         taxId: taxId,
         isActive: isActive,

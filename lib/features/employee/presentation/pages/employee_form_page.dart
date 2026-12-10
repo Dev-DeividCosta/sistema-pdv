@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/utils/app_form_utils.dart';
 import '../../../../core/utils/cpf_validator.dart';
+import '../../../../core/utils/email_validator.dart';
 import '../../../../core/utils/input_formatters.dart';
 import '../../../../core/widgets/forms/app_form_components.dart';
 import '../../../../core/widgets/forms/app_form_layout.dart';
@@ -33,6 +34,7 @@ class _EmployeeFormPageState extends ConsumerState<EmployeeFormPage> {
   
   late AppFormMode _currentMode;
   late final TextEditingController _nameController;
+  late final TextEditingController _emailController;
   late final TextEditingController _nicknameController;
   late final TextEditingController _taxIdController;
   late final TextEditingController _commissionController;
@@ -49,6 +51,7 @@ class _EmployeeFormPageState extends ConsumerState<EmployeeFormPage> {
     
     final e = widget.employee;
     _nameController = TextEditingController(text: e?.name ?? '');
+    _emailController = TextEditingController(text: e?.email ?? '');
     _nicknameController = TextEditingController(text: e?.nickname ?? '');
     _taxIdController = TextEditingController(text: e?.taxId ?? '');
     _commissionController = TextEditingController(text: (e?.commissionPercent ?? 10).toString().replaceAll('.', ','));
@@ -62,6 +65,7 @@ class _EmployeeFormPageState extends ConsumerState<EmployeeFormPage> {
   @override
   void dispose() {
     _nameController.dispose();
+    _emailController.dispose();
     _nicknameController.dispose();
     _taxIdController.dispose();
     _commissionController.dispose();
@@ -78,6 +82,11 @@ class _EmployeeFormPageState extends ConsumerState<EmployeeFormPage> {
 
   String? _optional(TextEditingController c) =>
       c.text.trim().isEmpty ? null : c.text.trim();
+
+  String? _emailValidator(String? value) {
+    if (_isReadOnly || value == null || value.trim().isEmpty) return null;
+    return EmailValidator.isValid(value) ? null : 'Email inválido';
+  }
 
   void _requestEdit() {
     if (!_isReadOnly) return;
@@ -106,6 +115,7 @@ class _EmployeeFormPageState extends ConsumerState<EmployeeFormPage> {
     final employeeToSave = (_currentMode.isEditing && current != null)
         ? current.copyWith(
             name: _nameController.text.trim(),
+            email: _optional(_emailController),
             nickname: _optional(_nicknameController),
             taxId: _optional(_taxIdController),
             isActive: _isActive,
@@ -115,6 +125,7 @@ class _EmployeeFormPageState extends ConsumerState<EmployeeFormPage> {
           )
         : EmployeeEntity.createNew(
             name: _nameController.text.trim(),
+            email: _optional(_emailController),
             nickname: _optional(_nicknameController),
             taxId: _optional(_taxIdController),
             isActive: _isActive,
@@ -185,6 +196,15 @@ class _EmployeeFormPageState extends ConsumerState<EmployeeFormPage> {
                     onReadOnlyTap: _requestEdit,
                     validator: (val) => !_isReadOnly && (val == null || val.trim().isEmpty)
                         ? 'O nome completo é obrigatório' : null,
+                  ),
+                  const SizedBox(height: 12),
+                  AppFormTextField(
+                    controller: _emailController,
+                    label: 'Email Google para acesso',
+                    readOnly: _isReadOnly,
+                    onReadOnlyTap: _requestEdit,
+                    keyboardType: TextInputType.emailAddress,
+                    validator: _emailValidator,
                   ),
                   const SizedBox(height: 12),
                   AppFormTextField(
