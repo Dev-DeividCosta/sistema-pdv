@@ -267,8 +267,8 @@ class _SalePageState extends ConsumerState<SalePage> {
   }
 
   Widget _buildEmployeeSelector(List<EmployeeEntity> employees, String? selectedEmployeeId) {
-    final activeEmployees = employees.where((employee) => employee.isAtivo).toList();
-    final options = <String, String>{for (final employee in activeEmployees) employee.id: employee.nome};
+    final activeEmployees = employees.where((employee) => employee.isActive).toList();
+    final options = <String, String>{for (final employee in activeEmployees) employee.id: employee.name};
     return AppFormSelectField<String>(
       label: 'Vendedor', 
       value: selectedEmployeeId, 
@@ -483,7 +483,7 @@ class _SalePageState extends ConsumerState<SalePage> {
         .map((method) => method.id)
         .toSet();
     final hasActiveSeller = employees.any(
-      (employee) => employee.id == cart.employeeId && employee.isAtivo,
+      (employee) => employee.id == cart.employeeId && employee.isActive,
     );
     if (entryCentavos > 0 && !hasActiveSeller) {
       ScaffoldMessenger.of(context).showSnackBar(

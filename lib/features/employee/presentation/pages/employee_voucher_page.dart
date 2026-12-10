@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/providers/app_database_provider.dart';
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/utils/uuid_generator.dart';
 import '../../../../core/widgets/forms/app_form_layout.dart';
 import '../../domain/entities/employee.dart';
 
@@ -25,7 +26,7 @@ class _EmployeeVoucherPageState extends ConsumerState<EmployeeVoucherPage> {
     await db.ensureEmployeeVouchersTable();
     final rows = await db.customSelect(
       '''
-      SELECT id, date, amount_centavos, observations
+      SELECT id, date, amount_cents, observations
       FROM employee_vouchers
       WHERE employee_id = ?
       ORDER BY date DESC, created_at DESC
@@ -38,7 +39,7 @@ class _EmployeeVoucherPageState extends ConsumerState<EmployeeVoucherPage> {
           (row) => <String, Object?>{
             'id': row.read<String>('id'),
             'date': row.read<String>('date'),
-            'amount': row.read<int>('amount_centavos'),
+            'amount': row.read<int>('amount_cents'),
             'observations': row.readNullable<String>('observations'),
           },
         )
@@ -148,13 +149,12 @@ class _EmployeeVoucherPageState extends ConsumerState<EmployeeVoucherPage> {
     if (saved == true && mounted) {
       final db = ref.read(appDatabaseProvider);
       final parsedDate = _parse(dateController.text)!;
-      final id = item?['id'] as String? ??
-          DateTime.now().microsecondsSinceEpoch.toString();
+      final id = item?['id'] as String? ?? generateUuidV4();
       final observations = observationsController.text.trim();
       await db.customStatement(
         '''
         INSERT OR REPLACE INTO employee_vouchers (
-          id, employee_id, date, amount_centavos, observations, created_at
+          id, employee_id, date, amount_cents, observations, created_at
         ) VALUES (?, ?, ?, ?, ?, ?)
         ''',
         [
@@ -235,7 +235,7 @@ class _EmployeeVoucherPageState extends ConsumerState<EmployeeVoucherPage> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
-                  'Vales de ${widget.employee.nome}',
+                  'Vales de ${widget.employee.name}',
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
                 const SizedBox(height: 12),

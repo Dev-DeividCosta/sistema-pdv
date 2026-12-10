@@ -9,30 +9,23 @@ class EmployeeRepositoryImpl implements EmployeeRepository {
   EmployeeRepositoryImpl(this._localDataSource);
 
   @override
-  Stream<List<EmployeeEntity>> watchEmployees() {
-    return _localDataSource
-        .watchEmployees()
-        .map(
-          (items) => items
-              .map((item) => item.toEntity())
-              .toList(),
-        );
-  }
+  Stream<List<EmployeeEntity>> watchEmployees() => _localDataSource
+      .watchEmployees()
+      .map((items) => items.map((item) => item.toEntity()).toList(growable: false));
 
   @override
-  Future<void> saveEmployee(EmployeeEntity employee) {
-    return _localDataSource.saveEmployee(
-      EmployeeModel(
-        id: employee.id,
-        nome: employee.nome,
-        apelido: employee.apelido,
-        cpf: employee.cpf,
-        isAtivo: employee.isAtivo,
-        createdAt: employee.createdAt,
-        commissionPercent: employee.commissionPercent,
-        collectionCommissionPercent: employee.collectionCommissionPercent,
-        tipo: employee.tipo,
-      ),
-    );
-  }
+  Future<void> saveEmployee(EmployeeEntity employee) =>
+      _localDataSource.saveEmployee(
+        EmployeeModel(
+          id: employee.id,
+          name: employee.name,
+          nickname: employee.nickname,
+          taxId: employee.taxId,
+          isActive: employee.isActive,
+          createdAt: employee.createdAt,
+          commissionPercent: employee.commissionPercent,
+          collectionCommissionPercent: employee.collectionCommissionPercent,
+          role: employee.role,
+        ),
+      );
 }

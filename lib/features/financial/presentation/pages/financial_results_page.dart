@@ -1585,7 +1585,7 @@ class _FinancialSaleCard extends StatelessWidget {
               if (showVoucherOwner) ...[
                 const SizedBox(height: 10),
                 Text(
-                  'Dono do vale: ${voucherEmployee?.nome ?? 'Funcionário não informado'}',
+                  'Dono do vale: ${voucherEmployee?.name ?? 'Funcionário não informado'}',
                   style: TextStyle(
                     color: color.withValues(alpha: 0.95),
                     fontWeight: FontWeight.w700,

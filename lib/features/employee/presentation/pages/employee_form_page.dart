@@ -32,13 +32,13 @@ class _EmployeeFormPageState extends ConsumerState<EmployeeFormPage> {
   final _formKey = GlobalKey<FormState>();
   
   late AppFormMode _currentMode;
-  late final TextEditingController _nomeController;
-  late final TextEditingController _apelidoController;
-  late final TextEditingController _cpfController;
+  late final TextEditingController _nameController;
+  late final TextEditingController _nicknameController;
+  late final TextEditingController _taxIdController;
   late final TextEditingController _commissionController;
   late final TextEditingController _collectionCommissionController;
-  String? _tipo;
-  late bool _isAtivo;
+  String? _role;
+  late bool _isActive;
 
   bool get _isReadOnly => _currentMode.isReadOnly;
 
@@ -48,28 +48,28 @@ class _EmployeeFormPageState extends ConsumerState<EmployeeFormPage> {
     _currentMode = widget.mode;
     
     final e = widget.employee;
-    _nomeController = TextEditingController(text: e?.nome ?? '');
-    _apelidoController = TextEditingController(text: e?.apelido ?? '');
-    _cpfController = TextEditingController(text: e?.cpf ?? '');
+    _nameController = TextEditingController(text: e?.name ?? '');
+    _nicknameController = TextEditingController(text: e?.nickname ?? '');
+    _taxIdController = TextEditingController(text: e?.taxId ?? '');
     _commissionController = TextEditingController(text: (e?.commissionPercent ?? 10).toString().replaceAll('.', ','));
     _collectionCommissionController = TextEditingController(
       text: (e?.collectionCommissionPercent ?? 10).toString().replaceAll('.', ','),
     );
-    _tipo = e?.tipo;
-    _isAtivo = e?.isAtivo ?? true;
+    _role = e?.role;
+    _isActive = e?.isActive ?? true;
   }
 
   @override
   void dispose() {
-    _nomeController.dispose();
-    _apelidoController.dispose();
-    _cpfController.dispose();
+    _nameController.dispose();
+    _nicknameController.dispose();
+    _taxIdController.dispose();
     _commissionController.dispose();
     _collectionCommissionController.dispose();
     super.dispose();
   }
 
-  String? _cpfValidator(String? value) =>
+  String? _taxIdValidator(String? value) =>
       _isReadOnly || value == null || value.trim().isEmpty
           ? null
           : CpfValidator.isValid(value)
@@ -105,22 +105,22 @@ class _EmployeeFormPageState extends ConsumerState<EmployeeFormPage> {
     final current = widget.employee;
     final employeeToSave = (_currentMode.isEditing && current != null)
         ? current.copyWith(
-            nome: _nomeController.text.trim(),
-            apelido: _optional(_apelidoController),
-            cpf: _optional(_cpfController),
-            isAtivo: _isAtivo,
+            name: _nameController.text.trim(),
+            nickname: _optional(_nicknameController),
+            taxId: _optional(_taxIdController),
+            isActive: _isActive,
             commissionPercent: _commissionValue,
             collectionCommissionPercent: _collectionCommissionValue,
-            tipo: _tipo!,
+            role: _role!,
           )
         : EmployeeEntity.createNew(
-            nome: _nomeController.text.trim(),
-            apelido: _optional(_apelidoController),
-            cpf: _optional(_cpfController),
-            isAtivo: _isAtivo,
+            name: _nameController.text.trim(),
+            nickname: _optional(_nicknameController),
+            taxId: _optional(_taxIdController),
+            isActive: _isActive,
             commissionPercent: _commissionValue,
             collectionCommissionPercent: _collectionCommissionValue,
-            tipo: _tipo!,
+            role: _role!,
           );
           
     ref.read(employeeFormProvider.notifier).saveEmployee(employeeToSave);
@@ -165,11 +165,11 @@ class _EmployeeFormPageState extends ConsumerState<EmployeeFormPage> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             AppFormStatusCard(
-              value: _isAtivo,
+              value: _isActive,
               readOnly: _isReadOnly,
               title: 'Status do Funcionário',
-              subtitle: 'Este funcionário está ${_isAtivo ? 'ativo' : 'inativo'}.',
-              onChanged: (val) => setState(() => _isAtivo = val),
+              subtitle: 'Este funcionário está ${_isActive ? 'ativo' : 'inativo'}.',
+              onChanged: (val) => setState(() => _isActive = val),
               onReadOnlyTap: _requestEdit,
             ),
             const SizedBox(height: 16),
@@ -179,7 +179,7 @@ class _EmployeeFormPageState extends ConsumerState<EmployeeFormPage> {
               child: Column(
                 children: [
                   AppFormTextField(
-                    controller: _nomeController,
+                    controller: _nameController,
                     label: 'Nome completo',
                     readOnly: _isReadOnly,
                     onReadOnlyTap: _requestEdit,
@@ -188,30 +188,30 @@ class _EmployeeFormPageState extends ConsumerState<EmployeeFormPage> {
                   ),
                   const SizedBox(height: 12),
                   AppFormTextField(
-                    controller: _apelidoController,
+                    controller: _nicknameController,
                     label: 'Apelido',
                     readOnly: _isReadOnly,
                     onReadOnlyTap: _requestEdit,
                   ),
                   const SizedBox(height: 12),
                   AppFormTextField(
-                    controller: _cpfController,
+                    controller: _taxIdController,
                     label: 'CPF',
                     readOnly: _isReadOnly,
                     onReadOnlyTap: _requestEdit,
                     keyboardType: TextInputType.number,
                     inputFormatters: [CpfInputFormatter()],
-                    validator: _cpfValidator,
+                    validator: _taxIdValidator,
                   ),
                   const SizedBox(height: 12),
                   AppFormSelectField<String>(
                     label: 'Tipo de funcionário',
-                    value: _tipo,
-                    options: const {'Vendedor': 'Vendedor', 'Cobrador': 'Cobrador'},
+                    value: _role,
+                    options: const {EmployeeRole.salesperson: 'Vendedor', EmployeeRole.collector: 'Cobrador'},
                     readOnly: _isReadOnly,
                     onReadOnlyTap: _requestEdit,
                     onChanged: (value) {
-                      if (value != null) setState(() => _tipo = value);
+                      if (value != null) setState(() => _role = value);
                     },
                     validator: (value) => !_isReadOnly && (value == null || value.trim().isEmpty)
                         ? 'O cargo é obrigatório'

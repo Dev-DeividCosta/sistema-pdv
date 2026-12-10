@@ -203,9 +203,9 @@ class _PaymentPageState extends ConsumerState<PaymentPage> {
   }
 
   Widget _buildEmployeeSelector(List<EmployeeEntity> employees) {
-    final activeEmployees = employees.where((employee) => employee.isAtivo).toList();
+    final activeEmployees = employees.where((employee) => employee.isActive).toList();
     final options = <String, String>{
-      for (final employee in activeEmployees) employee.id: employee.nome,
+      for (final employee in activeEmployees) employee.id: employee.name,
     };
 
     return AppFormSelectField<String>(

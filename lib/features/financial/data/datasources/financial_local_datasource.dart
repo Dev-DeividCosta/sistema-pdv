@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../../../../app/database/app_database.dart';
+import '../../../employee/domain/entities/employee.dart';
 import '../models/financial_city_model.dart';
 import '../models/financial_employee_model.dart';
 import '../models/financial_entry_model.dart';
@@ -53,17 +54,17 @@ class FinancialLocalDataSource {
   Future<List<FinancialEmployeeModel>> getEmployees() async {
     await _db.ensureEmployeesTable();
     final rows = await _db.customSelect('''
-      SELECT id, nome, tipo
+      SELECT id, name, role
       FROM employees
-      WHERE is_deleted = 0 AND is_ativo = 1
-      ORDER BY nome COLLATE NOCASE
+      WHERE is_deleted = 0 AND is_active = 1
+      ORDER BY lower(name)
     ''').get();
 
     return rows
         .map((row) => FinancialEmployeeModel(
               id: row.read<String>('id'),
-              name: row.read<String>('nome'),
-              type: row.read<String>('tipo'),
+              name: row.read<String>('name'),
+              type: EmployeeRole.label(row.read<String>('role')),
             ))
         .toList(growable: false);
   }
@@ -106,7 +107,7 @@ class FinancialLocalDataSource {
     final rows = await _db.customSelect('''
       SELECT p.id AS payment_id, p.sale_id, p.amount_centavos, p.paid_at,
              COALESCE(NULLIF(TRIM(c.name), ''), 'Cliente não informado') AS customer_name,
-             COALESCE(NULLIF(TRIM(e.nome), ''), 'Cobrador não informado') AS collector_name,
+             COALESCE(NULLIF(TRIM(e.name), ''), 'Cobrador não informado') AS collector_name,
              pm.name AS payment_method,
              COALESCE((
                SELECT group_concat(items.product_nome, ', ')
@@ -230,7 +231,7 @@ class FinancialLocalDataSource {
     if (query.statuses.contains('voucher') || query.employeeId == null) {
       await _db.ensureEmployeeVouchersTable();
       final voucherRows = await _db.customSelect('''
-        SELECT v.id, v.employee_id, v.date, v.amount_centavos, v.observations
+        SELECT v.id, v.employee_id, v.date, v.amount_cents, v.observations
         FROM employee_vouchers v JOIN employees e ON e.id = v.employee_id
         WHERE v.date >= ? AND v.date < ? AND e.is_deleted = 0
           ${query.employeeId == null ? '' : 'AND v.employee_id = ?'}
@@ -241,7 +242,7 @@ class FinancialLocalDataSource {
         if (query.employeeId != null) Variable<String>(query.employeeId!),
       ]).get();
       entries.addAll(voucherRows.map((row) => FinancialEntryModel(
-        saleId: '', amountCentavos: -(row.read<int>('amount_centavos')),
+        saleId: '', amountCentavos: -(row.read<int>('amount_cents')),
         employeeId: row.read<String>('employee_id'),
         soldAt: DateTime.parse(row.read<String>('date')).toLocal(),
         city: 'Vale', saleStatus: 'voucher',

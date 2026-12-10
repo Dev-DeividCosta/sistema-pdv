@@ -136,7 +136,7 @@ class SaleDetailPage extends ConsumerWidget {
         ? null
         : employees
             .where((employee) => employee.id == sale.employeeId)
-            .map((employee) => employee.nome)
+            .map((employee) => employee.name)
             .firstOrNull;
     final employee = sale.employeeId == null
         ? null
@@ -471,7 +471,7 @@ class SaleDetailPage extends ConsumerWidget {
               children: [
                 _paymentDetailText('Data', _formatDateTime(payment.paidAt)),
                 _paymentDetailText('Forma', payment.paymentMethodName ?? 'Não informada'),
-                _paymentDetailText('Cobrado por', collector?.nome ?? 'Não informado'),
+                _paymentDetailText('Cobrado por', collector?.name ?? 'Não informado'),
                 const SizedBox(height: 6),
                 const Divider(color: Colors.white12, height: 1),
                 const SizedBox(height: 8),

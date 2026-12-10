@@ -1,5 +1,7 @@
+import '../../../../core/utils/cpf_validator.dart';
 import '../entities/employee.dart';
 import '../repositories/employee_repository.dart';
+import '../utils/employee_normalizer.dart';
 
 class SaveEmployeeUseCase {
   final EmployeeRepository repository;
@@ -7,6 +9,33 @@ class SaveEmployeeUseCase {
   SaveEmployeeUseCase(this.repository);
 
   Future<void> call(EmployeeEntity employee) {
-    return repository.saveEmployee(employee);
+    final name = EmployeeNormalizer.normalizePersonName(employee.name);
+    final nicknameText = EmployeeNormalizer.normalizeOptionalText(employee.nickname);
+    final nickname = nicknameText == null
+        ? null
+        : EmployeeNormalizer.normalizePersonName(nicknameText);
+    final taxId = EmployeeNormalizer.normalizeTaxId(employee.taxId);
+
+    if (name.isEmpty) {
+      throw ArgumentError('O nome completo é obrigatório.');
+    }
+    if (taxId != null && !CpfValidator.isValid(taxId)) {
+      throw ArgumentError('O CPF informado é inválido.');
+    }
+    if (!_isValidPercent(employee.commissionPercent) ||
+        !_isValidPercent(employee.collectionCommissionPercent)) {
+      throw ArgumentError('As comissões devem ficar entre 0% e 100%.');
+    }
+
+    return repository.saveEmployee(
+      employee.copyWith(
+        name: name,
+        nickname: nickname,
+        taxId: taxId,
+        role: EmployeeRole.normalize(employee.role),
+      ),
+    );
   }
+
+  bool _isValidPercent(double value) => value.isFinite && value >= 0 && value <= 100;
 }

@@ -43,9 +43,9 @@ class EmployeeHubPage extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    currentEmployee.apelido?.isNotEmpty == true
-                        ? '${currentEmployee.apelido}  •  ${currentEmployee.nome}'
-                        : currentEmployee.nome,
+                    currentEmployee.nickname?.isNotEmpty == true
+                        ? '${currentEmployee.nickname}  •  ${currentEmployee.name}'
+                        : currentEmployee.name,
                     style: const TextStyle(
                       color: Colors.white,
                       fontSize: 20,
@@ -54,8 +54,8 @@ class EmployeeHubPage extends StatelessWidget {
                   ),
                 ),
                 StatusTag(
-                  text: currentEmployee.isAtivo ? 'Ativo' : 'Inativo',
-                  color: currentEmployee.isAtivo
+                  text: currentEmployee.isActive ? 'Ativo' : 'Inativo',
+                  color: currentEmployee.isActive
                       ? const Color(0xFF86C5A6)
                       : Colors.redAccent,
                 ),
@@ -63,7 +63,7 @@ class EmployeeHubPage extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Text(
-              'CPF: ${_cpf(currentEmployee.cpf)}',
+              'CPF: ${_cpf(currentEmployee.taxId)}',
               style: TextStyle(color: Colors.grey[400], fontSize: 16),
             ),
           ],
