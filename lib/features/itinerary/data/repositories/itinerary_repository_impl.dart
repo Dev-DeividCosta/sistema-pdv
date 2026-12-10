@@ -23,7 +23,7 @@ class ItineraryRepositoryImpl implements ItineraryRepository {
     bool? isVisited,
     int? visitOrder,
   }) {
-    return _dataSource.upsertItineraryItem(
+    return _dataSource.saveItineraryItem(
       userId: userId,
       customerId: customerId,
       cityId: cityId,

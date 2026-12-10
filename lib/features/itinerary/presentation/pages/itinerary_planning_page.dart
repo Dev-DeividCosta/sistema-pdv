@@ -10,8 +10,6 @@ import '../../../../core/widgets/navigation/app_app_bar.dart';
 import '../../../../core/widgets/navigation/app_navigation_bar.dart';
 import '../providers/itinerary_provider.dart';
 import '../../domain/entities/itinerary_item.dart';
-import '../../../customer/presentation/providers/customer_form_provider.dart';
-import '../../../customer/domain/entities/customer.dart';
 
 class ItineraryPlanningPage extends ConsumerStatefulWidget {
   final String cityId;
@@ -68,7 +66,6 @@ class _ItineraryPlanningPageState extends ConsumerState<ItineraryPlanningPage> {
               try {
                 await ref.read(itineraryNotifierProvider.notifier).resetAllVisits(widget.cityId);
                 if (!mounted) return;
-                ref.invalidate(itineraryListProvider(widget.cityId));
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(
                     content: Text('Todos os clientes foram desmarcados!'),
@@ -105,12 +102,10 @@ class _ItineraryPlanningPageState extends ConsumerState<ItineraryPlanningPage> {
 
   Future<void> _toggleVisited(ItineraryItemEntity item) async {
     await ref.read(itineraryNotifierProvider.notifier).toggleVisited(item, widget.cityId);
-    if (mounted) ref.invalidate(itineraryListProvider(widget.cityId));
   }
 
-  Future<void> _confirmNew(ItineraryItemEntity item, int index) async {
-    await ref.read(itineraryNotifierProvider.notifier).confirmNewUser(item, widget.cityId, index);
-    if (mounted) ref.invalidate(itineraryListProvider(widget.cityId));
+  Future<void> _confirmNewCustomer(ItineraryItemEntity item, int index) async {
+    await ref.read(itineraryNotifierProvider.notifier).confirmNewCustomer(item, widget.cityId, index);
   }
 
   Future<void> _moveUp(int index, List<ItineraryItemEntity> currentList) async {
@@ -119,7 +114,6 @@ class _ItineraryPlanningPageState extends ConsumerState<ItineraryPlanningPage> {
     final item = newList.removeAt(index);
     newList.insert(index - 1, item);
     await ref.read(itineraryNotifierProvider.notifier).updateFullListOrder(newList, widget.cityId);
-    if (mounted) ref.invalidate(itineraryListProvider(widget.cityId));
   }
 
   Future<void> _moveDown(int index, List<ItineraryItemEntity> currentList) async {
@@ -128,13 +122,11 @@ class _ItineraryPlanningPageState extends ConsumerState<ItineraryPlanningPage> {
     final item = newList.removeAt(index);
     newList.insert(index + 1, item);
     await ref.read(itineraryNotifierProvider.notifier).updateFullListOrder(newList, widget.cityId);
-    if (mounted) ref.invalidate(itineraryListProvider(widget.cityId));
   }
 
   @override
   Widget build(BuildContext context) {
     final itineraryAsync = ref.watch(itineraryListProvider(widget.cityId));
-    final customersAsync = ref.watch(customersStreamProvider);
     final isSaving = ref.watch(itineraryNotifierProvider).isLoading;
 
     return Scaffold(
@@ -156,22 +148,8 @@ class _ItineraryPlanningPageState extends ConsumerState<ItineraryPlanningPage> {
         loading: () => const Center(child: CircularProgressIndicator(color: AppMenuColors.itinerary)),
         error: (err, stack) => Center(child: Text('Erro: $err', style: const TextStyle(color: Colors.white))),
         data: (items) {
-          // Clientes inativos permanecem no banco e podem voltar ao roteiro
-          // quando forem reativados, mas ficam arquivados fora da operação.
-          // O status mais recente vem do stream simples de clientes. Isso
-          // evita depender apenas da invalidação do JOIN do PowerSync.
-          final latestCustomers = customersAsync.valueOrNull;
-          final latestById = latestCustomers == null
-              ? const <String, CustomerEntity>{}
-              : <String, CustomerEntity>{
-                  for (final customer in latestCustomers) customer.id: customer,
-                };
-          final visibleItems = items
-              .map((item) => item.copyWith(
-                    customer: latestById[item.customer.id] ?? item.customer,
-                  ))
-              .where((item) => item.customer.isActive)
-              .toList();
+          // O watcher PowerSync inclui alterações sincronizadas do cliente.
+          final visibleItems = items.where((item) => item.customer.isActive).toList();
           final filteredItems = visibleItems.where((item) {
             final query = _searchQuery;
             return item.customer.name.toLowerCase().contains(query) ||
@@ -255,7 +233,7 @@ class _ItineraryPlanningPageState extends ConsumerState<ItineraryPlanningPage> {
                             );
                           },
                           onToggleVisited: isSaving ? () {} : () => _toggleVisited(item),
-                          onConfirmNew: isSaving ? () {} : () => _confirmNew(item, index),
+                          onConfirmNew: isSaving ? () {} : () => _confirmNewCustomer(item, index),
                           onMoveUp: !isSaving && index > 0 ? () => _moveUp(index, filteredItems) : null,
                           onMoveDown: !isSaving && index < filteredItems.length - 1
                               ? () => _moveDown(index, filteredItems)

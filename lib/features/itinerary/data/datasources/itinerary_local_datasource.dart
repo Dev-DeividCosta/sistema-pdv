@@ -1,87 +1,137 @@
 import 'package:drift/drift.dart';
+import 'package:powersync/powersync.dart';
+
 import '../../../../app/database/app_database.dart';
+import '../../../../core/utils/uuid_generator.dart';
 import '../../../customer/data/models/customer_model.dart';
 import '../../domain/entities/itinerary_item.dart';
 
 class ItineraryLocalDataSource {
-  final AppDatabase db;
+  final AppDatabase _db;
+  final PowerSyncDatabase _powerSyncDb;
 
-  ItineraryLocalDataSource(this.db);
+  bool _legacyRowsMigrated = false;
+  Future<void>? _legacyMigration;
 
+  ItineraryLocalDataSource(this._db, this._powerSyncDb);
+
+  static const String _itineraryQuery = '''
+    SELECT
+      c.id AS id,
+      c.name AS name,
+      c.nickname AS nickname,
+      c.tax_id AS tax_id,
+      c.address AS address,
+      c.address_number AS address_number,
+      c.address_complement AS address_complement,
+      c.neighborhood AS neighborhood,
+      c.city_id AS city_id,
+      c.state_code AS state_code,
+      c.postal_code AS postal_code,
+      c.landline_phone AS landline_phone,
+      c.mobile_phone AS mobile_phone,
+      c.email AS email,
+      c.notes AS notes,
+      c.is_active AS is_active,
+      c.created_at AS created_at,
+      i.id AS itinerary_item_id,
+      i.is_visited AS itinerary_is_visited,
+      i.visit_order AS itinerary_visit_order
+    FROM customers AS c
+    LEFT JOIN itinerary_items AS i
+      ON i.customer_id = c.id
+      AND i.user_id = ?
+      AND i.city_id = ?
+    WHERE c.city_id = ?
+      AND COALESCE(c.is_deleted, 0) = 0
+    ORDER BY lower(c.name)
+  ''';
+
+  /// Observa clientes e itens do roteiro pelo watcher do PowerSync.
+  /// Mudanças locais ou baixadas do servidor atualizam o stream automaticamente.
   Stream<List<ItineraryItemEntity>> watchItineraryForCity(
     String cityId,
     String userId,
-  ) {
-    final query = db.select(db.customers).join([
-      leftOuterJoin(
-        db.itineraryItems,
-        db.itineraryItems.customerId.equalsExp(db.customers.id) &
-            db.itineraryItems.userId.equals(userId) &
-            db.itineraryItems.cityId.equals(cityId),
-      ),
-    ])..where(
-      // O status não é filtrado na origem. O item precisa continuar no
-      // stream para reaparecer imediatamente quando o cliente for reativado;
-      // a página aplica o filtro visual com o status mais recente.
-      (db.customers.cityId.equals(cityId)) &
-          db.customers.isDeleted.equals(false),
-    );
+  ) async* {
+    await _migrateLegacyItems(userId);
 
-    return query.watch().map((rows) {
-      final items = rows.map((row) {
-        final customerDb = row.readTable(db.customers);
-        final itineraryDb = row.readTableOrNull(db.itineraryItems);
+    yield* _powerSyncDb
+        .watch(
+          _itineraryQuery,
+          parameters: [userId, cityId, cityId],
+        )
+        .map((rows) {
+          final items = rows.map((row) {
+            final customer = CustomerModel.fromRow(row);
+            final itineraryItemId = row['itinerary_item_id'] as String?;
+            return ItineraryItemEntity(
+              customer: customer,
+              itineraryItemId: itineraryItemId,
+              isVisited: _asBool(row['itinerary_is_visited']),
+              visitOrder: _asInt(row['itinerary_visit_order']),
+              isNew: itineraryItemId == null,
+            );
+          }).toList();
 
-        return ItineraryItemEntity(
-          customer: customerDb.toEntity(),
-          itineraryItemId: itineraryDb?.id,
-          isVisited: itineraryDb?.isVisited ?? false,
-          visitOrder: itineraryDb?.visitOrder ?? 0,
-          isNew: itineraryDb == null,
-        );
-      }).toList();
+          items.sort((first, second) {
+            if (first.isNew && !second.isNew) return 1;
+            if (!first.isNew && second.isNew) return -1;
+            final orderComparison = first.visitOrder.compareTo(second.visitOrder);
+            if (orderComparison != 0) return orderComparison;
+            final nameComparison = first.customer.name
+                .toLowerCase()
+                .compareTo(second.customer.name.toLowerCase());
+            return nameComparison != 0
+                ? nameComparison
+                : first.customer.id.compareTo(second.customer.id);
+          });
 
-      // Itens já confirmados vêm primeiro. Dentro de cada grupo, a posição
-      // salva no banco é a fonte única da ordenação visual.
-      items.sort((a, b) {
-        if (a.isNew && !b.isNew) return 1;
-        if (!a.isNew && b.isNew) return -1;
-        return a.visitOrder.compareTo(b.visitOrder);
-      });
-
-      return items;
-    });
+          return items;
+        });
   }
 
-  Future<void> upsertItineraryItem({
+  Future<void> saveItineraryItem({
     required String userId,
     required String customerId,
     required String cityId,
     bool? isVisited,
     int? visitOrder,
   }) async {
-    // Enquanto não há login, userId é um identificador local fixo. Mesmo
-    // assim ele faz parte da chave lógica para permitir migração posterior.
-    final existingList = await (db.select(db.itineraryItems)
-          ..where(
-            (t) =>
-                t.userId.equals(userId) &
-                t.customerId.equals(customerId) &
-                t.cityId.equals(cityId),
-          ))
-        .get();
+    await _migrateLegacyItems(userId);
+    await _writeItineraryItem(
+      userId: userId,
+      customerId: customerId,
+      cityId: cityId,
+      isVisited: isVisited,
+      visitOrder: visitOrder,
+    );
+  }
 
-    final existing = existingList.firstOrNull;
-
-    // Remove apenas duplicidades da mesma chave lógica; nunca toca outra cidade.
-    for (var i = 1; i < existingList.length; i++) {
-      await (db.delete(db.itineraryItems)
-            ..where((t) => t.id.equals(existingList[i].id)))
-          .go();
+  Future<void> _writeItineraryItem({
+    required String userId,
+    required String customerId,
+    required String cityId,
+    bool? isVisited,
+    int? visitOrder,
+  }) async {
+    _validateIdentifiers(userId, customerId, cityId);
+    if (visitOrder != null && visitOrder < 0) {
+      throw ArgumentError.value(visitOrder, 'visitOrder', 'Must be non-negative.');
     }
 
+    final existing = await (_db.select(_db.itineraryItems)
+          ..where(
+            (row) =>
+                row.userId.equals(userId) &
+                row.customerId.equals(customerId) &
+                row.cityId.equals(cityId),
+          ))
+        .getSingleOrNull();
+
     if (existing != null) {
-      await (db.update(db.itineraryItems)..where((t) => t.id.equals(existing.id))).write(
+      await (_db.update(_db.itineraryItems)
+            ..where((row) => row.id.equals(existing.id)))
+          .write(
         ItineraryItemsCompanion(
           isVisited: isVisited == null ? const Value.absent() : Value(isVisited),
           visitOrder: visitOrder == null ? const Value.absent() : Value(visitOrder),
@@ -90,18 +140,18 @@ class ItineraryLocalDataSource {
       return;
     }
 
-    final newId = 'iti_${userId}_${customerId}_$cityId';
-    await db.into(db.itineraryItems).insert(
-      ItineraryItemsCompanion.insert(
-        id: newId,
-        userId: userId,
-        customerId: customerId,
-        cityId: cityId,
-        isVisited: Value(isVisited ?? false),
-        visitOrder: Value(visitOrder ?? 0),
-        createdAt: Value(DateTime.now()),
-      ),
-    );
+    final id = generateUuidV5('itinerary_items:$userId:$cityId:$customerId');
+    await _db.into(_db.itineraryItems).insert(
+          ItineraryItemsCompanion.insert(
+            id: id,
+            userId: userId,
+            customerId: customerId,
+            cityId: cityId,
+            isVisited: Value(isVisited ?? false),
+            visitOrder: Value(visitOrder ?? 0),
+            createdAt: Value(DateTime.now().toUtc()),
+          ),
+        );
   }
 
   Future<void> updateListOrderBatch({
@@ -109,14 +159,15 @@ class ItineraryLocalDataSource {
     required String cityId,
     required List<ItineraryItemEntity> items,
   }) async {
-    await db.transaction(() async {
-      for (var i = 0; i < items.length; i++) {
-        await upsertItineraryItem(
+    await _migrateLegacyItems(userId);
+    await _db.transaction(() async {
+      for (var index = 0; index < items.length; index++) {
+        await _writeItineraryItem(
           userId: userId,
-          customerId: items[i].customer.id,
+          customerId: items[index].customer.id,
           cityId: cityId,
-          visitOrder: i,
-          isVisited: items[i].isVisited,
+          visitOrder: index,
+          isVisited: items[index].isVisited,
         );
       }
     });
@@ -126,10 +177,95 @@ class ItineraryLocalDataSource {
     required String userId,
     required String cityId,
   }) async {
-    await (db.update(db.itineraryItems)
-          ..where(
-            (t) => t.userId.equals(userId) & t.cityId.equals(cityId),
-          ))
+    await _migrateLegacyItems(userId);
+    if (userId.isEmpty || cityId.isEmpty) {
+      throw ArgumentError('User and city identifiers must not be empty.');
+    }
+    await (_db.update(_db.itineraryItems)
+          ..where((row) => row.userId.equals(userId) & row.cityId.equals(cityId)))
         .write(const ItineraryItemsCompanion(isVisited: Value(false)));
+  }
+
+  Future<void> _migrateLegacyItems(String userId) async {
+    if (_legacyRowsMigrated) return;
+    final runningMigration = _legacyMigration;
+    if (runningMigration != null) {
+      await runningMigration;
+      return;
+    }
+
+    final migration = _copyLegacyItems(userId);
+    _legacyMigration = migration;
+    try {
+      await migration;
+      _legacyRowsMigrated = true;
+    } finally {
+      _legacyMigration = null;
+    }
+  }
+
+  Future<void> _copyLegacyItems(String userId) async {
+    final legacySources = await _db.customSelect('''
+      SELECT name
+      FROM sqlite_master
+      WHERE name IN ('legacy_itinerary_items', 'local_itinerary_items')
+    ''').get();
+    final sourceNames = legacySources.map((row) => row.read<String>('name')).toSet();
+    final sourceTable = sourceNames.contains('legacy_itinerary_items')
+        ? 'legacy_itinerary_items'
+        : sourceNames.contains('local_itinerary_items')
+            ? 'local_itinerary_items'
+            : null;
+
+    // A tabela local da versão anterior pode já ter sido removida pelo upgrade.
+    if (sourceTable == null) return;
+
+    final legacyRows = await _db.customSelect('''
+      SELECT customer_id, city_id, visit_order, is_visited
+      FROM $sourceTable
+    ''').get();
+
+    await _db.transaction(() async {
+      for (final row in legacyRows) {
+        final customerId = row.read<String>('customer_id');
+        final cityId = row.read<String>('city_id');
+        if (customerId.isEmpty || cityId.isEmpty) continue;
+
+        await _writeItineraryItem(
+          userId: userId,
+          customerId: customerId,
+          cityId: cityId,
+          visitOrder: row.read<int>('visit_order') < 0
+              ? 0
+              : row.read<int>('visit_order'),
+          isVisited: _asBool(row.read<int>('is_visited')),
+        );
+      }
+      await _db.customStatement('DELETE FROM $sourceTable');
+    });
+  }
+
+  static void _validateIdentifiers(
+    String userId,
+    String customerId,
+    String cityId,
+  ) {
+    if (userId.isEmpty || customerId.isEmpty || cityId.isEmpty) {
+      throw ArgumentError('User, customer and city identifiers must not be empty.');
+    }
+  }
+
+  static bool _asBool(Object? value) {
+    if (value is bool) return value;
+    if (value is num) return value != 0;
+    if (value is String) {
+      return value.trim().toLowerCase() == 'true' || value.trim() == '1';
+    }
+    return false;
+  }
+
+  static int _asInt(Object? value) {
+    if (value is num) return value.toInt();
+    return int.tryParse(value?.toString() ?? '') ?? 0;
   }
 }
