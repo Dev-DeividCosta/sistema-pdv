@@ -1,15 +1,13 @@
-import 'package:drift/drift.dart' show Variable;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../app/providers/app_database_provider.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/utils/uuid_generator.dart';
 import '../../../../core/widgets/forms/app_form_layout.dart';
 import '../../domain/entities/employee.dart';
-
-typedef _VMap = Map<String, Object?>;
+import '../../domain/entities/employee_voucher.dart';
+import '../providers/employee_voucher_provider.dart';
 
 class EmployeeVoucherPage extends ConsumerStatefulWidget {
   final EmployeeEntity employee;
@@ -21,43 +19,18 @@ class EmployeeVoucherPage extends ConsumerStatefulWidget {
 }
 
 class _EmployeeVoucherPageState extends ConsumerState<EmployeeVoucherPage> {
-  Future<List<_VMap>> _load() async {
-    final db = ref.read(appDatabaseProvider);
-    await db.ensureEmployeeVouchersTable();
-    final rows = await db.customSelect(
-      '''
-      SELECT id, date, amount_cents, observations
-      FROM employee_vouchers
-      WHERE employee_id = ?
-      ORDER BY date DESC, created_at DESC
-      ''',
-      variables: [Variable<String>(widget.employee.id)],
-    ).get();
-
-    return rows
-        .map(
-          (row) => <String, Object?>{
-            'id': row.read<String>('id'),
-            'date': row.read<String>('date'),
-            'amount': row.read<int>('amount_cents'),
-            'observations': row.readNullable<String>('observations'),
-          },
-        )
-        .toList(growable: false);
-  }
-
-  Future<void> _edit([_VMap? item]) async {
-    final existingDate = item?['date'] as String?;
+  Future<void> _edit([EmployeeVoucherEntity? item]) async {
+    final existingDate = item?.voucherDate.toIso8601String();
     final dateController = TextEditingController(
       text: existingDate == null
           ? _date(DateTime.now())
           : _date(DateTime.parse(existingDate).toLocal()),
     );
     final amountController = TextEditingController(
-      text: item == null ? '' : _inputMoney(item['amount'] as int),
+      text: item == null ? '' : _inputMoney(item.amountCents),
     );
     final observationsController = TextEditingController(
-      text: item?['observations'] as String? ?? '',
+      text: item?.observations ?? '',
     );
     var closing = false;
 
@@ -147,26 +120,19 @@ class _EmployeeVoucherPageState extends ConsumerState<EmployeeVoucherPage> {
     );
 
     if (saved == true && mounted) {
-      final db = ref.read(appDatabaseProvider);
       final parsedDate = _parse(dateController.text)!;
-      final id = item?['id'] as String? ?? generateUuidV4();
+      final id = item?.id ?? generateUuidV4();
       final observations = observationsController.text.trim();
-      await db.customStatement(
-        '''
-        INSERT OR REPLACE INTO employee_vouchers (
-          id, employee_id, date, amount_cents, observations, created_at
-        ) VALUES (?, ?, ?, ?, ?, ?)
-        ''',
-        [
-          id,
-          widget.employee.id,
-          parsedDate.toIso8601String(),
-          _cents(amountController.text),
-          observations.isEmpty ? null : observations,
-          DateTime.now().toUtc().toIso8601String(),
-        ],
+      await ref.read(employeeVoucherRepositoryProvider).saveVoucher(
+        EmployeeVoucherEntity(
+          id: id,
+          employeeId: widget.employee.id,
+          voucherDate: parsedDate,
+          amountCents: _cents(amountController.text),
+          observations: observations.isEmpty ? null : observations,
+          createdAt: item?.createdAt ?? DateTime.now().toUtc(),
+        ),
       );
-      if (mounted) setState(() {});
     }
 
     Future.delayed(const Duration(milliseconds: 300), () {
@@ -196,10 +162,7 @@ class _EmployeeVoucherPageState extends ConsumerState<EmployeeVoucherPage> {
     );
 
     if (yes == true) {
-      await ref
-          .read(appDatabaseProvider)
-          .customStatement('DELETE FROM employee_vouchers WHERE id = ?', [id]);
-      if (mounted) setState(() {});
+      await ref.read(employeeVoucherRepositoryProvider).deleteVoucher(id);
     }
   }
 
@@ -207,13 +170,8 @@ class _EmployeeVoucherPageState extends ConsumerState<EmployeeVoucherPage> {
   Widget build(BuildContext context) => AppFormLayout(
         title: 'Histórico de vales',
         appBarColor: AppMenuColors.employees,
-        child: FutureBuilder<List<_VMap>>(
-          future: _load(),
-          builder: (context, snapshot) {
-            if (!snapshot.hasData) {
-              return const Center(child: CircularProgressIndicator());
-            }
-            final vouchers = snapshot.data!;
+        child: ref.watch(employeeVouchersProvider(widget.employee.id)).when(
+          data: (vouchers) {
             if (vouchers.isEmpty) {
               return Center(
                 child: Column(
@@ -241,9 +199,9 @@ class _EmployeeVoucherPageState extends ConsumerState<EmployeeVoucherPage> {
                 const SizedBox(height: 12),
                 ...vouchers.map((voucher) {
                   final observations =
-                      (voucher['observations'] as String?)?.trim() ?? '';
+                      voucher.observations?.trim() ?? '';
                   final dateText = _date(
-                    DateTime.parse(voucher['date'] as String).toLocal(),
+                    voucher.voucherDate,
                   );
                   final colors = Theme.of(context).colorScheme;
                   return Card(
@@ -288,7 +246,7 @@ class _EmployeeVoucherPageState extends ConsumerState<EmployeeVoucherPage> {
                                       ),
                                       const SizedBox(height: 3),
                                       Text(
-                                        _money(voucher['amount'] as int),
+                                        _money(voucher.amountCents),
                                         style: Theme.of(context)
                                             .textTheme
                                             .titleLarge
@@ -300,7 +258,7 @@ class _EmployeeVoucherPageState extends ConsumerState<EmployeeVoucherPage> {
                                 IconButton(
                                   tooltip: 'Excluir vale',
                                   icon: const Icon(Icons.delete_outline, color: Colors.red),
-                                  onPressed: () => _delete(voucher['id'] as String),
+                                  onPressed: () => _delete(voucher.id),
                                 ),
                               ],
                             ),
@@ -386,6 +344,9 @@ class _EmployeeVoucherPageState extends ConsumerState<EmployeeVoucherPage> {
               ],
             );
           },
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (error, _) =>
+              Center(child: Text('Erro ao carregar vales: $error')),
         ),
       );
 }

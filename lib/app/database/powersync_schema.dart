@@ -101,7 +101,7 @@ const _baseTables = <Table>[
 /// bancos que ainda contêm as tabelas locais antigas com esses nomes.
 const legacyCompatibleSchema = Schema(_baseTables);
 
-const schema = Schema([
+const _salesTables = <Table>[
   ..._baseTables,
   Table('sales', [
     Column.text('customer_id'),
@@ -133,6 +133,21 @@ const schema = Schema([
     Column.text('payment_status'),
     Column.text('payment_type'),
     Column.text('paid_at'),
+    Column.text('created_at'),
+  ]),
+];
+
+/// Schema de transição usado uma vez para remover a antiga tabela local antes
+/// de substituir o schema por uma view sincronizada com o mesmo nome.
+const schemaBeforeEmployeeVouchers = Schema(_salesTables);
+
+const schema = Schema([
+  ..._salesTables,
+  Table('employee_vouchers', [
+    Column.text('employee_id'),
+    Column.text('voucher_date'),
+    Column.integer('amount_cents'),
+    Column.text('observations'),
     Column.text('created_at'),
   ]),
 ]);

@@ -231,11 +231,11 @@ class FinancialLocalDataSource {
     if (query.statuses.contains('voucher') || query.employeeId == null) {
       await _db.ensureEmployeeVouchersTable();
       final voucherRows = await _db.customSelect('''
-        SELECT v.id, v.employee_id, v.date, v.amount_cents, v.observations
+        SELECT v.id, v.employee_id, v.voucher_date, v.amount_cents, v.observations
         FROM employee_vouchers v JOIN employees e ON e.id = v.employee_id
-        WHERE v.date >= ? AND v.date < ? AND e.is_deleted = 0
+        WHERE v.voucher_date >= ? AND v.voucher_date < ? AND e.is_deleted = 0
           ${query.employeeId == null ? '' : 'AND v.employee_id = ?'}
-        ORDER BY v.date DESC
+        ORDER BY v.voucher_date DESC
       ''', variables: [
         Variable<String>(start.toLocal().toIso8601String()),
         Variable<String>(endExclusive.toLocal().toIso8601String()),
@@ -244,7 +244,7 @@ class FinancialLocalDataSource {
       entries.addAll(voucherRows.map((row) => FinancialEntryModel(
         saleId: '', amountCents: -(row.read<int>('amount_cents')),
         employeeId: row.read<String>('employee_id'),
-        soldAt: DateTime.parse(row.read<String>('date')).toLocal(),
+        soldAt: DateTime.parse(row.read<String>('voucher_date')).toLocal(),
         city: 'Vale', saleStatus: 'voucher',
         itemsSummary: row.readNullable<String>('observations') ?? '',
       )));
