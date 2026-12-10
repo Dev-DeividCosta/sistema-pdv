@@ -52,6 +52,7 @@ const _baseTables = <Table>[
   ]),
   Table('employees', [
     Column.text('name'),
+    Column.text('email'),
     Column.text('nickname'),
     Column.text('tax_id'),
     Column.integer('is_active'),

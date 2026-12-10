@@ -93,6 +93,7 @@ class AppDatabase extends _$AppDatabase {
       CREATE TABLE IF NOT EXISTS employees (
         id TEXT NOT NULL PRIMARY KEY,
         name TEXT NOT NULL,
+        email TEXT,
         nickname TEXT,
         tax_id TEXT,
         is_active INTEGER NOT NULL DEFAULT 1,
@@ -121,6 +122,7 @@ class AppDatabase extends _$AppDatabase {
       }
     }
     const missingColumns = <String, String>{
+      'email': 'TEXT',
       'nickname': 'TEXT',
       'tax_id': 'TEXT',
       'is_active': 'INTEGER NOT NULL DEFAULT 1',

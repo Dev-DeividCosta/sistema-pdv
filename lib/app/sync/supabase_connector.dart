@@ -15,8 +15,15 @@ class SupabaseConnector extends PowerSyncBackendConnector {
 
   @override
   Future<PowerSyncCredentials?> fetchCredentials() async {
-    final session = _supabase.auth.currentSession;
+    var session = _supabase.auth.currentSession;
     if (session == null) return null;
+
+    if (session.isExpired) {
+      final refreshed = await _supabase.auth.refreshSession();
+      session = refreshed.session;
+    }
+
+    if (session == null || session.isExpired) return null;
 
     return PowerSyncCredentials(
       endpoint: SupabaseConfig.powerSyncUrl,
