@@ -110,7 +110,7 @@ class CustomerHubMenuBuilderImpl implements CustomerHubMenuBuilder {
         title: 'Conversar via WhatsApp',
         icon: Icons.chat,
         color: const Color(0xFF25D366),
-        onTap: () => _launchWhatsApp(context, customer.celular),
+        onTap: () => _launchWhatsApp(context, customer.mobilePhone),
       ),
     ];
   }

@@ -105,8 +105,8 @@ class _FinancialResultsPageState extends ConsumerState<FinancialResultsPage> {
         GROUP BY s.customer_id
       )
       SELECT c.id AS customer_id,
-             c.apelido AS customer_nickname,
-             c.nome AS customer_name,
+             c.nickname AS customer_nickname,
+             c.name AS customer_name,
              COALESCE(cs.purchase_count, 0) AS purchase_count,
              COALESCE(cs.outstanding_centavos, 0) AS outstanding_centavos,
              cs.pending_reference_at,
@@ -117,8 +117,8 @@ class _FinancialResultsPageState extends ConsumerState<FinancialResultsPage> {
         AND cs.outstanding_centavos > 0
         $cityClause
       ORDER BY cs.pending_reference_at ASC,
-               c.apelido COLLATE NOCASE,
-               c.nome COLLATE NOCASE
+               c.nickname COLLATE NOCASE,
+               c.name COLLATE NOCASE
       ''',
       variables: [
         if (query.cityId != null) Variable<String>(query.cityId!),

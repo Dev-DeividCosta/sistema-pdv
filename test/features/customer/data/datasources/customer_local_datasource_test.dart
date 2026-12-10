@@ -9,42 +9,36 @@ void main() {
   late AppDatabase db;
   late CustomerLocalDataSource dataSource;
 
-  // Executado antes de CADA teste: cria um banco limpo na memória RAM
   setUp(() {
     db = AppDatabase(NativeDatabase.memory());
     dataSource = CustomerLocalDataSource(db);
   });
 
-  // Executado depois de CADA teste: fecha a conexão com o banco
   tearDown(() async {
     await db.close();
   });
 
-  test('Deve salvar um cliente no SQLite local e retornar na listagem', () async {
-    // 1. Arrange (Preparar os dados do teste)
-    const clienteParaSalvar = CustomersCompanion(
-      id: Value('123-abc'),
-      nome: Value('Cliente Teste Ltda'),
+  test('Salva um cliente no SQLite local e retorna na listagem', () async {
+    const customerToSave = CustomersCompanion(
+      id: Value('123e4567-e89b-42d3-a456-426614174000'),
+      name: Value('Cliente Teste Ltda'),
       email: Value('teste@empresa.com'),
-      celular: Value('75999999999'),
-      isAtivo: Value(true),
+      mobilePhone: Value('75999999999'),
+      isActive: Value(true),
       isDeleted: Value(false),
     );
 
-    // 2. Act (Executar a ação principal)
-    await dataSource.saveCustomer(clienteParaSalvar);
+    await dataSource.saveCustomer(customerToSave);
 
-    // 3. Assert (Verificar os resultados com expect em vez de print)
-    final listaDeClientes = await dataSource.getCustomers();
+    final customers = await dataSource.getCustomers();
 
-    // Valida se salvou exatamente 1 cliente
-    expect(listaDeClientes.length, equals(1));
+    expect(customers, hasLength(1));
 
-    // Valida os campos do cliente salvo
-    final clienteSalvo = listaDeClientes.first;
-    expect(clienteSalvo.id, equals('123-abc'));
-    expect(clienteSalvo.nome, equals('Cliente Teste Ltda'));
-    expect(clienteSalvo.email, equals('teste@empresa.com'));
-    expect(clienteSalvo.isAtivo, isTrue);
+    final savedCustomer = customers.single;
+    expect(savedCustomer.id, '123e4567-e89b-42d3-a456-426614174000');
+    expect(savedCustomer.name, 'Cliente Teste Ltda');
+    expect(savedCustomer.email, 'teste@empresa.com');
+    expect(savedCustomer.mobilePhone, '75999999999');
+    expect(savedCustomer.isActive, isTrue);
   });
 }

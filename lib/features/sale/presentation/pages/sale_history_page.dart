@@ -168,7 +168,7 @@ class _SaleHistoryPageState extends ConsumerState<SaleHistoryPage> {
         ? null
         : customers
             ?.where((customer) => customer.id == sale.customerId)
-            .map((customer) => customer.nome)
+            .map((customer) => customer.name)
             .firstOrNull;
     final displayClient = customerName ?? 'Cliente Não informado';
 
@@ -334,7 +334,7 @@ class _SaleHistoryPageState extends ConsumerState<SaleHistoryPage> {
     if (customers != null && sale.customerId != null) {
       final customer = customers.where((c) => c.id == sale.customerId).firstOrNull;
       if (customer != null) {
-        customerName = customer.nome.toLowerCase();
+        customerName = customer.name.toLowerCase();
       }
     }
 

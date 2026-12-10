@@ -127,7 +127,7 @@ class SaleDetailPage extends ConsumerWidget {
     final customer = sale.customerId == null
         ? null
         : customers?.where((item) => item.id == sale.customerId).firstOrNull;
-    final customerName = customer?.nome;
+    final customerName = customer?.name;
     final paymentsAsync = ref.watch(salePaymentsStreamProvider(sale.id));
     final payments = paymentsAsync.whenOrNull(data: (payments) => payments) ?? const [];
     final employeesAsync = ref.watch(employeesStreamProvider);

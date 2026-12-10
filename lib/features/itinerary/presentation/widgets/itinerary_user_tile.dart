@@ -24,13 +24,13 @@ class ItineraryUserTile extends StatelessWidget {
   });
 
   /// Reaproveitando a mesma lógica de formatação de CPF da página de clientes.
-  String _formatCpf(String? cpf) {
-    if (cpf == null || cpf.trim().isEmpty) return 'Não informado';
-    final clean = cpf.replaceAll(RegExp(r'\D'), '');
+  String _formatTaxId(String? taxId) {
+    if (taxId == null || taxId.trim().isEmpty) return 'Não informado';
+    final clean = taxId.replaceAll(RegExp(r'\D'), '');
     if (clean.length == 11) {
       return '${clean.substring(0, 3)}.${clean.substring(3, 6)}.${clean.substring(6, 9)}-${clean.substring(9)}';
     }
-    return cpf;
+    return taxId;
   }
 
   @override
@@ -40,20 +40,20 @@ class ItineraryUserTile extends StatelessWidget {
     final isNew = item.isNew;
 
     // Resolução do telefone
-    final phone = customer.celular?.isNotEmpty == true 
-        ? customer.celular! 
-        : (customer.telefoneFixo?.isNotEmpty == true ? customer.telefoneFixo! : 'Não informado');
+    final phone = customer.mobilePhone?.isNotEmpty == true 
+        ? customer.mobilePhone! 
+        : (customer.landlinePhone?.isNotEmpty == true ? customer.landlinePhone! : 'Não informado');
 
     // Resolução do nome/apelido
-    final displayName = customer.apelido != null && customer.apelido!.isNotEmpty 
-        ? '${customer.nome} (${customer.apelido})'
-        : customer.nome;
+    final displayName = customer.nickname != null && customer.nickname!.isNotEmpty 
+        ? '${customer.name} (${customer.nickname})'
+        : customer.name;
 
     final textOpacity = isVisited ? 0.4 : 1.0;
 
     return AppCustomerCard(
       name: displayName,
-      cpf: _formatCpf(customer.cpf),
+      taxId: _formatTaxId(customer.taxId),
       phone: phone,
       isVisited: isVisited,
       isNew: isNew,

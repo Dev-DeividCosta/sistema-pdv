@@ -46,7 +46,7 @@ class SupabaseConnector extends PowerSyncBackendConnector {
         switch (operation.op) {
           case UpdateType.put:
             final data = <String, dynamic>{
-              ..._normalizeDateFields(operation.opData),
+              ..._normalizeUploadData(operation.table, operation.opData),
               'id': operation.id,
             };
             await table.upsert(data);
@@ -54,7 +54,7 @@ class SupabaseConnector extends PowerSyncBackendConnector {
 
           case UpdateType.patch:
             await table
-                .update(_normalizeDateFields(operation.opData))
+                .update(_normalizeUploadData(operation.table, operation.opData))
                 .eq('id', operation.id);
             break;
 
@@ -121,5 +121,70 @@ class SupabaseConnector extends PowerSyncBackendConnector {
     }
 
     return data;
+  }
+
+  /// Supabase armazena as flags de customers como boolean, enquanto o schema
+  /// local PowerSync/SQLite expõe essas colunas como 0/1.
+  static Map<String, dynamic> _normalizeUploadData(
+    String tableName,
+    Map<String, dynamic>? source,
+  ) {
+    final data = _normalizeDateFields(source);
+    if (tableName == 'customers') {
+      // Operações já enfileiradas pela versão anterior podem ainda conter
+      // chaves portuguesas. Converte-as antes de enviar o JSON ao PostgREST.
+      const legacyFieldNames = {
+        'nome': 'name',
+        'apelido': 'nickname',
+        'cpf': 'tax_id',
+        'rua': 'address',
+        'numero': 'address_number',
+        'complemento': 'address_complement',
+        'bairro': 'neighborhood',
+        'uf': 'state_code',
+        'cep': 'postal_code',
+        'telefone_fixo': 'landline_phone',
+        'celular': 'mobile_phone',
+        'observacoes': 'notes',
+        'is_ativo': 'is_active',
+      };
+      for (final entry in legacyFieldNames.entries) {
+        if (data.containsKey(entry.key)) {
+          data.putIfAbsent(entry.value, () => data[entry.key]);
+          data.remove(entry.key);
+        }
+      }
+
+      for (final field in const ['is_active', 'is_deleted']) {
+        if (data.containsKey(field)) {
+          data[field] = _asBoolean(data[field]);
+        }
+      }
+    }
+    return data;
+  }
+
+  static Object? _asBoolean(Object? value) {
+    if (value == null || value is bool) return value;
+    if (value is num) return value != 0;
+    if (value is String) {
+      switch (value.trim().toLowerCase()) {
+        case '1':
+        case 'true':
+        case 't':
+        case 'yes':
+        case 'y':
+        case 'on':
+          return true;
+        case '0':
+        case 'false':
+        case 'f':
+        case 'no':
+        case 'n':
+        case 'off':
+          return false;
+      }
+    }
+    return value;
   }
 }

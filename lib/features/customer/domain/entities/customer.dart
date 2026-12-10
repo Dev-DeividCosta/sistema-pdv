@@ -1,117 +1,117 @@
-import 'package:uuid/uuid.dart';
+import '../../../../core/utils/uuid_generator.dart';
 
 const _undefined = Object();
 
 class CustomerEntity {
   final String id;
-  final String nome;
-  final String? apelido;
-  final String? cpf;
-  final String? rua;
-  final String? numero;
-  final String? complemento;
-  final String? bairro;
+  final String name;
+  final String? nickname;
+  final String? taxId;
+  final String? address;
+  final String? addressNumber;
+  final String? addressComplement;
+  final String? neighborhood;
   final String? cityId;
-  final String? uf;
-  final String? cep;
-  final String? telefoneFixo;
-  final String? celular;
+  final String? stateCode;
+  final String? postalCode;
+  final String? landlinePhone;
+  final String? mobilePhone;
   final String? email;
-  final String? observacoes;
-  final bool isAtivo;
+  final String? notes;
+  final bool isActive;
   final DateTime createdAt;
 
   const CustomerEntity({
     required this.id,
-    required this.nome,
-    this.apelido,
-    this.cpf,
-    this.rua,
-    this.numero,
-    this.complemento,
-    this.bairro,
+    required this.name,
+    this.nickname,
+    this.taxId,
+    this.address,
+    this.addressNumber,
+    this.addressComplement,
+    this.neighborhood,
     this.cityId,
-    this.uf,
-    this.cep,
-    this.telefoneFixo,
-    this.celular,
+    this.stateCode,
+    this.postalCode,
+    this.landlinePhone,
+    this.mobilePhone,
     this.email,
-    this.observacoes,
-    required this.isAtivo,
+    this.notes,
+    required this.isActive,
     required this.createdAt,
   });
 
   factory CustomerEntity.createNew({
-    required String nome,
-    String? apelido,
-    String? cpf,
-    String? rua,
-    String? numero,
-    String? complemento,
-    String? bairro,
+    required String name,
+    String? nickname,
+    String? taxId,
+    String? address,
+    String? addressNumber,
+    String? addressComplement,
+    String? neighborhood,
     String? cityId,
-    String? uf,
-    String? cep,
-    String? telefoneFixo,
-    String? celular,
+    String? stateCode,
+    String? postalCode,
+    String? landlinePhone,
+    String? mobilePhone,
     String? email,
-    String? observacoes,
-    required bool isAtivo,
+    String? notes,
+    required bool isActive,
   }) => CustomerEntity(
-        id: const Uuid().v4(),
-        nome: nome,
-        apelido: apelido,
-        cpf: cpf,
-        rua: rua,
-        numero: numero,
-        complemento: complemento,
-        bairro: bairro,
+        id: generateUuidV4(),
+        name: name,
+        nickname: nickname,
+        taxId: taxId,
+        address: address,
+        addressNumber: addressNumber,
+        addressComplement: addressComplement,
+        neighborhood: neighborhood,
         cityId: cityId,
-        uf: uf,
-        cep: cep,
-        telefoneFixo: telefoneFixo,
-        celular: celular,
+        stateCode: stateCode,
+        postalCode: postalCode,
+        landlinePhone: landlinePhone,
+        mobilePhone: mobilePhone,
         email: email,
-        observacoes: observacoes,
-        isAtivo: isAtivo,
+        notes: notes,
+        isActive: isActive,
         createdAt: DateTime.now().toUtc(),
       );
 
   CustomerEntity copyWith({
     String? id,
-    String? nome,
-    Object? apelido = _undefined,
-    Object? cpf = _undefined,
-    Object? rua = _undefined,
-    Object? numero = _undefined,
-    Object? complemento = _undefined,
-    Object? bairro = _undefined,
+    String? name,
+    Object? nickname = _undefined,
+    Object? taxId = _undefined,
+    Object? address = _undefined,
+    Object? addressNumber = _undefined,
+    Object? addressComplement = _undefined,
+    Object? neighborhood = _undefined,
     Object? cityId = _undefined,
-    Object? uf = _undefined,
-    Object? cep = _undefined,
-    Object? telefoneFixo = _undefined,
-    Object? celular = _undefined,
+    Object? stateCode = _undefined,
+    Object? postalCode = _undefined,
+    Object? landlinePhone = _undefined,
+    Object? mobilePhone = _undefined,
     Object? email = _undefined,
-    Object? observacoes = _undefined,
-    bool? isAtivo,
+    Object? notes = _undefined,
+    bool? isActive,
     DateTime? createdAt,
   }) => CustomerEntity(
         id: id ?? this.id,
-        nome: nome ?? this.nome,
-        apelido: apelido == _undefined ? this.apelido : apelido as String?,
-        cpf: cpf == _undefined ? this.cpf : cpf as String?,
-        rua: rua == _undefined ? this.rua : rua as String?,
-        numero: numero == _undefined ? this.numero : numero as String?,
-        complemento: complemento == _undefined ? this.complemento : complemento as String?,
-        bairro: bairro == _undefined ? this.bairro : bairro as String?,
+        name: name ?? this.name,
+        nickname: nickname == _undefined ? this.nickname : nickname as String?,
+        taxId: taxId == _undefined ? this.taxId : taxId as String?,
+        address: address == _undefined ? this.address : address as String?,
+        addressNumber: addressNumber == _undefined ? this.addressNumber : addressNumber as String?,
+        addressComplement: addressComplement == _undefined ? this.addressComplement : addressComplement as String?,
+        neighborhood: neighborhood == _undefined ? this.neighborhood : neighborhood as String?,
         cityId: cityId == _undefined ? this.cityId : cityId as String?,
-        uf: uf == _undefined ? this.uf : uf as String?,
-        cep: cep == _undefined ? this.cep : cep as String?,
-        telefoneFixo: telefoneFixo == _undefined ? this.telefoneFixo : telefoneFixo as String?,
-        celular: celular == _undefined ? this.celular : celular as String?,
+        stateCode: stateCode == _undefined ? this.stateCode : stateCode as String?,
+        postalCode: postalCode == _undefined ? this.postalCode : postalCode as String?,
+        landlinePhone: landlinePhone == _undefined ? this.landlinePhone : landlinePhone as String?,
+        mobilePhone: mobilePhone == _undefined ? this.mobilePhone : mobilePhone as String?,
         email: email == _undefined ? this.email : email as String?,
-        observacoes: observacoes == _undefined ? this.observacoes : observacoes as String?,
-        isAtivo: isAtivo ?? this.isAtivo,
+        notes: notes == _undefined ? this.notes : notes as String?,
+        isActive: isActive ?? this.isActive,
         createdAt: createdAt ?? this.createdAt,
       );
 }

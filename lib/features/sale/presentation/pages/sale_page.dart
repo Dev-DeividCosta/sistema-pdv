@@ -135,7 +135,7 @@ class _SalePageState extends ConsumerState<SalePage> {
           loading: () => _buildContent(products, const [], const [], null, const []),
           error: (_, _) => _buildContent(products, const [], const [], null, const []),
           data: (customers) {
-            final activeCustomers = customers.where((customer) => customer.isAtivo).toList();
+            final activeCustomers = customers.where((customer) => customer.isActive).toList();
             return employeesAsync.when(
             loading: () => _buildContent(products, activeCustomers, const [], null, const []),
             error: (_, _) => _buildContent(products, activeCustomers, const [], null, const []),
@@ -241,7 +241,7 @@ class _SalePageState extends ConsumerState<SalePage> {
     String? selectedCustomerId,
   ) {
     final Map<String, String> customerOptions = {
-      for (final customer in customers) customer.id: customer.nome,
+      for (final customer in customers) customer.id: customer.name,
     };
 
     return AppFormSelectField<String>(

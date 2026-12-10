@@ -105,7 +105,7 @@ class FinancialLocalDataSource {
     final employeeClause = query.employeeId == null ? '' : 'AND p.employee_id = ?';
     final rows = await _db.customSelect('''
       SELECT p.id AS payment_id, p.sale_id, p.amount_centavos, p.paid_at,
-             COALESCE(NULLIF(TRIM(c.nome), ''), 'Cliente não informado') AS customer_name,
+             COALESCE(NULLIF(TRIM(c.name), ''), 'Cliente não informado') AS customer_name,
              COALESCE(NULLIF(TRIM(e.nome), ''), 'Cobrador não informado') AS collector_name,
              pm.name AS payment_method,
              COALESCE((
@@ -180,7 +180,7 @@ class FinancialLocalDataSource {
              ), 0) AS paid_centavos,
              s.sold_at, s.status,
              s.payment_method, s.installments,
-             COALESCE(NULLIF(TRIM(c.nome), ''), 'Cliente Não informado') AS customer_name,
+             COALESCE(NULLIF(TRIM(c.name), ''), 'Cliente Não informado') AS customer_name,
              COALESCE((
                SELECT group_concat(item.product_nome, ', ')
                FROM (

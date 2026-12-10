@@ -90,9 +90,9 @@ class _SaleCompletedPageState extends State<SaleCompletedPage> {
             pw.SizedBox(height: 12),
             
             pw.Text('CLIENTE', style: pw.TextStyle(fontWeight: pw.FontWeight.bold)),
-            pw.Text(customer?.nome ?? 'Não informado'),
-            if (customer?.cpf != null) pw.Text('CPF: ${customer!.cpf}'),
-            if (customer?.celular != null) pw.Text('Celular: ${customer!.celular}'),
+            pw.Text(customer?.name ?? 'Não informado'),
+            if (customer?.taxId != null) pw.Text('CPF: ${customer!.taxId}'),
+            if (customer?.mobilePhone != null) pw.Text('Celular: ${customer!.mobilePhone}'),
             pw.SizedBox(height: 12),
             
             pw.Text('FUNCIONÁRIO', style: pw.TextStyle(fontWeight: pw.FontWeight.bold)),
