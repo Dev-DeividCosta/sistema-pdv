@@ -83,6 +83,10 @@ class _AuthGateState extends State<AuthGate> {
     });
   }
 
+  Future<void> _switchAccount() async {
+    await Supabase.instance.client.auth.signOut();
+  }
+
   @override
   void dispose() {
     _subscription.cancel();
@@ -112,6 +116,13 @@ class _AuthGateState extends State<AuthGate> {
         }
 
         final access = snapshot.data;
+        if (access != null && !access.isActive) {
+          return InactiveAccessScreen(
+            email: session.user.email ?? 'Email não informado',
+            onSwitchAccount: _switchAccount,
+          );
+        }
+
         if (access != null && access.isActive) {
           return DashboardScreen(
             builder: DashboardBuilderImpl(isAdmin: access.isAdmin),
@@ -121,6 +132,7 @@ class _AuthGateState extends State<AuthGate> {
         return ActivationCodeScreen(
           email: session.user.email ?? 'Email não informado',
           onActivated: (_) async => _retryAccessCheck(),
+          onSwitchAccount: _switchAccount,
         );
       },
     );

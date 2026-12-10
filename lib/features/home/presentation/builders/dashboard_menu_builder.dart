@@ -313,20 +313,40 @@ class DashboardBuilderImpl implements DashboardBuilder {
       // ), */
     ];
 
-    if (isAdmin) {
-      items.insert(
-        2,
-        AppMenuItem(
-          icon: Icons.badge,
-          title: 'Funcionários',
-          color: AppMenuColors.employees,
-          onTap: () => Navigator.push(
+    items.insert(
+      2,
+      AppMenuItem(
+        icon: Icons.badge,
+        title: 'Funcionários',
+        color: AppMenuColors.employees,
+        onTap: () {
+          if (!isAdmin) {
+            showDialog<void>(
+              context: context,
+              builder: (dialogContext) => AlertDialog(
+                title: const Text('Acesso não autorizado'),
+                content: const Text(
+                  'Você não possui autorização para acessar o cadastro de funcionários. '
+                  'Solicite essa permissão ao administrador do sistema.',
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.of(dialogContext).pop(),
+                    child: const Text('ENTENDI'),
+                  ),
+                ],
+              ),
+            );
+            return;
+          }
+
+          Navigator.push(
             context,
             MaterialPageRoute(builder: (_) => const EmployeeMenuPage()),
-          ),
-        ),
-      );
-    }
+          );
+        },
+      ),
+    );
 
     return items;
   }
