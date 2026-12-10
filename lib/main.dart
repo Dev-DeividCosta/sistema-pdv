@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -23,13 +25,27 @@ void main() async {
 
   final dir = await getApplicationSupportDirectory();
   final dbPath = join(dir.path, 'sistema_pdv_producao.sqlite');
+  final voucherSchemaMarker = File('$dbPath.employee_vouchers_sync_v1');
+  final hasMigratedVoucherSchema = await voucherSchemaMarker.exists();
 
   final powerSyncDb = PowerSyncDatabase(
-    schema: schema,
+    schema: hasMigratedVoucherSchema ? schema : schemaBeforeEmployeeVouchers,
     path: dbPath,
   );
-  
   await powerSyncDb.initialize();
+
+  if (!hasMigratedVoucherSchema) {
+    final legacyTables = await powerSyncDb.getAll('''
+      SELECT name
+      FROM sqlite_master
+      WHERE type = 'table' AND name = 'employee_vouchers'
+    ''');
+    if (legacyTables.isNotEmpty) {
+      await powerSyncDb.execute('DROP TABLE IF EXISTS employee_vouchers');
+    }
+    await powerSyncDb.updateSchema(schema);
+    await voucherSchemaMarker.writeAsString('1');
+  }
 
   final bancoDeDados = createDatabase(powerSyncDb);
   await bancoDeDados.ensureSalesTables();

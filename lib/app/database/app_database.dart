@@ -64,28 +64,8 @@ class AppDatabase extends _$AppDatabase {
   Future<void> ensurePaymentTables() async {}
 
   Future<void> ensureEmployeeVouchersTable() async {
-    await ensureEmployeesTable();
-    await customStatement('''
-      CREATE TABLE IF NOT EXISTS employee_vouchers (
-        id TEXT NOT NULL PRIMARY KEY,
-        employee_id TEXT NOT NULL,
-        date TEXT NOT NULL,
-        amount_cents INTEGER NOT NULL,
-        observations TEXT,
-        created_at TEXT NOT NULL
-      )
-    ''');
-    var columns = await customSelect('PRAGMA table_info(employee_vouchers)').get();
-    var names = columns.map((row) => row.read<String>('name')).toSet();
-    if (names.contains('amount_centavos') && !names.contains('amount_cents')) {
-      await customStatement(
-        'ALTER TABLE employee_vouchers RENAME COLUMN amount_centavos TO amount_cents',
-      );
-      names = {...names, 'amount_cents'};
-    }
-    if (!names.contains('observations')) {
-      await customStatement('ALTER TABLE employee_vouchers ADD COLUMN observations TEXT');
-    }
+    // employee_vouchers é uma tabela sincronizada gerenciada pelo PowerSync.
+    // Mantém este método para compatibilidade com migrações Drift antigas.
   }
 
   Future<void> ensureEmployeesTable() async {
