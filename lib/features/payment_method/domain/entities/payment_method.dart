@@ -1,4 +1,4 @@
-import 'package:uuid/uuid.dart';
+import '../../../../core/utils/uuid_generator.dart';
 
 class PaymentMethodEntity {
   final String id;
@@ -17,7 +17,7 @@ class PaymentMethodEntity {
     required String name,
     required bool isActive,
   }) => PaymentMethodEntity(
-        id: const Uuid().v4(),
+        id: generateUuidV4(),
         name: name,
         isActive: isActive,
         createdAt: DateTime.now().toUtc(),

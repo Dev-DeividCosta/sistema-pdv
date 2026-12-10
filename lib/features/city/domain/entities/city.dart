@@ -1,4 +1,4 @@
-import 'package:uuid/uuid.dart';
+import '../../../../core/utils/uuid_generator.dart';
 
 class CityEntity {
   final String id;
@@ -20,7 +20,7 @@ class CityEntity {
     required String state,
     bool isActive = true,
   }) => CityEntity(
-        id: const Uuid().v4(),
+        id: generateUuidV4(),
         name: name,
         state: state,
         isActive: isActive,

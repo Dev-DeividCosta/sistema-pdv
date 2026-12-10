@@ -1,4 +1,4 @@
-import 'package:uuid/uuid.dart';
+import '../../../../core/utils/uuid_generator.dart';
 
 const _undefined = Object();
 
@@ -53,7 +53,7 @@ class CompanyEntity {
     required bool isActive,
   }) {
     return CompanyEntity(
-      id: const Uuid().v4(),
+      id: generateUuidV4(),
       legalName: legalName,
       tradeName: tradeName,
       taxId: taxId,
