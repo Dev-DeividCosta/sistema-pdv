@@ -6,11 +6,13 @@ import '../data/access_repository.dart';
 class ActivationCodeScreen extends StatefulWidget {
   final String email;
   final Future<void> Function(AccessProfile profile) onActivated;
+  final Future<void> Function() onSwitchAccount;
 
   const ActivationCodeScreen({
     super.key,
     required this.email,
     required this.onActivated,
+    required this.onSwitchAccount,
   });
 
   @override
@@ -120,6 +122,12 @@ class _ActivationCodeScreenState extends State<ActivationCodeScreen> {
                           )
                         : const Text('VINCULAR ACESSO'),
                   ),
+                  const SizedBox(height: 10),
+                  OutlinedButton.icon(
+                    onPressed: _loading ? null : widget.onSwitchAccount,
+                    icon: const Icon(Icons.switch_account),
+                    label: const Text('TROCAR DE CONTA'),
+                  ),
                   if (_error != null) ...[
                     const SizedBox(height: 16),
                     Text(
@@ -174,6 +182,59 @@ class AccessPendingScreen extends StatelessWidget {
                         ? 'Solicite ao administrador o seu cadastro e o código de vínculo.'
                         : 'A conta $email ainda não possui um vínculo. Solicite o cadastro ao administrador.',
                     textAlign: TextAlign.center,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class InactiveAccessScreen extends StatelessWidget {
+  final String email;
+  final Future<void> Function() onSwitchAccount;
+
+  const InactiveAccessScreen({
+    super.key,
+    required this.email,
+    required this.onSwitchAccount,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(28),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 440),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.block, size: 64, color: Colors.redAccent),
+                  const SizedBox(height: 20),
+                  Text(
+                    'Acesso inativado',
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    'O acesso da conta $email foi inativado por um administrador. '
+                    'Procure o responsável pelo sistema para verificar a situação.',
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 24),
+                  OutlinedButton.icon(
+                    onPressed: onSwitchAccount,
+                    icon: const Icon(Icons.switch_account),
+                    label: const Text('TROCAR DE CONTA'),
                   ),
                 ],
               ),
