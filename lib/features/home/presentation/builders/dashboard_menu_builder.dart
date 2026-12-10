@@ -17,9 +17,13 @@ abstract class DashboardBuilder {
 }
 
 class DashboardBuilderImpl implements DashboardBuilder {
+  final bool isAdmin;
+
+  const DashboardBuilderImpl({this.isAdmin = false});
+
   @override
   List<AppMenuItem> getMenuItems(BuildContext context) { 
-    return [
+    final items = <AppMenuItem>[
       AppMenuItem(
         icon: Icons.group,
         title: 'Clientes',
@@ -45,15 +49,6 @@ class DashboardBuilderImpl implements DashboardBuilder {
             ),
           );
         },
-      ),
-      AppMenuItem(
-        icon: Icons.badge,
-        title: 'Funcionários',
-        color: AppMenuColors.employees,
-        onTap: () => Navigator.push(
-          context,
-          MaterialPageRoute(builder: (_) => const EmployeeMenuPage()),
-        ),
       ),
       AppMenuItem(
         icon: Icons.inventory_2,
@@ -317,5 +312,22 @@ class DashboardBuilderImpl implements DashboardBuilder {
       //   onTap: () {},
       // ), */
     ];
+
+    if (isAdmin) {
+      items.insert(
+        2,
+        AppMenuItem(
+          icon: Icons.badge,
+          title: 'Funcionários',
+          color: AppMenuColors.employees,
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const EmployeeMenuPage()),
+          ),
+        ),
+      );
+    }
+
+    return items;
   }
 }
