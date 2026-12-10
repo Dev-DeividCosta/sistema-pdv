@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 class AppCustomerCard extends StatelessWidget {
   final String name;
-  final String cpf;
+  final String taxId;
   final String phone;
   
   final List<Widget>? topTags;
@@ -19,7 +19,7 @@ class AppCustomerCard extends StatelessWidget {
   const AppCustomerCard({
     super.key,
     required this.name,
-    required this.cpf,
+    required this.taxId,
     required this.phone,
     this.topTags,
     this.leading,
@@ -102,7 +102,7 @@ class AppCustomerCard extends StatelessWidget {
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              'CPF: $cpf',
+                              'CPF: $taxId',
                               style: TextStyle(
                                 color: Colors.grey.shade400,
                                 fontSize: 11,

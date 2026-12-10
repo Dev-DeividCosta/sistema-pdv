@@ -23,13 +23,13 @@ class CustomerListPage extends ConsumerStatefulWidget {
 class _CustomerListPageState extends ConsumerState<CustomerListPage> {
   bool _showArchived = false;
 
-  String _formatCpf(String? cpf) {
-    if (cpf == null || cpf.trim().isEmpty) return 'Não informado';
-    final clean = cpf.replaceAll(RegExp(r'\D'), '');
+  String _formatTaxId(String? taxId) {
+    if (taxId == null || taxId.trim().isEmpty) return 'Não informado';
+    final clean = taxId.replaceAll(RegExp(r'\D'), '');
     if (clean.length == 11) {
       return '${clean.substring(0, 3)}.${clean.substring(3, 6)}.${clean.substring(6, 9)}-${clean.substring(9)}';
     }
-    return cpf;
+    return taxId;
   }
 
   @override
@@ -38,7 +38,7 @@ class _CustomerListPageState extends ConsumerState<CustomerListPage> {
     final cityNamesById = <String, String>{for (final city in cities) city.id: city.name};
     final customersAsync = ref.watch(customersStreamProvider);
     final filteredCustomersAsync = customersAsync.whenData(
-      (customers) => customers.where((customer) => customer.isAtivo != _showArchived).toList(),
+      (customers) => customers.where((customer) => customer.isActive != _showArchived).toList(),
     );
 
     return AppGroupedListPage<CustomerEntity>(
@@ -53,26 +53,26 @@ class _CustomerListPageState extends ConsumerState<CustomerListPage> {
       actionLabel: 'Cliente',
       actionBackgroundColor: AppMenuColors.customer,
       searchFields: (customer) => [
-        customer.nome,
-        customer.apelido ?? '',
+        customer.name,
+        customer.nickname ?? '',
         cityNamesById[customer.cityId] ?? '',
       ],
-      groupKey: (customer) => customer.nome,
+      groupKey: (customer) => customer.name,
       onAdd: () => Navigator.push(
         context,
         MaterialPageRoute(builder: (_) => const CustomerFormPage(mode: AppFormMode.create)),
       ),
       itemBuilder: (context, customer, index, totalItems) {
         return AppCustomerCard(
-          name: customer.apelido != null && customer.apelido!.isNotEmpty
-              ? '${customer.nome} (${customer.apelido})'
-              : customer.nome,
-          cpf: _formatCpf(customer.cpf),
-          phone: customer.celular ?? customer.telefoneFixo ?? 'Não informado',
+          name: customer.nickname != null && customer.nickname!.isNotEmpty
+              ? '${customer.name} (${customer.nickname})'
+              : customer.name,
+          taxId: _formatTaxId(customer.taxId),
+          phone: customer.mobilePhone ?? customer.landlinePhone ?? 'Não informado',
           topTags: [
             StatusTag(
-              text: customer.isAtivo ? 'Ativo' : 'Arquivado',
-              color: customer.isAtivo ? const Color(0xFF86C5A6) : Colors.redAccent,
+              text: customer.isActive ? 'Ativo' : 'Arquivado',
+              color: customer.isActive ? const Color(0xFF86C5A6) : Colors.redAccent,
             ),
           ],
           onTap: () => Navigator.push(
@@ -85,7 +85,7 @@ class _CustomerListPageState extends ConsumerState<CustomerListPage> {
   }
 
   Widget _buildArchiveSelector(List<CustomerEntity> customers) {
-    final activeCount = customers.where((customer) => customer.isAtivo).length;
+    final activeCount = customers.where((customer) => customer.isActive).length;
     final archivedCount = customers.length - activeCount;
 
     return SegmentedButton<bool>(

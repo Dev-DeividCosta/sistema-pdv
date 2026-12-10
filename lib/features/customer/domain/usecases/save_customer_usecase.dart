@@ -10,16 +10,16 @@ class SaveCustomerUseCase {
   Future<void> call(CustomerEntity customer) async {
     CustomerEntity customerToSave = customer;
 
-    if (customer.cpf != null && customer.cpf!.trim().isNotEmpty) {
+    if (customer.taxId != null && customer.taxId!.trim().isNotEmpty) {
       
-      if (!CpfValidator.isValid(customer.cpf)) {
+      if (!CpfValidator.isValid(customer.taxId)) {
         throw Exception('O CPF informado é inválido.');
       }
 
-      final String numericCpf = customer.cpf!.replaceAll(RegExp(r'\D'), '');
-      customerToSave = customer.copyWith(cpf: numericCpf);
+      final String numericTaxId = customer.taxId!.replaceAll(RegExp(r'\D'), '');
+      customerToSave = customer.copyWith(taxId: numericTaxId);
     } else {
-      customerToSave = customer.copyWith(cpf: null);
+      customerToSave = customer.copyWith(taxId: null);
     }
 
     await _repository.saveCustomer(customerToSave);

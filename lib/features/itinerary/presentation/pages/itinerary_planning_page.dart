@@ -170,12 +170,12 @@ class _ItineraryPlanningPageState extends ConsumerState<ItineraryPlanningPage> {
               .map((item) => item.copyWith(
                     customer: latestById[item.customer.id] ?? item.customer,
                   ))
-              .where((item) => item.customer.isAtivo)
+              .where((item) => item.customer.isActive)
               .toList();
           final filteredItems = visibleItems.where((item) {
             final query = _searchQuery;
-            return item.customer.nome.toLowerCase().contains(query) ||
-                (item.customer.apelido ?? '').toLowerCase().contains(query);
+            return item.customer.name.toLowerCase().contains(query) ||
+                (item.customer.nickname ?? '').toLowerCase().contains(query);
           }).toList();
           final visitedCount = visibleItems.where((u) => u.isVisited).length;
           final totalCount = visibleItems.length;

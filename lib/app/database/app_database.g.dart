@@ -14,90 +14,90 @@ class $CustomersTable extends Customers
   late final GeneratedColumn<String> id = GeneratedColumn<String>(
       'id', aliasedName, false,
       type: DriftSqlType.string, requiredDuringInsert: true);
-  static const VerificationMeta _nomeMeta = const VerificationMeta('nome');
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
   @override
-  late final GeneratedColumn<String> nome = GeneratedColumn<String>(
-      'nome', aliasedName, false,
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+      'name', aliasedName, false,
       type: DriftSqlType.string, requiredDuringInsert: true);
-  static const VerificationMeta _apelidoMeta =
-      const VerificationMeta('apelido');
+  static const VerificationMeta _nicknameMeta =
+      const VerificationMeta('nickname');
   @override
-  late final GeneratedColumn<String> apelido = GeneratedColumn<String>(
-      'apelido', aliasedName, true,
+  late final GeneratedColumn<String> nickname = GeneratedColumn<String>(
+      'nickname', aliasedName, true,
       type: DriftSqlType.string, requiredDuringInsert: false);
-  static const VerificationMeta _cpfMeta = const VerificationMeta('cpf');
+  static const VerificationMeta _taxIdMeta = const VerificationMeta('taxId');
   @override
-  late final GeneratedColumn<String> cpf = GeneratedColumn<String>(
-      'cpf', aliasedName, true,
+  late final GeneratedColumn<String> taxId = GeneratedColumn<String>(
+      'tax_id', aliasedName, true,
       type: DriftSqlType.string, requiredDuringInsert: false);
-  static const VerificationMeta _ruaMeta = const VerificationMeta('rua');
+  static const VerificationMeta _addressMeta = const VerificationMeta('address');
   @override
-  late final GeneratedColumn<String> rua = GeneratedColumn<String>(
-      'rua', aliasedName, true,
+  late final GeneratedColumn<String> address = GeneratedColumn<String>(
+      'address', aliasedName, true,
       type: DriftSqlType.string, requiredDuringInsert: false);
-  static const VerificationMeta _numeroMeta = const VerificationMeta('numero');
+  static const VerificationMeta _addressNumberMeta = const VerificationMeta('addressNumber');
   @override
-  late final GeneratedColumn<String> numero = GeneratedColumn<String>(
-      'numero', aliasedName, true,
+  late final GeneratedColumn<String> addressNumber = GeneratedColumn<String>(
+      'address_number', aliasedName, true,
       type: DriftSqlType.string, requiredDuringInsert: false);
-  static const VerificationMeta _complementoMeta =
-      const VerificationMeta('complemento');
+  static const VerificationMeta _addressComplementMeta =
+      const VerificationMeta('addressComplement');
   @override
-  late final GeneratedColumn<String> complemento = GeneratedColumn<String>(
-      'complemento', aliasedName, true,
+  late final GeneratedColumn<String> addressComplement = GeneratedColumn<String>(
+      'address_complement', aliasedName, true,
       type: DriftSqlType.string, requiredDuringInsert: false);
-  static const VerificationMeta _bairroMeta = const VerificationMeta('bairro');
+  static const VerificationMeta _neighborhoodMeta = const VerificationMeta('neighborhood');
   @override
-  late final GeneratedColumn<String> bairro = GeneratedColumn<String>(
-      'bairro', aliasedName, true,
+  late final GeneratedColumn<String> neighborhood = GeneratedColumn<String>(
+      'neighborhood', aliasedName, true,
       type: DriftSqlType.string, requiredDuringInsert: false);
   static const VerificationMeta _cityIdMeta = const VerificationMeta('cityId');
   @override
   late final GeneratedColumn<String> cityId = GeneratedColumn<String>(
       'city_id', aliasedName, true,
       type: DriftSqlType.string, requiredDuringInsert: false);
-  static const VerificationMeta _ufMeta = const VerificationMeta('uf');
+  static const VerificationMeta _stateCodeMeta = const VerificationMeta('stateCode');
   @override
-  late final GeneratedColumn<String> uf = GeneratedColumn<String>(
-      'uf', aliasedName, true,
+  late final GeneratedColumn<String> stateCode = GeneratedColumn<String>(
+      'state_code', aliasedName, true,
       type: DriftSqlType.string, requiredDuringInsert: false);
-  static const VerificationMeta _cepMeta = const VerificationMeta('cep');
+  static const VerificationMeta _postalCodeMeta = const VerificationMeta('postalCode');
   @override
-  late final GeneratedColumn<String> cep = GeneratedColumn<String>(
-      'cep', aliasedName, true,
+  late final GeneratedColumn<String> postalCode = GeneratedColumn<String>(
+      'postal_code', aliasedName, true,
       type: DriftSqlType.string, requiredDuringInsert: false);
-  static const VerificationMeta _telefoneFixoMeta =
-      const VerificationMeta('telefoneFixo');
+  static const VerificationMeta _landlinePhoneMeta =
+      const VerificationMeta('landlinePhone');
   @override
-  late final GeneratedColumn<String> telefoneFixo = GeneratedColumn<String>(
-      'telefone_fixo', aliasedName, true,
+  late final GeneratedColumn<String> landlinePhone = GeneratedColumn<String>(
+      'landline_phone', aliasedName, true,
       type: DriftSqlType.string, requiredDuringInsert: false);
-  static const VerificationMeta _celularMeta =
-      const VerificationMeta('celular');
+  static const VerificationMeta _mobilePhoneMeta =
+      const VerificationMeta('mobilePhone');
   @override
-  late final GeneratedColumn<String> celular = GeneratedColumn<String>(
-      'celular', aliasedName, true,
+  late final GeneratedColumn<String> mobilePhone = GeneratedColumn<String>(
+      'mobile_phone', aliasedName, true,
       type: DriftSqlType.string, requiredDuringInsert: false);
   static const VerificationMeta _emailMeta = const VerificationMeta('email');
   @override
   late final GeneratedColumn<String> email = GeneratedColumn<String>(
       'email', aliasedName, true,
       type: DriftSqlType.string, requiredDuringInsert: false);
-  static const VerificationMeta _observacoesMeta =
-      const VerificationMeta('observacoes');
+  static const VerificationMeta _notesMeta =
+      const VerificationMeta('notes');
   @override
-  late final GeneratedColumn<String> observacoes = GeneratedColumn<String>(
-      'observacoes', aliasedName, true,
+  late final GeneratedColumn<String> notes = GeneratedColumn<String>(
+      'notes', aliasedName, true,
       type: DriftSqlType.string, requiredDuringInsert: false);
-  static const VerificationMeta _isAtivoMeta =
-      const VerificationMeta('isAtivo');
+  static const VerificationMeta _isActiveMeta =
+      const VerificationMeta('isActive');
   @override
-  late final GeneratedColumn<bool> isAtivo = GeneratedColumn<bool>(
-      'is_ativo', aliasedName, false,
+  late final GeneratedColumn<bool> isActive = GeneratedColumn<bool>(
+      'is_active', aliasedName, false,
       type: DriftSqlType.bool,
       requiredDuringInsert: false,
       defaultConstraints:
-          GeneratedColumn.constraintIsAlways('CHECK ("is_ativo" IN (0, 1))'),
+          GeneratedColumn.constraintIsAlways('CHECK ("is_active" IN (0, 1))'),
       defaultValue: const Constant(true));
   static const VerificationMeta _isDeletedMeta =
       const VerificationMeta('isDeleted');
@@ -120,21 +120,21 @@ class $CustomersTable extends Customers
   @override
   List<GeneratedColumn> get $columns => [
         id,
-        nome,
-        apelido,
-        cpf,
-        rua,
-        numero,
-        complemento,
-        bairro,
+        name,
+        nickname,
+        taxId,
+        address,
+        addressNumber,
+        addressComplement,
+        neighborhood,
         cityId,
-        uf,
-        cep,
-        telefoneFixo,
-        celular,
+        stateCode,
+        postalCode,
+        landlinePhone,
+        mobilePhone,
         email,
-        observacoes,
-        isAtivo,
+        notes,
+        isActive,
         isDeleted,
         createdAt
       ];
@@ -153,72 +153,72 @@ class $CustomersTable extends Customers
     } else if (isInserting) {
       context.missing(_idMeta);
     }
-    if (data.containsKey('nome')) {
+    if (data.containsKey('name')) {
       context.handle(
-          _nomeMeta, nome.isAcceptableOrUnknown(data['nome']!, _nomeMeta));
+          _nameMeta, name.isAcceptableOrUnknown(data['name']!, _nameMeta));
     } else if (isInserting) {
-      context.missing(_nomeMeta);
+      context.missing(_nameMeta);
     }
-    if (data.containsKey('apelido')) {
-      context.handle(_apelidoMeta,
-          apelido.isAcceptableOrUnknown(data['apelido']!, _apelidoMeta));
+    if (data.containsKey('nickname')) {
+      context.handle(_nicknameMeta,
+          nickname.isAcceptableOrUnknown(data['nickname']!, _nicknameMeta));
     }
-    if (data.containsKey('cpf')) {
+    if (data.containsKey('tax_id')) {
       context.handle(
-          _cpfMeta, cpf.isAcceptableOrUnknown(data['cpf']!, _cpfMeta));
+          _taxIdMeta, taxId.isAcceptableOrUnknown(data['tax_id']!, _taxIdMeta));
     }
-    if (data.containsKey('rua')) {
+    if (data.containsKey('address')) {
       context.handle(
-          _ruaMeta, rua.isAcceptableOrUnknown(data['rua']!, _ruaMeta));
+          _addressMeta, address.isAcceptableOrUnknown(data['address']!, _addressMeta));
     }
-    if (data.containsKey('numero')) {
-      context.handle(_numeroMeta,
-          numero.isAcceptableOrUnknown(data['numero']!, _numeroMeta));
+    if (data.containsKey('address_number')) {
+      context.handle(_addressNumberMeta,
+          addressNumber.isAcceptableOrUnknown(data['address_number']!, _addressNumberMeta));
     }
-    if (data.containsKey('complemento')) {
+    if (data.containsKey('address_complement')) {
       context.handle(
-          _complementoMeta,
-          complemento.isAcceptableOrUnknown(
-              data['complemento']!, _complementoMeta));
+          _addressComplementMeta,
+          addressComplement.isAcceptableOrUnknown(
+              data['address_complement']!, _addressComplementMeta));
     }
-    if (data.containsKey('bairro')) {
-      context.handle(_bairroMeta,
-          bairro.isAcceptableOrUnknown(data['bairro']!, _bairroMeta));
+    if (data.containsKey('neighborhood')) {
+      context.handle(_neighborhoodMeta,
+          neighborhood.isAcceptableOrUnknown(data['neighborhood']!, _neighborhoodMeta));
     }
     if (data.containsKey('city_id')) {
       context.handle(_cityIdMeta,
           cityId.isAcceptableOrUnknown(data['city_id']!, _cityIdMeta));
     }
-    if (data.containsKey('uf')) {
-      context.handle(_ufMeta, uf.isAcceptableOrUnknown(data['uf']!, _ufMeta));
+    if (data.containsKey('state_code')) {
+      context.handle(_stateCodeMeta, stateCode.isAcceptableOrUnknown(data['state_code']!, _stateCodeMeta));
     }
-    if (data.containsKey('cep')) {
+    if (data.containsKey('postal_code')) {
       context.handle(
-          _cepMeta, cep.isAcceptableOrUnknown(data['cep']!, _cepMeta));
+          _postalCodeMeta, postalCode.isAcceptableOrUnknown(data['postal_code']!, _postalCodeMeta));
     }
-    if (data.containsKey('telefone_fixo')) {
+    if (data.containsKey('landline_phone')) {
       context.handle(
-          _telefoneFixoMeta,
-          telefoneFixo.isAcceptableOrUnknown(
-              data['telefone_fixo']!, _telefoneFixoMeta));
+          _landlinePhoneMeta,
+          landlinePhone.isAcceptableOrUnknown(
+              data['landline_phone']!, _landlinePhoneMeta));
     }
-    if (data.containsKey('celular')) {
-      context.handle(_celularMeta,
-          celular.isAcceptableOrUnknown(data['celular']!, _celularMeta));
+    if (data.containsKey('mobile_phone')) {
+      context.handle(_mobilePhoneMeta,
+          mobilePhone.isAcceptableOrUnknown(data['mobile_phone']!, _mobilePhoneMeta));
     }
     if (data.containsKey('email')) {
       context.handle(
           _emailMeta, email.isAcceptableOrUnknown(data['email']!, _emailMeta));
     }
-    if (data.containsKey('observacoes')) {
+    if (data.containsKey('notes')) {
       context.handle(
-          _observacoesMeta,
-          observacoes.isAcceptableOrUnknown(
-              data['observacoes']!, _observacoesMeta));
+          _notesMeta,
+          notes.isAcceptableOrUnknown(
+              data['notes']!, _notesMeta));
     }
-    if (data.containsKey('is_ativo')) {
-      context.handle(_isAtivoMeta,
-          isAtivo.isAcceptableOrUnknown(data['is_ativo']!, _isAtivoMeta));
+    if (data.containsKey('is_active')) {
+      context.handle(_isActiveMeta,
+          isActive.isAcceptableOrUnknown(data['is_active']!, _isActiveMeta));
     }
     if (data.containsKey('is_deleted')) {
       context.handle(_isDeletedMeta,
@@ -239,36 +239,36 @@ class $CustomersTable extends Customers
     return Customer(
       id: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}id'])!,
-      nome: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}nome'])!,
-      apelido: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}apelido']),
-      cpf: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}cpf']),
-      rua: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}rua']),
-      numero: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}numero']),
-      complemento: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}complemento']),
-      bairro: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}bairro']),
+      name: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}name'])!,
+      nickname: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}nickname']),
+      taxId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}tax_id']),
+      address: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}address']),
+      addressNumber: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}address_number']),
+      addressComplement: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}address_complement']),
+      neighborhood: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}neighborhood']),
       cityId: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}city_id']),
-      uf: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}uf']),
-      cep: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}cep']),
-      telefoneFixo: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}telefone_fixo']),
-      celular: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}celular']),
+      stateCode: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}state_code']),
+      postalCode: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}postal_code']),
+      landlinePhone: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}landline_phone']),
+      mobilePhone: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}mobile_phone']),
       email: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}email']),
-      observacoes: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}observacoes']),
-      isAtivo: attachedDatabase.typeMapping
-          .read(DriftSqlType.bool, data['${effectivePrefix}is_ativo'])!,
+      notes: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}notes']),
+      isActive: attachedDatabase.typeMapping
+          .read(DriftSqlType.bool, data['${effectivePrefix}is_active'])!,
       isDeleted: attachedDatabase.typeMapping
           .read(DriftSqlType.bool, data['${effectivePrefix}is_deleted'])!,
       createdAt: attachedDatabase.typeMapping
@@ -284,87 +284,87 @@ class $CustomersTable extends Customers
 
 class Customer extends DataClass implements Insertable<Customer> {
   final String id;
-  final String nome;
-  final String? apelido;
-  final String? cpf;
-  final String? rua;
-  final String? numero;
-  final String? complemento;
-  final String? bairro;
+  final String name;
+  final String? nickname;
+  final String? taxId;
+  final String? address;
+  final String? addressNumber;
+  final String? addressComplement;
+  final String? neighborhood;
   final String? cityId;
-  final String? uf;
-  final String? cep;
-  final String? telefoneFixo;
-  final String? celular;
+  final String? stateCode;
+  final String? postalCode;
+  final String? landlinePhone;
+  final String? mobilePhone;
   final String? email;
-  final String? observacoes;
-  final bool isAtivo;
+  final String? notes;
+  final bool isActive;
   final bool isDeleted;
   final DateTime createdAt;
   const Customer(
       {required this.id,
-      required this.nome,
-      this.apelido,
-      this.cpf,
-      this.rua,
-      this.numero,
-      this.complemento,
-      this.bairro,
+      required this.name,
+      this.nickname,
+      this.taxId,
+      this.address,
+      this.addressNumber,
+      this.addressComplement,
+      this.neighborhood,
       this.cityId,
-      this.uf,
-      this.cep,
-      this.telefoneFixo,
-      this.celular,
+      this.stateCode,
+      this.postalCode,
+      this.landlinePhone,
+      this.mobilePhone,
       this.email,
-      this.observacoes,
-      required this.isAtivo,
+      this.notes,
+      required this.isActive,
       required this.isDeleted,
       required this.createdAt});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<String>(id);
-    map['nome'] = Variable<String>(nome);
-    if (!nullToAbsent || apelido != null) {
-      map['apelido'] = Variable<String>(apelido);
+    map['name'] = Variable<String>(name);
+    if (!nullToAbsent || nickname != null) {
+      map['nickname'] = Variable<String>(nickname);
     }
-    if (!nullToAbsent || cpf != null) {
-      map['cpf'] = Variable<String>(cpf);
+    if (!nullToAbsent || taxId != null) {
+      map['tax_id'] = Variable<String>(taxId);
     }
-    if (!nullToAbsent || rua != null) {
-      map['rua'] = Variable<String>(rua);
+    if (!nullToAbsent || address != null) {
+      map['address'] = Variable<String>(address);
     }
-    if (!nullToAbsent || numero != null) {
-      map['numero'] = Variable<String>(numero);
+    if (!nullToAbsent || addressNumber != null) {
+      map['address_number'] = Variable<String>(addressNumber);
     }
-    if (!nullToAbsent || complemento != null) {
-      map['complemento'] = Variable<String>(complemento);
+    if (!nullToAbsent || addressComplement != null) {
+      map['address_complement'] = Variable<String>(addressComplement);
     }
-    if (!nullToAbsent || bairro != null) {
-      map['bairro'] = Variable<String>(bairro);
+    if (!nullToAbsent || neighborhood != null) {
+      map['neighborhood'] = Variable<String>(neighborhood);
     }
     if (!nullToAbsent || cityId != null) {
       map['city_id'] = Variable<String>(cityId);
     }
-    if (!nullToAbsent || uf != null) {
-      map['uf'] = Variable<String>(uf);
+    if (!nullToAbsent || stateCode != null) {
+      map['state_code'] = Variable<String>(stateCode);
     }
-    if (!nullToAbsent || cep != null) {
-      map['cep'] = Variable<String>(cep);
+    if (!nullToAbsent || postalCode != null) {
+      map['postal_code'] = Variable<String>(postalCode);
     }
-    if (!nullToAbsent || telefoneFixo != null) {
-      map['telefone_fixo'] = Variable<String>(telefoneFixo);
+    if (!nullToAbsent || landlinePhone != null) {
+      map['landline_phone'] = Variable<String>(landlinePhone);
     }
-    if (!nullToAbsent || celular != null) {
-      map['celular'] = Variable<String>(celular);
+    if (!nullToAbsent || mobilePhone != null) {
+      map['mobile_phone'] = Variable<String>(mobilePhone);
     }
     if (!nullToAbsent || email != null) {
       map['email'] = Variable<String>(email);
     }
-    if (!nullToAbsent || observacoes != null) {
-      map['observacoes'] = Variable<String>(observacoes);
+    if (!nullToAbsent || notes != null) {
+      map['notes'] = Variable<String>(notes);
     }
-    map['is_ativo'] = Variable<bool>(isAtivo);
+    map['is_active'] = Variable<bool>(isActive);
     map['is_deleted'] = Variable<bool>(isDeleted);
     map['created_at'] = Variable<DateTime>(createdAt);
     return map;
@@ -373,35 +373,35 @@ class Customer extends DataClass implements Insertable<Customer> {
   CustomersCompanion toCompanion(bool nullToAbsent) {
     return CustomersCompanion(
       id: Value(id),
-      nome: Value(nome),
-      apelido: apelido == null && nullToAbsent
+      name: Value(name),
+      nickname: nickname == null && nullToAbsent
           ? const Value.absent()
-          : Value(apelido),
-      cpf: cpf == null && nullToAbsent ? const Value.absent() : Value(cpf),
-      rua: rua == null && nullToAbsent ? const Value.absent() : Value(rua),
-      numero:
-          numero == null && nullToAbsent ? const Value.absent() : Value(numero),
-      complemento: complemento == null && nullToAbsent
+          : Value(nickname),
+      taxId: taxId == null && nullToAbsent ? const Value.absent() : Value(taxId),
+      address: address == null && nullToAbsent ? const Value.absent() : Value(address),
+      addressNumber:
+          addressNumber == null && nullToAbsent ? const Value.absent() : Value(addressNumber),
+      addressComplement: addressComplement == null && nullToAbsent
           ? const Value.absent()
-          : Value(complemento),
-      bairro:
-          bairro == null && nullToAbsent ? const Value.absent() : Value(bairro),
+          : Value(addressComplement),
+      neighborhood:
+          neighborhood == null && nullToAbsent ? const Value.absent() : Value(neighborhood),
       cityId:
           cityId == null && nullToAbsent ? const Value.absent() : Value(cityId),
-      uf: uf == null && nullToAbsent ? const Value.absent() : Value(uf),
-      cep: cep == null && nullToAbsent ? const Value.absent() : Value(cep),
-      telefoneFixo: telefoneFixo == null && nullToAbsent
+      stateCode: stateCode == null && nullToAbsent ? const Value.absent() : Value(stateCode),
+      postalCode: postalCode == null && nullToAbsent ? const Value.absent() : Value(postalCode),
+      landlinePhone: landlinePhone == null && nullToAbsent
           ? const Value.absent()
-          : Value(telefoneFixo),
-      celular: celular == null && nullToAbsent
+          : Value(landlinePhone),
+      mobilePhone: mobilePhone == null && nullToAbsent
           ? const Value.absent()
-          : Value(celular),
+          : Value(mobilePhone),
       email:
           email == null && nullToAbsent ? const Value.absent() : Value(email),
-      observacoes: observacoes == null && nullToAbsent
+      notes: notes == null && nullToAbsent
           ? const Value.absent()
-          : Value(observacoes),
-      isAtivo: Value(isAtivo),
+          : Value(notes),
+      isActive: Value(isActive),
       isDeleted: Value(isDeleted),
       createdAt: Value(createdAt),
     );
@@ -412,21 +412,21 @@ class Customer extends DataClass implements Insertable<Customer> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return Customer(
       id: serializer.fromJson<String>(json['id']),
-      nome: serializer.fromJson<String>(json['nome']),
-      apelido: serializer.fromJson<String?>(json['apelido']),
-      cpf: serializer.fromJson<String?>(json['cpf']),
-      rua: serializer.fromJson<String?>(json['rua']),
-      numero: serializer.fromJson<String?>(json['numero']),
-      complemento: serializer.fromJson<String?>(json['complemento']),
-      bairro: serializer.fromJson<String?>(json['bairro']),
+      name: serializer.fromJson<String>(json['name']),
+      nickname: serializer.fromJson<String?>(json['nickname']),
+      taxId: serializer.fromJson<String?>(json['taxId']),
+      address: serializer.fromJson<String?>(json['address']),
+      addressNumber: serializer.fromJson<String?>(json['addressNumber']),
+      addressComplement: serializer.fromJson<String?>(json['addressComplement']),
+      neighborhood: serializer.fromJson<String?>(json['neighborhood']),
       cityId: serializer.fromJson<String?>(json['cityId']),
-      uf: serializer.fromJson<String?>(json['uf']),
-      cep: serializer.fromJson<String?>(json['cep']),
-      telefoneFixo: serializer.fromJson<String?>(json['telefoneFixo']),
-      celular: serializer.fromJson<String?>(json['celular']),
+      stateCode: serializer.fromJson<String?>(json['stateCode']),
+      postalCode: serializer.fromJson<String?>(json['postalCode']),
+      landlinePhone: serializer.fromJson<String?>(json['landlinePhone']),
+      mobilePhone: serializer.fromJson<String?>(json['mobilePhone']),
       email: serializer.fromJson<String?>(json['email']),
-      observacoes: serializer.fromJson<String?>(json['observacoes']),
-      isAtivo: serializer.fromJson<bool>(json['isAtivo']),
+      notes: serializer.fromJson<String?>(json['notes']),
+      isActive: serializer.fromJson<bool>(json['isActive']),
       isDeleted: serializer.fromJson<bool>(json['isDeleted']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
     );
@@ -436,21 +436,21 @@ class Customer extends DataClass implements Insertable<Customer> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
       'id': serializer.toJson<String>(id),
-      'nome': serializer.toJson<String>(nome),
-      'apelido': serializer.toJson<String?>(apelido),
-      'cpf': serializer.toJson<String?>(cpf),
-      'rua': serializer.toJson<String?>(rua),
-      'numero': serializer.toJson<String?>(numero),
-      'complemento': serializer.toJson<String?>(complemento),
-      'bairro': serializer.toJson<String?>(bairro),
+      'name': serializer.toJson<String>(name),
+      'nickname': serializer.toJson<String?>(nickname),
+      'taxId': serializer.toJson<String?>(taxId),
+      'address': serializer.toJson<String?>(address),
+      'addressNumber': serializer.toJson<String?>(addressNumber),
+      'addressComplement': serializer.toJson<String?>(addressComplement),
+      'neighborhood': serializer.toJson<String?>(neighborhood),
       'cityId': serializer.toJson<String?>(cityId),
-      'uf': serializer.toJson<String?>(uf),
-      'cep': serializer.toJson<String?>(cep),
-      'telefoneFixo': serializer.toJson<String?>(telefoneFixo),
-      'celular': serializer.toJson<String?>(celular),
+      'stateCode': serializer.toJson<String?>(stateCode),
+      'postalCode': serializer.toJson<String?>(postalCode),
+      'landlinePhone': serializer.toJson<String?>(landlinePhone),
+      'mobilePhone': serializer.toJson<String?>(mobilePhone),
       'email': serializer.toJson<String?>(email),
-      'observacoes': serializer.toJson<String?>(observacoes),
-      'isAtivo': serializer.toJson<bool>(isAtivo),
+      'notes': serializer.toJson<String?>(notes),
+      'isActive': serializer.toJson<bool>(isActive),
       'isDeleted': serializer.toJson<bool>(isDeleted),
       'createdAt': serializer.toJson<DateTime>(createdAt),
     };
@@ -458,41 +458,41 @@ class Customer extends DataClass implements Insertable<Customer> {
 
   Customer copyWith(
           {String? id,
-          String? nome,
-          Value<String?> apelido = const Value.absent(),
-          Value<String?> cpf = const Value.absent(),
-          Value<String?> rua = const Value.absent(),
-          Value<String?> numero = const Value.absent(),
-          Value<String?> complemento = const Value.absent(),
-          Value<String?> bairro = const Value.absent(),
+          String? name,
+          Value<String?> nickname = const Value.absent(),
+          Value<String?> taxId = const Value.absent(),
+          Value<String?> address = const Value.absent(),
+          Value<String?> addressNumber = const Value.absent(),
+          Value<String?> addressComplement = const Value.absent(),
+          Value<String?> neighborhood = const Value.absent(),
           Value<String?> cityId = const Value.absent(),
-          Value<String?> uf = const Value.absent(),
-          Value<String?> cep = const Value.absent(),
-          Value<String?> telefoneFixo = const Value.absent(),
-          Value<String?> celular = const Value.absent(),
+          Value<String?> stateCode = const Value.absent(),
+          Value<String?> postalCode = const Value.absent(),
+          Value<String?> landlinePhone = const Value.absent(),
+          Value<String?> mobilePhone = const Value.absent(),
           Value<String?> email = const Value.absent(),
-          Value<String?> observacoes = const Value.absent(),
-          bool? isAtivo,
+          Value<String?> notes = const Value.absent(),
+          bool? isActive,
           bool? isDeleted,
           DateTime? createdAt}) =>
       Customer(
         id: id ?? this.id,
-        nome: nome ?? this.nome,
-        apelido: apelido.present ? apelido.value : this.apelido,
-        cpf: cpf.present ? cpf.value : this.cpf,
-        rua: rua.present ? rua.value : this.rua,
-        numero: numero.present ? numero.value : this.numero,
-        complemento: complemento.present ? complemento.value : this.complemento,
-        bairro: bairro.present ? bairro.value : this.bairro,
+        name: name ?? this.name,
+        nickname: nickname.present ? nickname.value : this.nickname,
+        taxId: taxId.present ? taxId.value : this.taxId,
+        address: address.present ? address.value : this.address,
+        addressNumber: addressNumber.present ? addressNumber.value : this.addressNumber,
+        addressComplement: addressComplement.present ? addressComplement.value : this.addressComplement,
+        neighborhood: neighborhood.present ? neighborhood.value : this.neighborhood,
         cityId: cityId.present ? cityId.value : this.cityId,
-        uf: uf.present ? uf.value : this.uf,
-        cep: cep.present ? cep.value : this.cep,
-        telefoneFixo:
-            telefoneFixo.present ? telefoneFixo.value : this.telefoneFixo,
-        celular: celular.present ? celular.value : this.celular,
+        stateCode: stateCode.present ? stateCode.value : this.stateCode,
+        postalCode: postalCode.present ? postalCode.value : this.postalCode,
+        landlinePhone:
+            landlinePhone.present ? landlinePhone.value : this.landlinePhone,
+        mobilePhone: mobilePhone.present ? mobilePhone.value : this.mobilePhone,
         email: email.present ? email.value : this.email,
-        observacoes: observacoes.present ? observacoes.value : this.observacoes,
-        isAtivo: isAtivo ?? this.isAtivo,
+        notes: notes.present ? notes.value : this.notes,
+        isActive: isActive ?? this.isActive,
         isDeleted: isDeleted ?? this.isDeleted,
         createdAt: createdAt ?? this.createdAt,
       );
@@ -500,21 +500,21 @@ class Customer extends DataClass implements Insertable<Customer> {
   String toString() {
     return (StringBuffer('Customer(')
           ..write('id: $id, ')
-          ..write('nome: $nome, ')
-          ..write('apelido: $apelido, ')
-          ..write('cpf: $cpf, ')
-          ..write('rua: $rua, ')
-          ..write('numero: $numero, ')
-          ..write('complemento: $complemento, ')
-          ..write('bairro: $bairro, ')
+          ..write('name: $name, ')
+          ..write('nickname: $nickname, ')
+          ..write('taxId: $taxId, ')
+          ..write('address: $address, ')
+          ..write('addressNumber: $addressNumber, ')
+          ..write('addressComplement: $addressComplement, ')
+          ..write('neighborhood: $neighborhood, ')
           ..write('cityId: $cityId, ')
-          ..write('uf: $uf, ')
-          ..write('cep: $cep, ')
-          ..write('telefoneFixo: $telefoneFixo, ')
-          ..write('celular: $celular, ')
+          ..write('stateCode: $stateCode, ')
+          ..write('postalCode: $postalCode, ')
+          ..write('landlinePhone: $landlinePhone, ')
+          ..write('mobilePhone: $mobilePhone, ')
           ..write('email: $email, ')
-          ..write('observacoes: $observacoes, ')
-          ..write('isAtivo: $isAtivo, ')
+          ..write('notes: $notes, ')
+          ..write('isActive: $isActive, ')
           ..write('isDeleted: $isDeleted, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
@@ -524,21 +524,21 @@ class Customer extends DataClass implements Insertable<Customer> {
   @override
   int get hashCode => Object.hash(
       id,
-      nome,
-      apelido,
-      cpf,
-      rua,
-      numero,
-      complemento,
-      bairro,
+      name,
+      nickname,
+      taxId,
+      address,
+      addressNumber,
+      addressComplement,
+      neighborhood,
       cityId,
-      uf,
-      cep,
-      telefoneFixo,
-      celular,
+      stateCode,
+      postalCode,
+      landlinePhone,
+      mobilePhone,
       email,
-      observacoes,
-      isAtivo,
+      notes,
+      isActive,
       isDeleted,
       createdAt);
   @override
@@ -546,126 +546,126 @@ class Customer extends DataClass implements Insertable<Customer> {
       identical(this, other) ||
       (other is Customer &&
           other.id == this.id &&
-          other.nome == this.nome &&
-          other.apelido == this.apelido &&
-          other.cpf == this.cpf &&
-          other.rua == this.rua &&
-          other.numero == this.numero &&
-          other.complemento == this.complemento &&
-          other.bairro == this.bairro &&
+          other.name == this.name &&
+          other.nickname == this.nickname &&
+          other.taxId == this.taxId &&
+          other.address == this.address &&
+          other.addressNumber == this.addressNumber &&
+          other.addressComplement == this.addressComplement &&
+          other.neighborhood == this.neighborhood &&
           other.cityId == this.cityId &&
-          other.uf == this.uf &&
-          other.cep == this.cep &&
-          other.telefoneFixo == this.telefoneFixo &&
-          other.celular == this.celular &&
+          other.stateCode == this.stateCode &&
+          other.postalCode == this.postalCode &&
+          other.landlinePhone == this.landlinePhone &&
+          other.mobilePhone == this.mobilePhone &&
           other.email == this.email &&
-          other.observacoes == this.observacoes &&
-          other.isAtivo == this.isAtivo &&
+          other.notes == this.notes &&
+          other.isActive == this.isActive &&
           other.isDeleted == this.isDeleted &&
           other.createdAt == this.createdAt);
 }
 
 class CustomersCompanion extends UpdateCompanion<Customer> {
   final Value<String> id;
-  final Value<String> nome;
-  final Value<String?> apelido;
-  final Value<String?> cpf;
-  final Value<String?> rua;
-  final Value<String?> numero;
-  final Value<String?> complemento;
-  final Value<String?> bairro;
+  final Value<String> name;
+  final Value<String?> nickname;
+  final Value<String?> taxId;
+  final Value<String?> address;
+  final Value<String?> addressNumber;
+  final Value<String?> addressComplement;
+  final Value<String?> neighborhood;
   final Value<String?> cityId;
-  final Value<String?> uf;
-  final Value<String?> cep;
-  final Value<String?> telefoneFixo;
-  final Value<String?> celular;
+  final Value<String?> stateCode;
+  final Value<String?> postalCode;
+  final Value<String?> landlinePhone;
+  final Value<String?> mobilePhone;
   final Value<String?> email;
-  final Value<String?> observacoes;
-  final Value<bool> isAtivo;
+  final Value<String?> notes;
+  final Value<bool> isActive;
   final Value<bool> isDeleted;
   final Value<DateTime> createdAt;
   final Value<int> rowid;
   const CustomersCompanion({
     this.id = const Value.absent(),
-    this.nome = const Value.absent(),
-    this.apelido = const Value.absent(),
-    this.cpf = const Value.absent(),
-    this.rua = const Value.absent(),
-    this.numero = const Value.absent(),
-    this.complemento = const Value.absent(),
-    this.bairro = const Value.absent(),
+    this.name = const Value.absent(),
+    this.nickname = const Value.absent(),
+    this.taxId = const Value.absent(),
+    this.address = const Value.absent(),
+    this.addressNumber = const Value.absent(),
+    this.addressComplement = const Value.absent(),
+    this.neighborhood = const Value.absent(),
     this.cityId = const Value.absent(),
-    this.uf = const Value.absent(),
-    this.cep = const Value.absent(),
-    this.telefoneFixo = const Value.absent(),
-    this.celular = const Value.absent(),
+    this.stateCode = const Value.absent(),
+    this.postalCode = const Value.absent(),
+    this.landlinePhone = const Value.absent(),
+    this.mobilePhone = const Value.absent(),
     this.email = const Value.absent(),
-    this.observacoes = const Value.absent(),
-    this.isAtivo = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.isActive = const Value.absent(),
     this.isDeleted = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   CustomersCompanion.insert({
     required String id,
-    required String nome,
-    this.apelido = const Value.absent(),
-    this.cpf = const Value.absent(),
-    this.rua = const Value.absent(),
-    this.numero = const Value.absent(),
-    this.complemento = const Value.absent(),
-    this.bairro = const Value.absent(),
+    required String name,
+    this.nickname = const Value.absent(),
+    this.taxId = const Value.absent(),
+    this.address = const Value.absent(),
+    this.addressNumber = const Value.absent(),
+    this.addressComplement = const Value.absent(),
+    this.neighborhood = const Value.absent(),
     this.cityId = const Value.absent(),
-    this.uf = const Value.absent(),
-    this.cep = const Value.absent(),
-    this.telefoneFixo = const Value.absent(),
-    this.celular = const Value.absent(),
+    this.stateCode = const Value.absent(),
+    this.postalCode = const Value.absent(),
+    this.landlinePhone = const Value.absent(),
+    this.mobilePhone = const Value.absent(),
     this.email = const Value.absent(),
-    this.observacoes = const Value.absent(),
-    this.isAtivo = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.isActive = const Value.absent(),
     this.isDeleted = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.rowid = const Value.absent(),
   })  : id = Value(id),
-        nome = Value(nome);
+        name = Value(name);
   static Insertable<Customer> custom({
     Expression<String>? id,
-    Expression<String>? nome,
-    Expression<String>? apelido,
-    Expression<String>? cpf,
-    Expression<String>? rua,
-    Expression<String>? numero,
-    Expression<String>? complemento,
-    Expression<String>? bairro,
+    Expression<String>? name,
+    Expression<String>? nickname,
+    Expression<String>? taxId,
+    Expression<String>? address,
+    Expression<String>? addressNumber,
+    Expression<String>? addressComplement,
+    Expression<String>? neighborhood,
     Expression<String>? cityId,
-    Expression<String>? uf,
-    Expression<String>? cep,
-    Expression<String>? telefoneFixo,
-    Expression<String>? celular,
+    Expression<String>? stateCode,
+    Expression<String>? postalCode,
+    Expression<String>? landlinePhone,
+    Expression<String>? mobilePhone,
     Expression<String>? email,
-    Expression<String>? observacoes,
-    Expression<bool>? isAtivo,
+    Expression<String>? notes,
+    Expression<bool>? isActive,
     Expression<bool>? isDeleted,
     Expression<DateTime>? createdAt,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
-      if (nome != null) 'nome': nome,
-      if (apelido != null) 'apelido': apelido,
-      if (cpf != null) 'cpf': cpf,
-      if (rua != null) 'rua': rua,
-      if (numero != null) 'numero': numero,
-      if (complemento != null) 'complemento': complemento,
-      if (bairro != null) 'bairro': bairro,
+      if (name != null) 'name': name,
+      if (nickname != null) 'nickname': nickname,
+      if (taxId != null) 'tax_id': taxId,
+      if (address != null) 'address': address,
+      if (addressNumber != null) 'address_number': addressNumber,
+      if (addressComplement != null) 'address_complement': addressComplement,
+      if (neighborhood != null) 'neighborhood': neighborhood,
       if (cityId != null) 'city_id': cityId,
-      if (uf != null) 'uf': uf,
-      if (cep != null) 'cep': cep,
-      if (telefoneFixo != null) 'telefone_fixo': telefoneFixo,
-      if (celular != null) 'celular': celular,
+      if (stateCode != null) 'state_code': stateCode,
+      if (postalCode != null) 'postal_code': postalCode,
+      if (landlinePhone != null) 'landline_phone': landlinePhone,
+      if (mobilePhone != null) 'mobile_phone': mobilePhone,
       if (email != null) 'email': email,
-      if (observacoes != null) 'observacoes': observacoes,
-      if (isAtivo != null) 'is_ativo': isAtivo,
+      if (notes != null) 'notes': notes,
+      if (isActive != null) 'is_active': isActive,
       if (isDeleted != null) 'is_deleted': isDeleted,
       if (createdAt != null) 'created_at': createdAt,
       if (rowid != null) 'rowid': rowid,
@@ -674,41 +674,41 @@ class CustomersCompanion extends UpdateCompanion<Customer> {
 
   CustomersCompanion copyWith(
       {Value<String>? id,
-      Value<String>? nome,
-      Value<String?>? apelido,
-      Value<String?>? cpf,
-      Value<String?>? rua,
-      Value<String?>? numero,
-      Value<String?>? complemento,
-      Value<String?>? bairro,
+      Value<String>? name,
+      Value<String?>? nickname,
+      Value<String?>? taxId,
+      Value<String?>? address,
+      Value<String?>? addressNumber,
+      Value<String?>? addressComplement,
+      Value<String?>? neighborhood,
       Value<String?>? cityId,
-      Value<String?>? uf,
-      Value<String?>? cep,
-      Value<String?>? telefoneFixo,
-      Value<String?>? celular,
+      Value<String?>? stateCode,
+      Value<String?>? postalCode,
+      Value<String?>? landlinePhone,
+      Value<String?>? mobilePhone,
       Value<String?>? email,
-      Value<String?>? observacoes,
-      Value<bool>? isAtivo,
+      Value<String?>? notes,
+      Value<bool>? isActive,
       Value<bool>? isDeleted,
       Value<DateTime>? createdAt,
       Value<int>? rowid}) {
     return CustomersCompanion(
       id: id ?? this.id,
-      nome: nome ?? this.nome,
-      apelido: apelido ?? this.apelido,
-      cpf: cpf ?? this.cpf,
-      rua: rua ?? this.rua,
-      numero: numero ?? this.numero,
-      complemento: complemento ?? this.complemento,
-      bairro: bairro ?? this.bairro,
+      name: name ?? this.name,
+      nickname: nickname ?? this.nickname,
+      taxId: taxId ?? this.taxId,
+      address: address ?? this.address,
+      addressNumber: addressNumber ?? this.addressNumber,
+      addressComplement: addressComplement ?? this.addressComplement,
+      neighborhood: neighborhood ?? this.neighborhood,
       cityId: cityId ?? this.cityId,
-      uf: uf ?? this.uf,
-      cep: cep ?? this.cep,
-      telefoneFixo: telefoneFixo ?? this.telefoneFixo,
-      celular: celular ?? this.celular,
+      stateCode: stateCode ?? this.stateCode,
+      postalCode: postalCode ?? this.postalCode,
+      landlinePhone: landlinePhone ?? this.landlinePhone,
+      mobilePhone: mobilePhone ?? this.mobilePhone,
       email: email ?? this.email,
-      observacoes: observacoes ?? this.observacoes,
-      isAtivo: isAtivo ?? this.isAtivo,
+      notes: notes ?? this.notes,
+      isActive: isActive ?? this.isActive,
       isDeleted: isDeleted ?? this.isDeleted,
       createdAt: createdAt ?? this.createdAt,
       rowid: rowid ?? this.rowid,
@@ -721,50 +721,50 @@ class CustomersCompanion extends UpdateCompanion<Customer> {
     if (id.present) {
       map['id'] = Variable<String>(id.value);
     }
-    if (nome.present) {
-      map['nome'] = Variable<String>(nome.value);
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
     }
-    if (apelido.present) {
-      map['apelido'] = Variable<String>(apelido.value);
+    if (nickname.present) {
+      map['nickname'] = Variable<String>(nickname.value);
     }
-    if (cpf.present) {
-      map['cpf'] = Variable<String>(cpf.value);
+    if (taxId.present) {
+      map['tax_id'] = Variable<String>(taxId.value);
     }
-    if (rua.present) {
-      map['rua'] = Variable<String>(rua.value);
+    if (address.present) {
+      map['address'] = Variable<String>(address.value);
     }
-    if (numero.present) {
-      map['numero'] = Variable<String>(numero.value);
+    if (addressNumber.present) {
+      map['address_number'] = Variable<String>(addressNumber.value);
     }
-    if (complemento.present) {
-      map['complemento'] = Variable<String>(complemento.value);
+    if (addressComplement.present) {
+      map['address_complement'] = Variable<String>(addressComplement.value);
     }
-    if (bairro.present) {
-      map['bairro'] = Variable<String>(bairro.value);
+    if (neighborhood.present) {
+      map['neighborhood'] = Variable<String>(neighborhood.value);
     }
     if (cityId.present) {
       map['city_id'] = Variable<String>(cityId.value);
     }
-    if (uf.present) {
-      map['uf'] = Variable<String>(uf.value);
+    if (stateCode.present) {
+      map['state_code'] = Variable<String>(stateCode.value);
     }
-    if (cep.present) {
-      map['cep'] = Variable<String>(cep.value);
+    if (postalCode.present) {
+      map['postal_code'] = Variable<String>(postalCode.value);
     }
-    if (telefoneFixo.present) {
-      map['telefone_fixo'] = Variable<String>(telefoneFixo.value);
+    if (landlinePhone.present) {
+      map['landline_phone'] = Variable<String>(landlinePhone.value);
     }
-    if (celular.present) {
-      map['celular'] = Variable<String>(celular.value);
+    if (mobilePhone.present) {
+      map['mobile_phone'] = Variable<String>(mobilePhone.value);
     }
     if (email.present) {
       map['email'] = Variable<String>(email.value);
     }
-    if (observacoes.present) {
-      map['observacoes'] = Variable<String>(observacoes.value);
+    if (notes.present) {
+      map['notes'] = Variable<String>(notes.value);
     }
-    if (isAtivo.present) {
-      map['is_ativo'] = Variable<bool>(isAtivo.value);
+    if (isActive.present) {
+      map['is_active'] = Variable<bool>(isActive.value);
     }
     if (isDeleted.present) {
       map['is_deleted'] = Variable<bool>(isDeleted.value);
@@ -782,21 +782,21 @@ class CustomersCompanion extends UpdateCompanion<Customer> {
   String toString() {
     return (StringBuffer('CustomersCompanion(')
           ..write('id: $id, ')
-          ..write('nome: $nome, ')
-          ..write('apelido: $apelido, ')
-          ..write('cpf: $cpf, ')
-          ..write('rua: $rua, ')
-          ..write('numero: $numero, ')
-          ..write('complemento: $complemento, ')
-          ..write('bairro: $bairro, ')
+          ..write('name: $name, ')
+          ..write('nickname: $nickname, ')
+          ..write('taxId: $taxId, ')
+          ..write('address: $address, ')
+          ..write('addressNumber: $addressNumber, ')
+          ..write('addressComplement: $addressComplement, ')
+          ..write('neighborhood: $neighborhood, ')
           ..write('cityId: $cityId, ')
-          ..write('uf: $uf, ')
-          ..write('cep: $cep, ')
-          ..write('telefoneFixo: $telefoneFixo, ')
-          ..write('celular: $celular, ')
+          ..write('stateCode: $stateCode, ')
+          ..write('postalCode: $postalCode, ')
+          ..write('landlinePhone: $landlinePhone, ')
+          ..write('mobilePhone: $mobilePhone, ')
           ..write('email: $email, ')
-          ..write('observacoes: $observacoes, ')
-          ..write('isAtivo: $isAtivo, ')
+          ..write('notes: $notes, ')
+          ..write('isActive: $isActive, ')
           ..write('isDeleted: $isDeleted, ')
           ..write('createdAt: $createdAt, ')
           ..write('rowid: $rowid')

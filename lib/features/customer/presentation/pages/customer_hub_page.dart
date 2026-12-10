@@ -18,15 +18,15 @@ class CustomerHubPage extends StatelessWidget {
     this.menuBuilder = const CustomerHubMenuBuilderImpl(),
   });
 
-  String _formatCpf(String? cpf) {
-    if (cpf == null || cpf.trim().isEmpty) return 'Não informado';
+  String _formatTaxId(String? taxId) {
+    if (taxId == null || taxId.trim().isEmpty) return 'Não informado';
 
-    final clean = cpf.replaceAll(RegExp(r'\D'), '');
+    final clean = taxId.replaceAll(RegExp(r'\D'), '');
     if (clean.length == 11) {
       return '${clean.substring(0, 3)}.${clean.substring(3, 6)}.${clean.substring(6, 9)}-${clean.substring(9)}';
     }
 
-    return cpf;
+    return taxId;
   }
 
   @override
@@ -40,20 +40,20 @@ class CustomerHubPage extends StatelessWidget {
       menuItemsBuilder: menuBuilder.getMenuItems,
       previewBuilder: (context, currentCustomer) {
         return AppCustomerCard(
-          name: currentCustomer.apelido != null &&
-                  currentCustomer.apelido!.isNotEmpty
-              ? '${currentCustomer.nome} (${currentCustomer.apelido})'
-              : currentCustomer.nome,
-          cpf: _formatCpf(currentCustomer.cpf),
-          phone: currentCustomer.celular ??
-              currentCustomer.telefoneFixo ??
+          name: currentCustomer.nickname != null &&
+                  currentCustomer.nickname!.isNotEmpty
+              ? '${currentCustomer.name} (${currentCustomer.nickname})'
+              : currentCustomer.name,
+          taxId: _formatTaxId(currentCustomer.taxId),
+          phone: currentCustomer.mobilePhone ??
+              currentCustomer.landlinePhone ??
               'Não informado',
           onTap: null,
           showChevron: false,
           topTags: [
             StatusTag(
-              text: currentCustomer.isAtivo ? 'Ativo' : 'Inativo',
-              color: currentCustomer.isAtivo
+              text: currentCustomer.isActive ? 'Ativo' : 'Inativo',
+              color: currentCustomer.isActive
                   ? const Color(0xFF86C5A6)
                   : Colors.redAccent,
             ),

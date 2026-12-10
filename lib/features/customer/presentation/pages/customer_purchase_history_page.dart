@@ -144,7 +144,7 @@ class _CustomerPurchaseHistoryPageState
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  widget.customer.nome,
+                  widget.customer.name,
                   style: const TextStyle(
                     color: Colors.white,
                     fontSize: 17,

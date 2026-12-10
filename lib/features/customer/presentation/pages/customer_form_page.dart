@@ -36,20 +36,20 @@ class CustomerFormPage extends ConsumerStatefulWidget {
 class _CustomerFormPageState extends ConsumerState<CustomerFormPage> {
   final _formKey = GlobalKey<FormState>();
   late AppFormMode _currentMode;
-  late final TextEditingController _nomeController;
-  late final TextEditingController _apelidoController;
-  late final TextEditingController _cpfController;
-  late final TextEditingController _ruaController;
-  late final TextEditingController _numeroController;
-  late final TextEditingController _complementoController;
-  late final TextEditingController _bairroController;
-  late final TextEditingController _cepController;
-  late final TextEditingController _telefoneFixoController;
-  late final TextEditingController _celularController;
+  late final TextEditingController _nameController;
+  late final TextEditingController _nicknameController;
+  late final TextEditingController _taxIdController;
+  late final TextEditingController _addressController;
+  late final TextEditingController _addressNumberController;
+  late final TextEditingController _addressComplementController;
+  late final TextEditingController _neighborhoodController;
+  late final TextEditingController _postalCodeController;
+  late final TextEditingController _landlinePhoneController;
+  late final TextEditingController _mobilePhoneController;
   late final TextEditingController _emailController;
-  late final TextEditingController _observacoesController;
+  late final TextEditingController _notesController;
   String? _selectedCityId;
-  late bool _isAtivo;
+  late bool _isActive;
 
   bool get _isReadOnly => _currentMode.isReadOnly;
 
@@ -58,36 +58,36 @@ class _CustomerFormPageState extends ConsumerState<CustomerFormPage> {
     super.initState();
     _currentMode = widget.mode;
     final customer = widget.customer;
-    _nomeController = TextEditingController(text: customer?.nome ?? '');
-    _apelidoController = TextEditingController(text: customer?.apelido ?? '');
-    _cpfController = TextEditingController(text: customer?.cpf ?? '');
-    _ruaController = TextEditingController(text: customer?.rua ?? '');
-    _numeroController = TextEditingController(text: customer?.numero ?? '');
-    _complementoController = TextEditingController(text: customer?.complemento ?? '');
-    _bairroController = TextEditingController(text: customer?.bairro ?? '');
-    _cepController = TextEditingController(text: customer?.cep ?? '');
-    _telefoneFixoController = TextEditingController(text: customer?.telefoneFixo ?? '');
-    _celularController = TextEditingController(text: customer?.celular ?? '');
+    _nameController = TextEditingController(text: customer?.name ?? '');
+    _nicknameController = TextEditingController(text: customer?.nickname ?? '');
+    _taxIdController = TextEditingController(text: customer?.taxId ?? '');
+    _addressController = TextEditingController(text: customer?.address ?? '');
+    _addressNumberController = TextEditingController(text: customer?.addressNumber ?? '');
+    _addressComplementController = TextEditingController(text: customer?.addressComplement ?? '');
+    _neighborhoodController = TextEditingController(text: customer?.neighborhood ?? '');
+    _postalCodeController = TextEditingController(text: customer?.postalCode ?? '');
+    _landlinePhoneController = TextEditingController(text: customer?.landlinePhone ?? '');
+    _mobilePhoneController = TextEditingController(text: customer?.mobilePhone ?? '');
     _emailController = TextEditingController(text: customer?.email ?? '');
-    _observacoesController = TextEditingController(text: customer?.observacoes ?? '');
+    _notesController = TextEditingController(text: customer?.notes ?? '');
     _selectedCityId = customer?.cityId;
-    _isAtivo = customer?.isAtivo ?? true;
+    _isActive = customer?.isActive ?? true;
   }
 
   @override
   void dispose() {
-    _nomeController.dispose();
-    _apelidoController.dispose();
-    _cpfController.dispose();
-    _ruaController.dispose();
-    _numeroController.dispose();
-    _complementoController.dispose();
-    _bairroController.dispose();
-    _cepController.dispose();
-    _telefoneFixoController.dispose();
-    _celularController.dispose();
+    _nameController.dispose();
+    _nicknameController.dispose();
+    _taxIdController.dispose();
+    _addressController.dispose();
+    _addressNumberController.dispose();
+    _addressComplementController.dispose();
+    _neighborhoodController.dispose();
+    _postalCodeController.dispose();
+    _landlinePhoneController.dispose();
+    _mobilePhoneController.dispose();
     _emailController.dispose();
-    _observacoesController.dispose();
+    _notesController.dispose();
     super.dispose();
   }
 
@@ -99,7 +99,7 @@ class _CustomerFormPageState extends ConsumerState<CustomerFormPage> {
     );
   }
 
-  String? _validateCpf(String? value) {
+  String? _validateTaxId(String? value) {
     if (_isReadOnly || value == null || value.trim().isEmpty) return null;
     return CpfValidator.isValid(value) ? null : 'CPF inválido';
   }
@@ -128,36 +128,36 @@ class _CustomerFormPageState extends ConsumerState<CustomerFormPage> {
     final current = widget.customer;
     final customerToSave = (_currentMode.isEditing && current != null)
         ? current.copyWith(
-            nome: _nomeController.text.trim(),
-            apelido: _optionalValue(_apelidoController),
-            cpf: _optionalValue(_cpfController),
-            rua: _optionalValue(_ruaController),
-            numero: _optionalValue(_numeroController),
-            complemento: _optionalValue(_complementoController),
-            bairro: _optionalValue(_bairroController),
+            name: _nameController.text.trim(),
+            nickname: _optionalValue(_nicknameController),
+            taxId: _optionalValue(_taxIdController),
+            address: _optionalValue(_addressController),
+            addressNumber: _optionalValue(_addressNumberController),
+            addressComplement: _optionalValue(_addressComplementController),
+            neighborhood: _optionalValue(_neighborhoodController),
             cityId: _selectedCityId,
-            cep: _optionalValue(_cepController),
-            telefoneFixo: _optionalValue(_telefoneFixoController),
-            celular: _optionalValue(_celularController),
+            postalCode: _optionalValue(_postalCodeController),
+            landlinePhone: _optionalValue(_landlinePhoneController),
+            mobilePhone: _optionalValue(_mobilePhoneController),
             email: _optionalValue(_emailController),
-            observacoes: _optionalValue(_observacoesController),
-            isAtivo: _isAtivo,
+            notes: _optionalValue(_notesController),
+            isActive: _isActive,
           )
         : CustomerEntity.createNew(
-            nome: _nomeController.text.trim(),
-            apelido: _optionalValue(_apelidoController),
-            cpf: _optionalValue(_cpfController),
-            rua: _optionalValue(_ruaController),
-            numero: _optionalValue(_numeroController),
-            complemento: _optionalValue(_complementoController),
-            bairro: _optionalValue(_bairroController),
+            name: _nameController.text.trim(),
+            nickname: _optionalValue(_nicknameController),
+            taxId: _optionalValue(_taxIdController),
+            address: _optionalValue(_addressController),
+            addressNumber: _optionalValue(_addressNumberController),
+            addressComplement: _optionalValue(_addressComplementController),
+            neighborhood: _optionalValue(_neighborhoodController),
             cityId: _selectedCityId,
-            cep: _optionalValue(_cepController),
-            telefoneFixo: _optionalValue(_telefoneFixoController),
-            celular: _optionalValue(_celularController),
+            postalCode: _optionalValue(_postalCodeController),
+            landlinePhone: _optionalValue(_landlinePhoneController),
+            mobilePhone: _optionalValue(_mobilePhoneController),
             email: _optionalValue(_emailController),
-            observacoes: _optionalValue(_observacoesController),
-            isAtivo: _isAtivo,
+            notes: _optionalValue(_notesController),
+            isActive: _isActive,
           );
     await ref.read(customerFormProvider.notifier).saveCustomer(customerToSave);
   }
@@ -255,11 +255,11 @@ class _CustomerFormPageState extends ConsumerState<CustomerFormPage> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             AppFormStatusCard(
-              value: _isAtivo,
+              value: _isActive,
               readOnly: _isReadOnly,
               title: 'Status do Cliente',
-              subtitle: 'Este cliente está ${_isAtivo ? 'ativo' : 'inativo'}.',
-              onChanged: (value) => setState(() => _isAtivo = value),
+              subtitle: 'Este cliente está ${_isActive ? 'ativo' : 'inativo'}.',
+              onChanged: (value) => setState(() => _isActive = value),
               onReadOnlyTap: _requestEdit,
             ),
             const SizedBox(height: 16),
@@ -269,7 +269,7 @@ class _CustomerFormPageState extends ConsumerState<CustomerFormPage> {
               child: Column(
                 children: [
                   AppFormTextField(
-                    controller: _nomeController,
+                    controller: _nameController,
                     label: 'Nome',
                     readOnly: _isReadOnly,
                     onReadOnlyTap: _requestEdit,
@@ -279,24 +279,24 @@ class _CustomerFormPageState extends ConsumerState<CustomerFormPage> {
                   ),
                   const SizedBox(height: 12),
                   AppFormTextField(
-                    controller: _apelidoController,
+                    controller: _nicknameController,
                     label: 'Apelido',
                     readOnly: _isReadOnly,
                     onReadOnlyTap: _requestEdit,
                   ),
                   const SizedBox(height: 12),
                   AppFormTextField(
-                    controller: _cpfController,
+                    controller: _taxIdController,
                     label: 'CPF',
                     readOnly: _isReadOnly,
                     onReadOnlyTap: _requestEdit,
                     keyboardType: TextInputType.number,
                     inputFormatters: [CpfInputFormatter()],
-                    validator: _validateCpf,
+                    validator: _validateTaxId,
                   ),
                   const SizedBox(height: 12),
                   AppFormTextField(
-                    controller: _observacoesController,
+                    controller: _notesController,
                     label: 'Observações',
                     readOnly: _isReadOnly,
                     onReadOnlyTap: _requestEdit,
@@ -316,7 +316,7 @@ class _CustomerFormPageState extends ConsumerState<CustomerFormPage> {
                       Expanded(
                         flex: 3,
                         child: AppFormTextField(
-                          controller: _ruaController,
+                          controller: _addressController,
                           label: 'Rua',
                           readOnly: _isReadOnly,
                           onReadOnlyTap: _requestEdit,
@@ -325,7 +325,7 @@ class _CustomerFormPageState extends ConsumerState<CustomerFormPage> {
                       const SizedBox(width: 12),
                       Expanded(
                         child: AppFormTextField(
-                          controller: _numeroController,
+                          controller: _addressNumberController,
                           label: 'Nº',
                           readOnly: _isReadOnly,
                           onReadOnlyTap: _requestEdit,
@@ -337,14 +337,14 @@ class _CustomerFormPageState extends ConsumerState<CustomerFormPage> {
                   ),
                   const SizedBox(height: 12),
                   AppFormTextField(
-                    controller: _complementoController,
+                    controller: _addressComplementController,
                     label: 'Complemento',
                     readOnly: _isReadOnly,
                     onReadOnlyTap: _requestEdit,
                   ),
                   const SizedBox(height: 12),
                   AppFormTextField(
-                    controller: _bairroController,
+                    controller: _neighborhoodController,
                     label: 'Bairro',
                     readOnly: _isReadOnly,
                     onReadOnlyTap: _requestEdit,
@@ -353,7 +353,7 @@ class _CustomerFormPageState extends ConsumerState<CustomerFormPage> {
                   _buildCityField(),
                   const SizedBox(height: 12),
                   AppFormTextField(
-                    controller: _cepController,
+                    controller: _postalCodeController,
                     label: 'CEP',
                     readOnly: _isReadOnly,
                     onReadOnlyTap: _requestEdit,
@@ -370,7 +370,7 @@ class _CustomerFormPageState extends ConsumerState<CustomerFormPage> {
               child: Column(
                 children: [
                   AppFormTextField(
-                    controller: _telefoneFixoController,
+                    controller: _landlinePhoneController,
                     label: 'Telefone Fixo',
                     readOnly: _isReadOnly,
                     onReadOnlyTap: _requestEdit,
@@ -379,7 +379,7 @@ class _CustomerFormPageState extends ConsumerState<CustomerFormPage> {
                   ),
                   const SizedBox(height: 12),
                   AppFormTextField(
-                    controller: _celularController,
+                    controller: _mobilePhoneController,
                     label: 'Celular',
                     readOnly: _isReadOnly,
                     onReadOnlyTap: _requestEdit,
