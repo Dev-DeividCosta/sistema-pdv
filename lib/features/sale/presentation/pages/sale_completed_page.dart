@@ -106,8 +106,8 @@ class _SaleCompletedPageState extends State<SaleCompletedPage> {
               data: widget.draft.items.map((item) => [
                 item.productName,
                 '${item.quantity}',
-                money(item.unitPriceCentavos),
-                money(item.totalCentavos)
+                money(item.unitPriceCents),
+                money(item.totalCents)
               ]).toList(),
               headerStyle: pw.TextStyle(fontWeight: pw.FontWeight.bold),
               cellPadding: const pw.EdgeInsets.all(6),
@@ -119,17 +119,17 @@ class _SaleCompletedPageState extends State<SaleCompletedPage> {
               child: pw.Column(
                 crossAxisAlignment: pw.CrossAxisAlignment.end,
                 children: [
-                  pw.Text('Subtotal: ${money(widget.draft.subtotalCentavos)}'),
-                  pw.Text('Desconto: ${money(widget.draft.discountCentavos)}'),
+                  pw.Text('Subtotal: ${money(widget.draft.subtotalCents)}'),
+                  pw.Text('Desconto: ${money(widget.draft.discountCents)}'),
                   pw.Text(
-                    'Total: ${money(widget.draft.totalCentavos)}',
+                    'Total: ${money(widget.draft.totalCents)}',
                     style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold),
                   ),
-                  if (widget.draft.entryCentavos > 0) ...[
-                    pw.Text('Entrada paga no ato: ${money(widget.draft.entryCentavos)}'),
+                  if (widget.draft.entryCents > 0) ...[
+                    pw.Text('Entrada paga no ato: ${money(widget.draft.entryCents)}'),
                     pw.Text(
                       'Saldo em ${widget.draft.installments} parcela(s): '
-                      '${money(widget.draft.totalCentavos - widget.draft.entryCentavos)}',
+                      '${money(widget.draft.totalCents - widget.draft.entryCents)}',
                     ),
                   ],
                   if (widget.draft.paymentMethod != null) pw.Text('Pagamento: ${widget.draft.paymentMethod}'),

@@ -102,7 +102,7 @@ class SupabaseConnector extends PowerSyncBackendConnector {
   ) {
     final data = <String, dynamic>{...?source};
 
-    for (final field in const ['created_at', 'updated_at']) {
+    for (final field in const ['created_at', 'updated_at', 'sold_at', 'paid_at']) {
       final value = data[field];
       if (value is num) {
         data[field] = DateTime.fromMillisecondsSinceEpoch(

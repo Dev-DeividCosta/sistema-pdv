@@ -66,7 +66,7 @@ class _CustomerPurchaseHistoryPageState
     final filtered = customerSales.where(_matches).toList(growable: false);
     final totalPurchased = customerSales
         .where((sale) => sale.saleStatus == SaleStatus.paid)
-        .fold<int>(0, (sum, sale) => sum + sale.totalCentavos);
+        .fold<int>(0, (sum, sale) => sum + sale.totalCents);
 
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 120),
@@ -270,7 +270,7 @@ class _CustomerPurchaseHistoryPageState
                     ),
                   ),
                   Text(
-                    _money(sale.totalCentavos),
+                    _money(sale.totalCents),
                     style: const TextStyle(
                       color: Colors.white,
                       fontWeight: FontWeight.w900,
@@ -408,8 +408,8 @@ class _CustomerPurchaseHistoryPageState
     );
   }
 
-  String _money(int centavos) =>
-      'R\$ ${(centavos / 100).toStringAsFixed(2).replaceAll('.', ',')}';
+  String _money(int cents) =>
+      'R\$ ${(cents / 100).toStringAsFixed(2).replaceAll('.', ',')}';
 
   String _shortId(String id) => id.length > 8 ? id.substring(0, 8) : id;
 

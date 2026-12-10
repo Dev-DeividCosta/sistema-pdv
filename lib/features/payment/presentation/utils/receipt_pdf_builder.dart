@@ -54,8 +54,8 @@ class ReceiptPdfBuilder {
                   .map((item) => [
                         item.productName,
                         '${item.quantity}',
-                        _money(item.unitPriceCentavos),
-                        _money(item.totalCentavos),
+                        _money(item.unitPriceCents),
+                        _money(item.totalCents),
                       ])
                   .toList(),
               headerStyle: pw.TextStyle(fontWeight: pw.FontWeight.bold),
@@ -67,17 +67,17 @@ class ReceiptPdfBuilder {
               child: pw.Column(
                 crossAxisAlignment: pw.CrossAxisAlignment.end,
                 children: [
-                  pw.Text('Subtotal: ${_money(sale.subtotalCentavos)}'),
-                  pw.Text('Desconto: ${_money(sale.discountCentavos)}'),
+                  pw.Text('Subtotal: ${_money(sale.subtotalCents)}'),
+                  pw.Text('Desconto: ${_money(sale.discountCents)}'),
                   pw.Text(
-                    'Total da compra: ${_money(sale.totalCentavos)}',
+                    'Total da compra: ${_money(sale.totalCents)}',
                     style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold),
                   ),
-                  if (sale.entryCentavos > 0) ...[
-                    pw.Text('Entrada paga no ato: ${_money(sale.entryCentavos)}'),
+                  if (sale.entryCents > 0) ...[
+                    pw.Text('Entrada paga no ato: ${_money(sale.entryCents)}'),
                     pw.Text(
                       'Saldo em ${sale.installments} parcela(s): '
-                      '${_money(sale.totalCentavos - sale.entryCentavos)}',
+                      '${_money(sale.totalCents - sale.entryCents)}',
                     ),
                   ],
                   if (sale.paymentMethod != null)
@@ -113,7 +113,7 @@ class ReceiptPdfBuilder {
     EmployeeEntity? collector,
   }) async {
     final pdf = pw.Document();
-    final remaining = sale.totalCentavos - totalPaidAfterPayment;
+    final remaining = sale.totalCents - totalPaidAfterPayment;
 
     pdf.addPage(
       pw.Page(
@@ -152,8 +152,8 @@ class ReceiptPdfBuilder {
                   .map((item) => [
                         item.productName,
                         '${item.quantity}',
-                        _money(item.unitPriceCentavos),
-                        _money(item.totalCentavos),
+                        _money(item.unitPriceCents),
+                        _money(item.totalCents),
                       ])
                   .toList(),
               headerStyle: pw.TextStyle(fontWeight: pw.FontWeight.bold),
@@ -165,10 +165,10 @@ class ReceiptPdfBuilder {
               child: pw.Column(
                 crossAxisAlignment: pw.CrossAxisAlignment.end,
                 children: [
-                  pw.Text('Subtotal: ${_money(sale.subtotalCentavos)}'),
-                  pw.Text('Desconto: ${_money(sale.discountCentavos)}'),
-                  pw.Text('Total da compra: ${_money(sale.totalCentavos)}'),
-                  pw.Text('Pagou agora: ${_money(payment.amountCentavos)}'),
+                  pw.Text('Subtotal: ${_money(sale.subtotalCents)}'),
+                  pw.Text('Desconto: ${_money(sale.discountCents)}'),
+                  pw.Text('Total da compra: ${_money(sale.totalCents)}'),
+                  pw.Text('Pagou agora: ${_money(payment.amountCents)}'),
                   pw.Text('Total pago: ${_money(totalPaidAfterPayment)}'),
                   pw.Text(
                     'Faltam: ${_money(remaining)}',

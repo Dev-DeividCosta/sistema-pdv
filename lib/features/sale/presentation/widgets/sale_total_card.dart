@@ -1,17 +1,17 @@
 import 'package:flutter/material.dart';
 
 class SaleTotalCard extends StatelessWidget {
-  final int subtotalCentavos;
-  final int discountCentavos;
-  final int totalCentavos;
-  final int entryCentavos;
+  final int subtotalCents;
+  final int discountCents;
+  final int totalCents;
+  final int entryCents;
 
   const SaleTotalCard({
     super.key,
-    required this.subtotalCentavos,
-    required this.discountCentavos,
-    required this.totalCentavos,
-    this.entryCentavos = 0,
+    required this.subtotalCents,
+    required this.discountCents,
+    required this.totalCents,
+    this.entryCents = 0,
   });
 
   @override
@@ -24,10 +24,10 @@ class SaleTotalCard extends StatelessWidget {
       ),
       child: Column(
         children: [
-          _line('Subtotal', subtotalCentavos),
-          if (discountCentavos > 0) ...[
+          _line('Subtotal', subtotalCents),
+          if (discountCents > 0) ...[
             const SizedBox(height: 6),
-            _line('Desconto', -discountCentavos),
+            _line('Desconto', -discountCents),
           ],
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 12),
@@ -45,7 +45,7 @@ class SaleTotalCard extends StatelessWidget {
                 ),
               ),
               Text(
-                _money(totalCentavos),
+                _money(totalCents),
                 style: const TextStyle(
                   color: Colors.white,
                   fontSize: 22,
@@ -54,13 +54,13 @@ class SaleTotalCard extends StatelessWidget {
               ),
             ],
           ),
-          if (entryCentavos > 0) ...[
+          if (entryCents > 0) ...[
             const SizedBox(height: 10),
-            _line('Entrada paga no ato', entryCentavos),
+            _line('Entrada paga no ato', entryCents),
             const SizedBox(height: 4),
             _line(
               'Saldo a parcelar',
-              (totalCentavos - entryCentavos).clamp(0, totalCentavos).toInt(),
+              (totalCents - entryCents).clamp(0, totalCents).toInt(),
             ),
           ],
         ],
@@ -68,19 +68,19 @@ class SaleTotalCard extends StatelessWidget {
     );
   }
 
-  Widget _line(String label, int centavos) {
+  Widget _line(String label, int cents) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Text(label, style: const TextStyle(color: Colors.white70)),
-        Text(_money(centavos), style: const TextStyle(color: Colors.white)),
+        Text(_money(cents), style: const TextStyle(color: Colors.white)),
       ],
     );
   }
 
-  String _money(int centavos) {
-    final signal = centavos < 0 ? '-' : '';
-    final value = (centavos.abs() / 100).toStringAsFixed(2).replaceAll('.', ',');
+  String _money(int cents) {
+    final signal = cents < 0 ? '-' : '';
+    final value = (cents.abs() / 100).toStringAsFixed(2).replaceAll('.', ',');
     return '${signal}R\$ $value';
   }
 }

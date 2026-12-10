@@ -13,25 +13,25 @@ class CompleteSaleUseCase {
     if (draft.items.any((item) => item.quantity <= 0)) {
       throw Exception('A quantidade de cada item deve ser maior que zero.');
     }
-    if (draft.items.any((item) => item.unitPriceCentavos < 0)) {
+    if (draft.items.any((item) => item.unitPriceCents < 0)) {
       throw Exception('O preço dos itens não pode ser negativo.');
     }
     if (draft.installments <= 0) {
       throw Exception('A quantidade de parcelas deve ser maior que zero.');
     }
-    if (draft.discountCentavos < 0) {
+    if (draft.discountCents < 0) {
       throw Exception('O desconto não pode ser negativo.');
     }
-    if (draft.discountCentavos > draft.subtotalCentavos) {
+    if (draft.discountCents > draft.subtotalCents) {
       throw Exception('O desconto não pode ser maior que o subtotal.');
     }
-    if (draft.entryCentavos < 0) {
+    if (draft.entryCents < 0) {
       throw Exception('O valor da entrada não pode ser negativo.');
     }
-    if (draft.entryCentavos > draft.totalCentavos) {
+    if (draft.entryCents > draft.totalCents) {
       throw Exception('O valor da entrada não pode ser maior que o total da venda.');
     }
-    if (draft.totalCentavos < 0) {
+    if (draft.totalCents < 0) {
       throw Exception('O total da venda não pode ser negativo.');
     }
 

@@ -1,5 +1,6 @@
 import '../../domain/entities/sale.dart';
 import '../../domain/entities/sale_status.dart';
+import '../../../../core/utils/uuid_generator.dart';
 
 class SaleItemModel {
   final String id;
@@ -7,8 +8,8 @@ class SaleItemModel {
   final String productId;
   final String productName;
   final int quantity;
-  final int unitPriceCentavos;
-  final int totalCentavos;
+  final int unitPriceCents;
+  final int totalCents;
 
   const SaleItemModel({
     required this.id,
@@ -16,8 +17,8 @@ class SaleItemModel {
     required this.productId,
     required this.productName,
     required this.quantity,
-    required this.unitPriceCentavos,
-    required this.totalCentavos,
+    required this.unitPriceCents,
+    required this.totalCents,
   });
 
   factory SaleItemModel.fromDraft(String saleId, SaleItemDraft item) {
@@ -27,8 +28,8 @@ class SaleItemModel {
       productId: item.productId,
       productName: item.productName,
       quantity: item.quantity,
-      unitPriceCentavos: item.unitPriceCentavos,
-      totalCentavos: item.totalCentavos,
+      unitPriceCents: item.unitPriceCents,
+      totalCents: item.totalCents,
     );
   }
 
@@ -39,8 +40,8 @@ class SaleItemModel {
       productId: productId,
       productName: productName,
       quantity: quantity,
-      unitPriceCentavos: unitPriceCentavos,
-      totalCentavos: totalCentavos,
+      unitPriceCents: unitPriceCents,
+      totalCents: totalCents,
     );
   }
 }
@@ -52,10 +53,10 @@ class SaleModel {
   final String status;
   final String? paymentMethod;
   final int installments;
-  final int subtotalCentavos;
-  final int discountCentavos;
-  final int totalCentavos;
-  final int entryCentavos;
+  final int subtotalCents;
+  final int discountCents;
+  final int totalCents;
+  final int entryCents;
   final String? entryPaymentMethodId;
   final DateTime soldAt;
   final DateTime createdAt;
@@ -68,10 +69,10 @@ class SaleModel {
     required this.status,
     this.paymentMethod,
     required this.installments,
-    required this.subtotalCentavos,
-    required this.discountCentavos,
-    required this.totalCentavos,
-    this.entryCentavos = 0,
+    required this.subtotalCents,
+    required this.discountCents,
+    required this.totalCents,
+    this.entryCents = 0,
     this.entryPaymentMethodId,
     required this.soldAt,
     required this.createdAt,
@@ -79,21 +80,21 @@ class SaleModel {
   });
 
   factory SaleModel.fromDraft(SaleDraft draft) {
-    final saleId = draft.id ?? DateTime.now().microsecondsSinceEpoch.toString();
+    final saleId = draft.id ?? generateUuidV4();
     return SaleModel(
       id: saleId,
       customerId: draft.customerId,
       employeeId: draft.employeeId,
-      status: draft.totalCentavos > 0 &&
-              draft.entryCentavos >= draft.totalCentavos
+      status: draft.totalCents > 0 &&
+              draft.entryCents >= draft.totalCents
           ? SaleStatus.paid.value
           : SaleStatus.pending.value,
       paymentMethod: draft.paymentMethod,
       installments: draft.installments,
-      subtotalCentavos: draft.subtotalCentavos,
-      discountCentavos: draft.discountCentavos,
-      totalCentavos: draft.totalCentavos,
-      entryCentavos: draft.entryCentavos,
+      subtotalCents: draft.subtotalCents,
+      discountCents: draft.discountCents,
+      totalCents: draft.totalCents,
+      entryCents: draft.entryCents,
       entryPaymentMethodId: draft.entryPaymentMethodId,
       soldAt: draft.soldAt,
       createdAt: DateTime.now().toUtc(),
@@ -111,10 +112,10 @@ class SaleModel {
       status: SaleStatus.normalizeValue(status),
       paymentMethod: paymentMethod,
       installments: installments,
-      subtotalCentavos: subtotalCentavos,
-      discountCentavos: discountCentavos,
-      totalCentavos: totalCentavos,
-      entryCentavos: entryCentavos,
+      subtotalCents: subtotalCents,
+      discountCents: discountCents,
+      totalCents: totalCents,
+      entryCents: entryCents,
       soldAt: soldAt,
       createdAt: createdAt,
       items: items.map((item) => item.toEntity()).toList(growable: false),

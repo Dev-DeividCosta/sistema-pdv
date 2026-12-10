@@ -1,195 +1,190 @@
-import 'dart:async';
-
 import 'package:drift/drift.dart';
+import 'package:powersync/powersync.dart';
 
 import '../../../../app/database/app_database.dart';
+import '../../../../core/utils/uuid_generator.dart';
 import '../../../payment/domain/entities/payment.dart';
-import '../models/sale_model.dart';
 import '../../domain/entities/sale_status.dart';
+import '../models/sale_model.dart';
 
 class SaleLocalDataSource {
   final AppDatabase _db;
-  final StreamController<void> _saleChanges =
-      StreamController<void>.broadcast();
+  final PowerSyncDatabase _powerSyncDb;
 
-  SaleLocalDataSource(this._db);
+  SaleLocalDataSource(this._db, this._powerSyncDb);
+
+  static const _saleSelect = '''
+    SELECT s.id, s.customer_id, s.employee_id, s.status, s.payment_method,
+           s.installments, s.subtotal_cents, s.discount_cents, s.total_cents,
+           COALESCE((
+             SELECT SUM(p.amount_cents)
+             FROM sale_payments p
+             WHERE p.sale_id = s.id
+               AND p.payment_type = 'down_payment'
+               AND p.payment_status = 'completed'
+           ), 0) AS entry_cents,
+           s.sold_at, s.created_at,
+           (SELECT COUNT(*) FROM sale_items si WHERE si.sale_id = s.id) AS item_count
+    FROM sales s
+  ''';
 
   Stream<List<SaleProductModel>> watchActiveProducts() {
-    return (_db.select(_db.products)
-          ..where((table) => table.isActive.equals(true))
-          ..orderBy([
-            (table) => OrderingTerm(expression: table.name),
-          ]))
-        .watch()
+    return _powerSyncDb
+        .watch(
+          '''
+          SELECT id, name, barcode, sale_price, stock_quantity, is_active
+          FROM products
+          WHERE COALESCE(is_active, 0) <> 0
+            AND COALESCE(is_deleted, 0) = 0
+          ORDER BY lower(name)
+          ''',
+          triggerOnTables: const ['products'],
+        )
         .map(
           (rows) => rows
               .map(
                 (row) => SaleProductModel(
-                  id: row.id,
-                  name: row.name,
-                  barcode: row.barcode,
-                  salePrice: row.salePrice,
-                  stockQuantity: row.stockQuantity,
-                  isActive: row.isActive,
+                  id: row['id'] as String,
+                  name: row['name'] as String,
+                  barcode: row['barcode'] as String?,
+                  salePrice: _asDouble(row['sale_price']),
+                  stockQuantity: _asInt(row['stock_quantity']),
+                  isActive: _asBool(row['is_active']),
                 ),
               )
               .toList(growable: false),
         );
   }
 
-  Stream<List<SaleModel>> watchSaleHistory() async* {
-    await _db.ensureSalesTables();
-    yield await getSaleHistory();
-    yield* _saleChanges.stream.asyncMap((_) => getSaleHistory());
+  Stream<List<SaleModel>> watchSaleHistory() {
+    return _powerSyncDb
+        .watch(
+          '''$_saleSelect
+          WHERE COALESCE(s.is_deleted, 0) = 0
+          ORDER BY s.sold_at DESC, s.created_at DESC
+          ''',
+          triggerOnTables: const ['sales', 'sale_items', 'sale_payments'],
+        )
+        .asyncMap(_mapSaleRows);
+  }
+
+  Stream<SaleModel> watchSaleById(String id) {
+    return _powerSyncDb
+        .watch(
+          '''$_saleSelect
+          WHERE s.id = ? AND COALESCE(s.is_deleted, 0) = 0
+          LIMIT 1
+          ''',
+          parameters: [id],
+          triggerOnTables: const ['sales', 'sale_items', 'sale_payments'],
+        )
+        .asyncMap((rows) async {
+          if (rows.isEmpty) throw StateError('Venda não encontrada.');
+          return _mapSale(rows.first);
+        });
   }
 
   Future<List<SaleModel>> getSaleHistory() async {
-    await _db.ensureSalesTables();
-    final rows = await _db
-        .customSelect(
-          '''
-          SELECT sales.id, sales.customer_id, sales.employee_id, sales.status,
-                 sales.payment_method, sales.installments, sales.subtotal_centavos,
-                 sales.discount_centavos, sales.total_centavos,
-                 COALESCE((
-                   SELECT SUM(p.amount_centavos)
-                   FROM sale_payments p
-                   WHERE p.sale_id = sales.id
-                     AND p.id LIKE 'entry-%'
-                     AND p.payment_status = 'pagamento_concluido'
-                 ), 0) AS entry_centavos,
-                 sales.sold_at, sales.created_at
-          FROM sales
-          WHERE sales.is_deleted = 0
-          ORDER BY sales.sold_at DESC, sales.created_at DESC
-          ''',
-        )
-        .get();
+    final rows = await _powerSyncDb.getAll('''
+      $_saleSelect
+      WHERE COALESCE(s.is_deleted, 0) = 0
+      ORDER BY s.sold_at DESC, s.created_at DESC
+    ''');
+    return _mapSaleRows(rows);
+  }
 
+  Future<SaleModel> getSaleById(String id) async {
+    final rows = await _powerSyncDb.getAll(
+      '''$_saleSelect
+      WHERE s.id = ? AND COALESCE(s.is_deleted, 0) = 0
+      LIMIT 1
+      ''',
+      [id],
+    );
+    if (rows.isEmpty) throw StateError('Venda não encontrada.');
+    return _mapSale(rows.first);
+  }
+
+  Future<List<SaleModel>> _mapSaleRows(Iterable<Map<String, dynamic>> rows) async {
     final sales = <SaleModel>[];
     for (final row in rows) {
-      final saleId = row.read<String>('id');
-      sales.add(
-        SaleModel(
-          id: saleId,
-          customerId: row.readNullable<String>('customer_id'),
-          employeeId: row.readNullable<String>('employee_id'),
-          status: SaleStatus.normalizeValue(row.read<String>('status')),
-          paymentMethod: row.readNullable<String>('payment_method'),
-          installments: row.read<int>('installments'),
-          subtotalCentavos: row.read<int>('subtotal_centavos'),
-          discountCentavos: row.read<int>('discount_centavos'),
-          totalCentavos: row.read<int>('total_centavos'),
-          entryCentavos: row.read<int>('entry_centavos'),
-          soldAt: DateTime.parse(row.read<String>('sold_at')).toLocal(),
-          createdAt: DateTime.parse(row.read<String>('created_at')).toLocal(),
-          items: await _getSaleItems(saleId),
-        ),
-      );
+      sales.add(await _mapSale(row));
     }
     return sales;
   }
 
-  Future<SaleModel> getSaleById(String id) async {
-    await _db.ensureSalesTables();
-    final rows = await _db
-        .customSelect(
-          '''
-          SELECT sales.id, sales.customer_id, sales.employee_id, sales.status,
-                 sales.payment_method, sales.installments, sales.subtotal_centavos,
-                 sales.discount_centavos, sales.total_centavos,
-                 COALESCE((
-                   SELECT SUM(p.amount_centavos)
-                   FROM sale_payments p
-                   WHERE p.sale_id = sales.id
-                     AND p.id LIKE 'entry-%'
-                     AND p.payment_status = 'pagamento_concluido'
-                 ), 0) AS entry_centavos,
-                 sales.sold_at, sales.created_at
-          FROM sales
-          WHERE sales.id = ? AND sales.is_deleted = 0
-          LIMIT 1
-          ''',
-          variables: [Variable<String>(id)],
-        )
-        .get();
-
-    if (rows.isEmpty) {
-      throw Exception('Venda não encontrada.');
-    }
-
-    final row = rows.first;
+  Future<SaleModel> _mapSale(Map<String, dynamic> row) async {
+    final id = row['id'] as String;
     return SaleModel(
-      id: row.read<String>('id'),
-      customerId: row.readNullable<String>('customer_id'),
-      employeeId: row.readNullable<String>('employee_id'),
-      status: SaleStatus.normalizeValue(row.read<String>('status')),
-      paymentMethod: row.readNullable<String>('payment_method'),
-      installments: row.read<int>('installments'),
-      subtotalCentavos: row.read<int>('subtotal_centavos'),
-      discountCentavos: row.read<int>('discount_centavos'),
-      totalCentavos: row.read<int>('total_centavos'),
-      entryCentavos: row.read<int>('entry_centavos'),
-      soldAt: DateTime.parse(row.read<String>('sold_at')).toLocal(),
-      createdAt: DateTime.parse(row.read<String>('created_at')).toLocal(),
+      id: id,
+      customerId: row['customer_id'] as String?,
+      employeeId: row['employee_id'] as String?,
+      status: SaleStatus.normalizeValue('${row['status']}'),
+      paymentMethod: row['payment_method'] as String?,
+      installments: _asInt(row['installments']),
+      subtotalCents: _asInt(row['subtotal_cents']),
+      discountCents: _asInt(row['discount_cents']),
+      totalCents: _asInt(row['total_cents']),
+      entryCents: _asInt(row['entry_cents']),
+      soldAt: DateTime.parse('${row['sold_at']}').toLocal(),
+      createdAt: DateTime.parse('${row['created_at']}').toLocal(),
       items: await _getSaleItems(id),
     );
   }
 
   Future<List<SaleItemModel>> _getSaleItems(String saleId) async {
-    final rows = await _db
-        .customSelect(
-          '''
-          SELECT id, sale_id, product_id, product_name, quantity,
-                 unit_price_centavos, total_centavos
-          FROM sale_items
-          WHERE sale_id = ?
-          ORDER BY rowid
-          ''',
-          variables: [Variable<String>(saleId)],
-        )
-        .get();
+    final rows = await _powerSyncDb.getAll(
+      '''
+      SELECT id, sale_id, product_id, product_name, quantity,
+             unit_price_cents, total_cents
+      FROM sale_items
+      WHERE sale_id = ?
+      ORDER BY line_number, id
+      ''',
+      [saleId],
+    );
 
     return rows
         .map(
           (row) => SaleItemModel(
-            id: row.read<String>('id'),
-            saleId: row.read<String>('sale_id'),
-            productId: row.read<String>('product_id'),
-            productName: row.read<String>('product_name'),
-            quantity: row.read<int>('quantity'),
-            unitPriceCentavos: row.read<int>('unit_price_centavos'),
-            totalCentavos: row.read<int>('total_centavos'),
+            id: row['id'] as String,
+            saleId: row['sale_id'] as String,
+            productId: row['product_id'] as String,
+            productName: row['product_name'] as String,
+            quantity: _asInt(row['quantity']),
+            unitPriceCents: _asInt(row['unit_price_cents']),
+            totalCents: _asInt(row['total_cents']),
           ),
         )
         .toList(growable: false);
   }
 
   Future<void> completeSale(SaleModel sale) async {
-    await _db.ensureSalesTables();
     await _db.transaction(() async {
       await _db.customInsert(
         '''
         INSERT INTO sales (
-          id, customer_id, employee_id, status, installments, subtotal_centavos,
-          discount_centavos, total_centavos, sold_at, created_at, is_deleted
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)
+          id, customer_id, employee_id, status, payment_method, installments,
+          subtotal_cents, discount_cents, total_cents, sold_at, created_at, is_deleted
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)
         ''',
         variables: [
           Variable<String>(sale.id),
           Variable<String>(sale.customerId),
           Variable<String>(sale.employeeId),
           Variable<String>(sale.status),
+          Variable<String>(sale.paymentMethod),
           Variable<int>(sale.installments),
-          Variable<int>(sale.subtotalCentavos),
-          Variable<int>(sale.discountCentavos),
-          Variable<int>(sale.totalCentavos),
+          Variable<int>(sale.subtotalCents),
+          Variable<int>(sale.discountCents),
+          Variable<int>(sale.totalCents),
           Variable<String>(sale.soldAt.toUtc().toIso8601String()),
           Variable<String>(sale.createdAt.toUtc().toIso8601String()),
         ],
       );
 
-      for (final item in sale.items) {
+      for (var index = 0; index < sale.items.length; index++) {
+        final item = sale.items[index];
         final product = await (_db.select(_db.products)
               ..where((table) => table.id.equals(item.productId)))
             .getSingleOrNull();
@@ -200,7 +195,6 @@ class SaleLocalDataSource {
             '(ID: ${item.productId}).',
           );
         }
-
         if (product.stockQuantity < item.quantity) {
           throw Exception(
             'Estoque insuficiente para o produto ${item.productName}. '
@@ -212,9 +206,7 @@ class SaleLocalDataSource {
               ..where((table) => table.id.equals(item.productId)))
             .write(
           ProductsCompanion(
-            stockQuantity: Value(
-              product.stockQuantity - item.quantity,
-            ),
+            stockQuantity: Value(product.stockQuantity - item.quantity),
             updatedAt: Value(DateTime.now()),
           ),
         );
@@ -222,9 +214,9 @@ class SaleLocalDataSource {
         await _db.customInsert(
           '''
           INSERT INTO sale_items (
-            id, sale_id, product_id, product_name, quantity,
-            unit_price_centavos, total_centavos
-          ) VALUES (?, ?, ?, ?, ?, ?, ?)
+            id, sale_id, product_id, product_name, quantity, line_number,
+            unit_price_cents, total_cents
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
           ''',
           variables: [
             Variable<String>(item.id),
@@ -232,82 +224,81 @@ class SaleLocalDataSource {
             Variable<String>(item.productId),
             Variable<String>(item.productName),
             Variable<int>(item.quantity),
-            Variable<int>(item.unitPriceCentavos),
-            Variable<int>(item.totalCentavos),
+            Variable<int>(index),
+            Variable<int>(item.unitPriceCents),
+            Variable<int>(item.totalCents),
           ],
         );
       }
 
-      if (sale.entryCentavos > 0) {
+      if (sale.entryCents > 0) {
         await _db.customInsert(
           '''
           INSERT INTO sale_payments (
-            id, sale_id, employee_id, amount_centavos, payment_status,
-            payment_method_id, paid_at, created_at
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            id, sale_id, employee_id, payment_method_id, amount_cents,
+            payment_status, payment_type, paid_at, created_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
           ''',
           variables: [
-            Variable<String>('entry-${sale.id}'),
+            Variable<String>(generateUuidV4()),
             Variable<String>(sale.id),
             Variable<String>(sale.employeeId),
-            Variable<int>(sale.entryCentavos),
-            Variable<String>(PaymentStatus.completed),
             Variable<String>(sale.entryPaymentMethodId),
+            Variable<int>(sale.entryCents),
+            Variable<String>(PaymentStatus.completed),
+            Variable<String>(PaymentType.downPayment),
             Variable<String>(sale.soldAt.toUtc().toIso8601String()),
             Variable<String>(sale.createdAt.toUtc().toIso8601String()),
           ],
         );
       }
     });
-
-    _saleChanges.add(null);
   }
 
   Future<void> updateStatus(String saleId, String status) async {
-    await _db.ensureSalesTables();
     final requested = SaleStatus.fromValue(status);
-    if (requested == SaleStatus.paid) {
-      final rows = await _db.customSelect(
-        '''SELECT s.total_centavos,
-                  COALESCE(SUM(CASE WHEN p.payment_status = ? THEN p.amount_centavos ELSE 0 END), 0) AS paid_centavos
-           FROM sales s LEFT JOIN sale_payments p ON p.sale_id = s.id
-           WHERE s.id = ? AND s.is_deleted = 0 GROUP BY s.id''',
-        variables: [
-          Variable<String>('pagamento_concluido'),
-          Variable<String>(saleId),
-        ],
-      ).get();
-      if (rows.isEmpty) throw Exception('Venda não encontrada.');
-      final total = rows.first.read<int>('total_centavos');
-      final paid = rows.first.read<int>('paid_centavos');
-      if (paid < total) {
-        throw Exception('A venda só pode receber o status “Totalmente pago” após a quitação efetiva do pagamento.');
+    await _db.transaction(() async {
+      if (requested == SaleStatus.paid) {
+        final rows = await _db.customSelect(
+          '''
+          SELECT s.total_cents,
+                 COALESCE(SUM(CASE WHEN p.payment_status = ?
+                                   THEN p.amount_cents ELSE 0 END), 0) AS paid_cents
+          FROM sales s
+          LEFT JOIN sale_payments p ON p.sale_id = s.id
+          WHERE s.id = ? AND COALESCE(s.is_deleted, 0) = 0
+          GROUP BY s.id
+          ''',
+          variables: [
+            Variable<String>(PaymentStatus.completed),
+            Variable<String>(saleId),
+          ],
+        ).get();
+        if (rows.isEmpty) throw StateError('Venda não encontrada.');
+        final total = rows.first.read<int>('total_cents');
+        final paid = rows.first.read<int>('paid_cents');
+        if (paid < total) {
+          throw StateError(
+            'A venda só pode receber o status “Totalmente pago” após a quitação efetiva do pagamento.',
+          );
+        }
       }
-    }
-    await _db.customStatement(
-      'UPDATE sales SET status = ? WHERE id = ? AND is_deleted = 0',
-      [requested.value, saleId],
-    );
-    final exists = await _db.customSelect(
-      'SELECT id FROM sales WHERE id = ? AND is_deleted = 0',
-      variables: [Variable<String>(saleId)],
-    ).get();
-    final updated = exists.length;
-    if (updated == 0) throw Exception('Venda não encontrada.');
-    _saleChanges.add(null);
+
+      final updated = await _db.customUpdate(
+        'UPDATE sales SET status = ? WHERE id = ? AND COALESCE(is_deleted, 0) = 0',
+        variables: [Variable<String>(requested.value), Variable<String>(saleId)],
+      );
+      if (updated == 0) throw StateError('Venda não encontrada.');
+    });
   }
 
   Future<void> deleteSale(String saleId) async {
-    await _db.ensureSalesTables();
-
     await _db.transaction(() async {
       final saleRows = await _db.customSelect(
-        'SELECT id FROM sales WHERE id = ? AND is_deleted = 0 LIMIT 1',
+        'SELECT id FROM sales WHERE id = ? AND COALESCE(is_deleted, 0) = 0 LIMIT 1',
         variables: [Variable<String>(saleId)],
       ).get();
-      if (saleRows.isEmpty) {
-        throw Exception('Venda não encontrada ou já excluída.');
-      }
+      if (saleRows.isEmpty) throw StateError('Venda não encontrada ou já excluída.');
 
       final items = await _db.customSelect(
         '''
@@ -325,8 +316,6 @@ class SaleLocalDataSource {
         final product = await (_db.select(_db.products)
               ..where((table) => table.id.equals(productId)))
             .getSingleOrNull();
-
-        // O produto pode ter sido removido do cadastro depois da venda.
         if (product == null) continue;
 
         await (_db.update(_db.products)
@@ -339,16 +328,27 @@ class SaleLocalDataSource {
         );
       }
 
-      await _db.customStatement(
-        'UPDATE sales SET is_deleted = 1 WHERE id = ? AND is_deleted = 0',
-        [saleId],
+      await _db.customUpdate(
+        'UPDATE sales SET is_deleted = 1 WHERE id = ? AND COALESCE(is_deleted, 0) = 0',
+        variables: [Variable<String>(saleId)],
       );
     });
-
-    _saleChanges.add(null);
   }
 
-  Future<void> dispose() async {
-    await _saleChanges.close();
+  static int _asInt(Object? value) {
+    if (value is num) return value.toInt();
+    return int.tryParse(value?.toString() ?? '') ?? 0;
+  }
+
+  static double _asDouble(Object? value) {
+    if (value is num) return value.toDouble();
+    return double.tryParse(value?.toString() ?? '') ?? 0;
+  }
+
+  static bool _asBool(Object? value) {
+    if (value is bool) return value;
+    if (value is num) return value != 0;
+    final text = value?.toString().toLowerCase();
+    return text == 'true' || text == '1' || text == 't';
   }
 }

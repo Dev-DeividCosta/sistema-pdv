@@ -6,8 +6,9 @@ class PaymentModel {
   final String? employeeId;
   final String? paymentMethodId;
   final String? paymentMethodName;
-  final int amountCentavos;
+  final int amountCents;
   final String paymentStatus;
+  final String paymentType;
   final DateTime paidAt;
   final DateTime createdAt;
 
@@ -17,8 +18,9 @@ class PaymentModel {
     this.employeeId,
     this.paymentMethodId,
     this.paymentMethodName,
-    required this.amountCentavos,
+    required this.amountCents,
     required this.paymentStatus,
+    this.paymentType = PaymentType.regular,
     required this.paidAt,
     required this.createdAt,
   });
@@ -29,8 +31,9 @@ class PaymentModel {
         employeeId: entity.employeeId,
         paymentMethodId: entity.paymentMethodId,
         paymentMethodName: entity.paymentMethodName,
-        amountCentavos: entity.amountCentavos,
+        amountCents: entity.amountCents,
         paymentStatus: entity.paymentStatus,
+        paymentType: entity.paymentType,
         paidAt: entity.paidAt,
         createdAt: entity.createdAt,
       );
@@ -41,8 +44,9 @@ class PaymentModel {
         employeeId: employeeId,
         paymentMethodId: paymentMethodId,
         paymentMethodName: paymentMethodName,
-        amountCentavos: amountCentavos,
-        paymentStatus: paymentStatus,
+        amountCents: amountCents,
+        paymentStatus: PaymentStatus.normalize(paymentStatus),
+        paymentType: paymentType,
         paidAt: paidAt,
         createdAt: createdAt,
       );

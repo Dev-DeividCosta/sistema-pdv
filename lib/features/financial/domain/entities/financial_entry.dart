@@ -1,9 +1,9 @@
 class FinancialEntry {
   final String saleId;
   final String? employeeId;
-  final int amountCentavos;
-  final int paidCentavos;
-  final int pendingCentavos;
+  final int amountCents;
+  final int paidCents;
+  final int pendingCents;
   final DateTime soldAt;
   final String city;
   final String saleStatus;
@@ -16,9 +16,9 @@ class FinancialEntry {
   const FinancialEntry({
     this.saleId = '',
     this.employeeId,
-    required this.amountCentavos,
-    this.paidCentavos = 0,
-    this.pendingCentavos = 0,
+    required this.amountCents,
+    this.paidCents = 0,
+    this.pendingCents = 0,
     required this.soldAt,
     required this.city,
     required this.saleStatus,
@@ -32,9 +32,9 @@ class FinancialEntry {
 
 class FinancialGroup {
   final String label;
-  final int amountCentavos;
-  final int paidCentavos;
-  final int pendingCentavos;
+  final int amountCents;
+  final int paidCents;
+  final int pendingCents;
   final int saleCount;
   final Map<String, int> statusCounts;
   final List<FinancialEntry> sales;
@@ -42,9 +42,9 @@ class FinancialGroup {
 
   const FinancialGroup({
     required this.label,
-    required this.amountCentavos,
-    required this.paidCentavos,
-    required this.pendingCentavos,
+    required this.amountCents,
+    required this.paidCents,
+    required this.pendingCents,
     required this.saleCount,
     required this.statusCounts,
     this.sales = const [],
@@ -55,7 +55,7 @@ class FinancialGroup {
 class FinancialCollection {
   final String paymentId;
   final String saleId;
-  final int amountCentavos;
+  final int amountCents;
   final DateTime paidAt;
   final String customerName;
   final String collectorName;
@@ -65,7 +65,7 @@ class FinancialCollection {
   const FinancialCollection({
     required this.paymentId,
     required this.saleId,
-    required this.amountCentavos,
+    required this.amountCents,
     required this.paidAt,
     required this.customerName,
     this.collectorName = 'Cobrador não informado',
@@ -75,37 +75,37 @@ class FinancialCollection {
 }
 
 class FinancialReport {
-  final int totalCentavos;
-  final int paidCentavos;
-  final int pendingCentavos;
+  final int totalCents;
+  final int paidCents;
+  final int pendingCents;
   final List<FinancialGroup> groups;
   final int saleCount;
   final Map<String, FinancialStatusTotal> statusTotals;
-  final int netTotalCentavos;
-  final int collectedCentavos;
+  final int netTotalCents;
+  final int collectedCents;
 
   const FinancialReport({
-    required this.totalCentavos,
-    required this.paidCentavos,
-    required this.pendingCentavos,
+    required this.totalCents,
+    required this.paidCents,
+    required this.pendingCents,
     required this.groups,
     required this.saleCount,
     required this.statusTotals,
-    this.netTotalCentavos = 0,
-    this.collectedCentavos = 0,
+    this.netTotalCents = 0,
+    this.collectedCents = 0,
   });
 }
 
 class FinancialStatusTotal {
-  final int amountCentavos;
-  final int paidCentavos;
-  final int pendingCentavos;
+  final int amountCents;
+  final int paidCents;
+  final int pendingCents;
   final int saleCount;
 
   const FinancialStatusTotal({
-    required this.amountCentavos,
-    required this.paidCentavos,
-    required this.pendingCentavos,
+    required this.amountCents,
+    required this.paidCents,
+    required this.pendingCents,
     required this.saleCount,
   });
 }

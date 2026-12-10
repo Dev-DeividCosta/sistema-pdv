@@ -26,7 +26,6 @@ class AppDatabase extends _$AppDatabase {
     return MigrationStrategy(
       onCreate: (Migrator m) async {
         await m.createAll();
-        await _createSalesTables();
       },
       onUpgrade: (Migrator m, int from, int to) async {
         if (from < 5) {
@@ -58,11 +57,11 @@ class AppDatabase extends _$AppDatabase {
     );
   }
 
-  /// As vendas permanecem locais neste MVP, mas são criadas no mesmo banco
-  /// para que o fechamento transacional e o histórico sobrevivam ao reinício.
-  /// Garante as tabelas de vendas também quando o arquivo SQLite já existia
-  /// antes da migração 7 ou quando a migração não foi executada pelo executor.
-  Future<void> ensureSalesTables() => _createSalesTables();
+  /// As tabelas de vendas e pagamentos agora são gerenciadas pelo PowerSync.
+  /// Mantém os métodos para compatibilidade com as migrações Drift antigas.
+  Future<void> ensureSalesTables() async {}
+
+  Future<void> ensurePaymentTables() async {}
 
   Future<void> ensureEmployeeVouchersTable() async {
     await ensureEmployeesTable();
@@ -149,79 +148,13 @@ class AppDatabase extends _$AppDatabase {
     ''');
   }
 
-  Future<void> _createSalesTables() async {
-    await customStatement('''
-      CREATE TABLE IF NOT EXISTS sales (
-        id TEXT NOT NULL PRIMARY KEY,
-        customer_id TEXT,
-        employee_id TEXT,
-        status TEXT NOT NULL DEFAULT 'completed',
-        payment_method TEXT,
-        installments INTEGER NOT NULL DEFAULT 1,
-        subtotal_centavos INTEGER NOT NULL DEFAULT 0,
-        discount_centavos INTEGER NOT NULL DEFAULT 0,
-        total_centavos INTEGER NOT NULL DEFAULT 0,
-        sold_at TEXT NOT NULL,
-        created_at TEXT NOT NULL,
-        is_deleted INTEGER NOT NULL DEFAULT 0
-      )
-    ''');
-    try {
-      await customStatement('ALTER TABLE sales ADD COLUMN employee_id TEXT');
-    } catch (_) {
-      // Coluna já existe em bancos criados com a versão atual.
-    }
-    try {
-      await customStatement('ALTER TABLE sales ADD COLUMN installments INTEGER NOT NULL DEFAULT 1');
-    } catch (_) {
-      // Coluna já existe em bancos criados com a versão atual.
-    }
-    await customStatement("UPDATE sales SET status = 'returned' WHERE status IN ('cancelled', 'cancelado')");
-    await customStatement('''
-      CREATE TABLE IF NOT EXISTS sale_items (
-        id TEXT NOT NULL PRIMARY KEY,
-        sale_id TEXT NOT NULL,
-        product_id TEXT NOT NULL,
-        product_name TEXT NOT NULL,
-        quantity INTEGER NOT NULL,
-        unit_price_centavos INTEGER NOT NULL,
-        total_centavos INTEGER NOT NULL
-      )
-    ''');
-    final saleItemColumns = await customSelect('PRAGMA table_info(sale_items)').get();
-    final hasLegacyProductName =
-        saleItemColumns.any((row) => row.read<String>('name') == 'product_nome');
-    final hasProductName =
-        saleItemColumns.any((row) => row.read<String>('name') == 'product_name');
-    if (hasLegacyProductName && !hasProductName) {
-      await customStatement(
-        'ALTER TABLE sale_items RENAME COLUMN product_nome TO product_name',
-      );
-    }
-    await _createPaymentTables();
-  }
+  // As tabelas sales, sale_items e sale_payments são views gerenciadas pelo
+  // PowerSync. As migrações antigas continuam chamando esses métodos sem criar
+  // tabelas físicas que colidiriam com as views sincronizadas.
+  Future<void> _createSalesTables() async {}
 
-  Future<void> ensurePaymentTables() => _createPaymentTables();
+  Future<void> _createPaymentTables() async {}
 
-  Future<void> _createPaymentTables() async {
-    await customStatement('''
-      CREATE TABLE IF NOT EXISTS sale_payments (
-        id TEXT NOT NULL PRIMARY KEY,
-        sale_id TEXT NOT NULL,
-        employee_id TEXT,
-        payment_method_id TEXT,
-        amount_centavos INTEGER NOT NULL,
-        payment_status TEXT NOT NULL DEFAULT 'pagamento_concluido',
-        paid_at TEXT NOT NULL,
-        created_at TEXT NOT NULL
-      )
-    ''');
-    try {
-      await customStatement('ALTER TABLE sale_payments ADD COLUMN payment_method_id TEXT');
-    } catch (_) {
-      // Coluna já existe em bancos criados com a versão atual ou migrados.
-    }
-  }
 }
 
 AppDatabase createDatabase(PowerSyncDatabase powerSyncDb) {

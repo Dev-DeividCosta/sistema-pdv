@@ -25,7 +25,7 @@ class SaleItemDraft {
   final String productId;
   final String productName;
   final int quantity;
-  final int unitPriceCentavos;
+  final int unitPriceCents;
   final int stockAvailable;
 
   const SaleItemDraft({
@@ -33,18 +33,18 @@ class SaleItemDraft {
     required this.productId,
     required this.productName,
     required this.quantity,
-    required this.unitPriceCentavos,
+    required this.unitPriceCents,
     this.stockAvailable = 0,
   });
 
-  int get totalCentavos => quantity * unitPriceCentavos;
+  int get totalCents => quantity * unitPriceCents;
 
   SaleItemDraft copyWith({
     String? id,
     String? productId,
     String? productName,
     int? quantity,
-    int? unitPriceCentavos,
+    int? unitPriceCents,
     int? stockAvailable,
   }) {
     return SaleItemDraft(
@@ -52,7 +52,7 @@ class SaleItemDraft {
       productId: productId ?? this.productId,
       productName: productName ?? this.productName,
       quantity: quantity ?? this.quantity,
-      unitPriceCentavos: unitPriceCentavos ?? this.unitPriceCentavos,
+      unitPriceCents: unitPriceCents ?? this.unitPriceCents,
       stockAvailable: stockAvailable ?? this.stockAvailable,
     );
   }
@@ -64,8 +64,8 @@ class SaleDraft {
   final String? employeeId;
   final String? paymentMethod;
   final int installments;
-  final int discountCentavos;
-  final int entryCentavos;
+  final int discountCents;
+  final int entryCents;
   final String? entryPaymentMethodId;
   final DateTime soldAt;
   final List<SaleItemDraft> items;
@@ -76,17 +76,17 @@ class SaleDraft {
     this.employeeId,
     this.paymentMethod,
     this.installments = 1,
-    this.discountCentavos = 0,
-    this.entryCentavos = 0,
+    this.discountCents = 0,
+    this.entryCents = 0,
     this.entryPaymentMethodId,
     required this.soldAt,
     this.items = const [],
   });
 
-  int get subtotalCentavos =>
-      items.fold(0, (sum, item) => sum + item.totalCentavos);
+  int get subtotalCents =>
+      items.fold(0, (sum, item) => sum + item.totalCents);
 
-  int get totalCentavos => subtotalCentavos - discountCentavos;
+  int get totalCents => subtotalCents - discountCents;
 }
 
 class SaleItem {
@@ -95,8 +95,8 @@ class SaleItem {
   final String productId;
   final String productName;
   final int quantity;
-  final int unitPriceCentavos;
-  final int totalCentavos;
+  final int unitPriceCents;
+  final int totalCents;
 
   const SaleItem({
     required this.id,
@@ -104,8 +104,8 @@ class SaleItem {
     required this.productId,
     required this.productName,
     required this.quantity,
-    required this.unitPriceCentavos,
-    required this.totalCentavos,
+    required this.unitPriceCents,
+    required this.totalCents,
   });
 }
 
@@ -116,10 +116,10 @@ class SaleEntity {
   final String status;
   final String? paymentMethod;
   final int installments;
-  final int subtotalCentavos;
-  final int discountCentavos;
-  final int totalCentavos;
-  final int entryCentavos;
+  final int subtotalCents;
+  final int discountCents;
+  final int totalCents;
+  final int entryCents;
   final DateTime soldAt;
   final DateTime createdAt;
   final List<SaleItem> items;
@@ -133,10 +133,10 @@ class SaleEntity {
     required this.status,
     this.paymentMethod,
     required this.installments,
-    required this.subtotalCentavos,
-    required this.discountCentavos,
-    required this.totalCentavos,
-    this.entryCentavos = 0,
+    required this.subtotalCents,
+    required this.discountCents,
+    required this.totalCents,
+    this.entryCents = 0,
     required this.soldAt,
     required this.createdAt,
     this.items = const [],

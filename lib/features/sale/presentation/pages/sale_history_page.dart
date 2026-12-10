@@ -231,7 +231,7 @@ class _SaleHistoryPageState extends ConsumerState<SaleHistoryPage> {
                     ),
                   ),
                   Text(
-                    _money(sale.totalCentavos),
+                    _money(sale.totalCents),
                     style: const TextStyle(
                       color: Colors.white,
                       fontWeight: FontWeight.w900,
@@ -391,8 +391,8 @@ class _SaleHistoryPageState extends ConsumerState<SaleHistoryPage> {
     return '${_formatDate(value)}/${value.year} • ${value.hour.toString().padLeft(2, '0')}:${value.minute.toString().padLeft(2, '0')}';
   }
 
-  String _money(int centavos) {
-    return 'R\$ ${(centavos / 100).toStringAsFixed(2).replaceAll('.', ',')}';
+  String _money(int cents) {
+    return 'R\$ ${(cents / 100).toStringAsFixed(2).replaceAll('.', ',')}';
   }
 }
 

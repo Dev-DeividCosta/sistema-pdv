@@ -33,16 +33,17 @@ final financialSaleMonthsProvider = FutureProvider.autoDispose<List<DateTime>>(
 );
 
 final financialEmployeesProvider =
-    Provider.autoDispose<AsyncValue<List<FinancialEmployee>>>(
-  (ref) => ref.watch(employeesStreamProvider).whenData(
-        (employees) => employees
-            .map((employee) => FinancialEmployee(
-                  id: employee.id,
-                  name: employee.name,
-                  type: EmployeeRole.label(employee.role),
-                ))
-            .toList(growable: false),
-      ),
+    FutureProvider.autoDispose<List<FinancialEmployee>>(
+  (ref) async {
+    final employees = await ref.watch(employeesStreamProvider.future);
+    return employees
+        .map((employee) => FinancialEmployee(
+              id: employee.id,
+              name: employee.name,
+              type: EmployeeRole.label(employee.role),
+            ))
+        .toList(growable: false);
+  },
 );
 
 final financialReportProvider = FutureProvider.autoDispose

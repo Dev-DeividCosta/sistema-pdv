@@ -69,18 +69,18 @@ class FinancialLocalDataSource {
         .toList(growable: false);
   }
 
-  Future<int> getCollectedCentavos(FinancialQuery query) async {
+  Future<int> getCollectedCents(FinancialQuery query) async {
     await _db.ensureSalesTables();
     final start = query.startDate.toLocal();
     final endExclusive = DateTime(query.endDate.year, query.endDate.month, query.endDate.day + 1);
     final cityClause = query.cityId == null ? '' : 'AND c.city_id = ?';
     final employeeClause = query.employeeId == null ? '' : 'AND p.employee_id = ?';
     final rows = await _db.customSelect('''
-      SELECT COALESCE(SUM(p.amount_centavos), 0) AS collected_centavos
+      SELECT COALESCE(SUM(p.amount_cents), 0) AS collected_cents
       FROM sale_payments p
       JOIN sales s ON s.id = p.sale_id AND s.is_deleted = 0
       LEFT JOIN customers c ON c.id = s.customer_id
-      WHERE p.payment_status = 'pagamento_concluido'
+      WHERE p.payment_status = 'completed'
         AND p.paid_at >= ? AND p.paid_at < ?
         $cityClause
         $employeeClause
@@ -90,7 +90,7 @@ class FinancialLocalDataSource {
       if (query.cityId != null) Variable<String>(query.cityId!),
       if (query.employeeId != null) Variable<String>(query.employeeId!),
     ]).get();
-    return rows.first.read<int>('collected_centavos');
+    return rows.first.read<int>('collected_cents');
   }
 
   Future<List<FinancialCollection>> getCollections(FinancialQuery query) async {
@@ -105,15 +105,15 @@ class FinancialLocalDataSource {
     final cityClause = query.cityId == null ? '' : 'AND c.city_id = ?';
     final employeeClause = query.employeeId == null ? '' : 'AND p.employee_id = ?';
     final rows = await _db.customSelect('''
-      SELECT p.id AS payment_id, p.sale_id, p.amount_centavos, p.paid_at,
+      SELECT p.id AS payment_id, p.sale_id, p.amount_cents, p.paid_at,
              COALESCE(NULLIF(TRIM(c.name), ''), 'Cliente não informado') AS customer_name,
              COALESCE(NULLIF(TRIM(e.name), ''), 'Cobrador não informado') AS collector_name,
              pm.name AS payment_method,
              COALESCE((
-               SELECT group_concat(items.product_nome, ', ')
+               SELECT group_concat(items.product_name, ', ')
                FROM (
-                 SELECT product_nome FROM sale_items
-                 WHERE sale_id = s.id ORDER BY rowid LIMIT 2
+                 SELECT product_name FROM sale_items
+                 WHERE sale_id = s.id ORDER BY line_number, id LIMIT 2
                ) AS items
              ), '') AS items_summary
       FROM sale_payments p
@@ -121,7 +121,7 @@ class FinancialLocalDataSource {
       LEFT JOIN customers c ON c.id = s.customer_id
       LEFT JOIN employees e ON e.id = p.employee_id
       LEFT JOIN payment_methods pm ON pm.id = p.payment_method_id
-      WHERE p.payment_status = 'pagamento_concluido'
+      WHERE p.payment_status = 'completed'
         AND p.paid_at >= ? AND p.paid_at < ?
         $employeeClause
         $cityClause
@@ -138,7 +138,7 @@ class FinancialLocalDataSource {
           (row) => FinancialCollection(
             paymentId: row.read<String>('payment_id'),
             saleId: row.read<String>('sale_id'),
-            amountCentavos: row.read<int>('amount_centavos'),
+            amountCents: row.read<int>('amount_cents'),
             paidAt: DateTime.parse(row.read<String>('paid_at')).toLocal(),
             customerName: row.read<String>('customer_name'),
             collectorName: row.read<String>('collector_name'),
@@ -172,23 +172,23 @@ class FinancialLocalDataSource {
     ];
 
     final rows = await _db.customSelect('''
-      SELECT s.id, s.total_centavos,
+      SELECT s.id, s.total_cents,
              COALESCE((
-               SELECT SUM(p.amount_centavos)
+               SELECT SUM(p.amount_cents)
                FROM sale_payments p
                WHERE p.sale_id = s.id
-                 AND p.payment_status = 'pagamento_concluido'
-             ), 0) AS paid_centavos,
+                 AND p.payment_status = 'completed'
+             ), 0) AS paid_cents,
              s.sold_at, s.status,
              s.payment_method, s.installments,
              COALESCE(NULLIF(TRIM(c.name), ''), 'Cliente Não informado') AS customer_name,
              COALESCE((
-               SELECT group_concat(item.product_nome, ', ')
+               SELECT group_concat(item.product_name, ', ')
                FROM (
-                 SELECT product_nome
+                 SELECT product_name
                  FROM sale_items
                  WHERE sale_id = s.id
-                 ORDER BY rowid
+                 ORDER BY line_number, id
                LIMIT 2
              ) AS item
              ), '') AS items_summary,
@@ -208,13 +208,13 @@ class FinancialLocalDataSource {
 
     final entries = rows
         .map((row) {
-          final total = row.read<int>('total_centavos');
-          final paid = row.read<int>('paid_centavos');
+          final total = row.read<int>('total_cents');
+          final paid = row.read<int>('paid_cents');
           return FinancialEntryModel(
               saleId: row.read<String>('id'),
-              amountCentavos: total,
-              paidCentavos: paid,
-              pendingCentavos: (total - paid).clamp(0, total).toInt(),
+              amountCents: total,
+              paidCents: paid,
+              pendingCents: (total - paid).clamp(0, total).toInt(),
               soldAt: DateTime.parse(row.read<String>('sold_at')).toLocal(),
               city: row.read<String>('city'),
               saleStatus: row.read<String>('status'),
@@ -242,7 +242,7 @@ class FinancialLocalDataSource {
         if (query.employeeId != null) Variable<String>(query.employeeId!),
       ]).get();
       entries.addAll(voucherRows.map((row) => FinancialEntryModel(
-        saleId: '', amountCentavos: -(row.read<int>('amount_cents')),
+        saleId: '', amountCents: -(row.read<int>('amount_cents')),
         employeeId: row.read<String>('employee_id'),
         soldAt: DateTime.parse(row.read<String>('date')).toLocal(),
         city: 'Vale', saleStatus: 'voucher',

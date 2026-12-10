@@ -1,6 +1,5 @@
-import 'dart:async';
-
 import 'package:drift/drift.dart';
+import 'package:powersync/powersync.dart';
 
 import '../../../../app/database/app_database.dart';
 import '../../domain/entities/payment.dart';
@@ -9,71 +8,71 @@ import '../models/payment_model.dart';
 
 class PaymentLocalDataSource {
   final AppDatabase _db;
-  final StreamController<String> _paymentChanges =
-      StreamController<String>.broadcast();
+  final PowerSyncDatabase _powerSyncDb;
 
-  PaymentLocalDataSource(this._db);
+  PaymentLocalDataSource(this._db, this._powerSyncDb);
 
-  Stream<List<PaymentModel>> watchPayments(String saleId) async* {
-    await _db.ensurePaymentTables();
-    yield await getPayments(saleId);
-    yield* _paymentChanges.stream
-        .where((changedSaleId) => changedSaleId == saleId)
-        .asyncMap((_) => getPayments(saleId));
+  static const _paymentsQuery = '''
+    SELECT p.id, p.sale_id, p.employee_id, p.payment_method_id,
+           p.amount_cents, p.payment_status, p.payment_type,
+           p.paid_at, p.created_at, pm.name AS payment_method_name
+    FROM sale_payments p
+    LEFT JOIN payment_methods pm ON pm.id = p.payment_method_id
+    WHERE p.sale_id = ?
+    ORDER BY p.paid_at DESC, p.created_at DESC
+  ''';
+
+  Stream<List<PaymentModel>> watchPayments(String saleId) {
+    return _powerSyncDb
+        .watch(
+          _paymentsQuery,
+          parameters: [saleId],
+          triggerOnTables: const ['sale_payments', 'payment_methods'],
+        )
+        .map(_mapRows);
   }
 
   Future<List<PaymentModel>> getPayments(String saleId) async {
-    await _db.ensurePaymentTables();
-    final rows = await _db.customSelect(
-      '''
-      SELECT sale_payments.id, sale_payments.sale_id, sale_payments.employee_id,
-             sale_payments.amount_centavos, sale_payments.payment_status,
-             sale_payments.payment_method_id, sale_payments.paid_at,
-             sale_payments.created_at,
-             payment_methods.name AS payment_method_name
-      FROM sale_payments
-      LEFT JOIN payment_methods ON payment_methods.id = sale_payments.payment_method_id
-      WHERE sale_payments.sale_id = ?
-      ORDER BY sale_payments.paid_at DESC, sale_payments.created_at DESC
-      ''',
-      variables: [Variable<String>(saleId)],
-    ).get();
+    final rows = await _powerSyncDb.getAll(_paymentsQuery, [saleId]);
+    return _mapRows(rows);
+  }
 
+  List<PaymentModel> _mapRows(Iterable<Map<String, dynamic>> rows) {
     return rows
         .map(
           (row) => PaymentModel(
-            id: row.read<String>('id'),
-            saleId: row.read<String>('sale_id'),
-            employeeId: row.readNullable<String>('employee_id'),
-            paymentMethodId: row.readNullable<String>('payment_method_id'),
-            paymentMethodName: row.readNullable<String>('payment_method_name'),
-            amountCentavos: row.read<int>('amount_centavos'),
-            paymentStatus: row.read<String>('payment_status'),
-            paidAt: DateTime.parse(row.read<String>('paid_at')).toLocal(),
-            createdAt: DateTime.parse(row.read<String>('created_at')).toLocal(),
+            id: row['id'] as String,
+            saleId: row['sale_id'] as String,
+            employeeId: row['employee_id'] as String?,
+            paymentMethodId: row['payment_method_id'] as String?,
+            paymentMethodName: row['payment_method_name'] as String?,
+            amountCents: _asInt(row['amount_cents']),
+            paymentStatus: PaymentStatus.normalize('${row['payment_status']}'),
+            paymentType: '${row['payment_type'] ?? PaymentType.regular}',
+            paidAt: DateTime.parse('${row['paid_at']}').toLocal(),
+            createdAt: DateTime.parse('${row['created_at']}').toLocal(),
           ),
         )
         .toList(growable: false);
   }
 
   Future<PaymentModel> registerPayment(PaymentModel payment) async {
-    await _db.ensurePaymentTables();
-
-    if (payment.amountCentavos <= 0) {
-      throw Exception('Informe um valor de pagamento maior que zero.');
+    if (payment.amountCents <= 0) {
+      throw StateError('Informe um valor de pagamento maior que zero.');
     }
 
+    final normalizedStatus = PaymentStatus.normalize(payment.paymentStatus);
     await _db.transaction(() async {
       final saleRows = await _db.customSelect(
-        'SELECT total_centavos FROM sales WHERE id = ? AND is_deleted = 0 LIMIT 1',
+        'SELECT total_cents FROM sales WHERE id = ? AND COALESCE(is_deleted, 0) = 0 LIMIT 1',
         variables: [Variable<String>(payment.saleId)],
       ).get();
-      if (saleRows.isEmpty) throw Exception('Venda não encontrada.');
+      if (saleRows.isEmpty) throw StateError('Venda não encontrada.');
 
-      final total = saleRows.first.read<int>('total_centavos');
+      final total = saleRows.first.read<int>('total_cents');
       final paidRows = await _db.customSelect(
         '''
-        SELECT COALESCE(SUM(amount_centavos), 0) AS paid_centavos
+        SELECT COALESCE(SUM(amount_cents), 0) AS paid_cents
         FROM sale_payments
         WHERE sale_id = ? AND payment_status = ?
         ''',
@@ -82,48 +81,64 @@ class PaymentLocalDataSource {
           Variable<String>(PaymentStatus.completed),
         ],
       ).get();
-      final paid = paidRows.first.read<int>('paid_centavos');
+      final paid = paidRows.first.read<int>('paid_cents');
       final remaining = total - paid;
-      if (payment.amountCentavos > remaining) {
-        throw Exception(
-          'O pagamento não pode ser superior ao saldo devedor atual '
-          '(${_money(remaining)}).',
+      if (payment.amountCents > remaining) {
+        throw StateError(
+          'O pagamento não pode ser superior ao saldo devedor atual (${_money(remaining)}).',
         );
       }
 
       await _db.customInsert(
         '''
         INSERT INTO sale_payments (
-          id, sale_id, employee_id, amount_centavos, payment_status,
-          payment_method_id, paid_at, created_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+          id, sale_id, employee_id, payment_method_id, amount_cents,
+          payment_status, payment_type, paid_at, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
         ''',
         variables: [
           Variable<String>(payment.id),
           Variable<String>(payment.saleId),
           Variable<String>(payment.employeeId),
-          Variable<int>(payment.amountCentavos),
-          Variable<String>(payment.paymentStatus),
           Variable<String>(payment.paymentMethodId),
+          Variable<int>(payment.amountCents),
+          Variable<String>(normalizedStatus),
+          Variable<String>(payment.paymentType),
           Variable<String>(payment.paidAt.toUtc().toIso8601String()),
           Variable<String>(payment.createdAt.toUtc().toIso8601String()),
         ],
       );
 
-      if (payment.paymentStatus == PaymentStatus.completed && paid + payment.amountCentavos >= total) {
-        await _db.customStatement(
-          'UPDATE sales SET status = ? WHERE id = ? AND is_deleted = 0',
-          [SaleStatus.paid.value, payment.saleId],
+      if (normalizedStatus == PaymentStatus.completed && paid + payment.amountCents >= total) {
+        await _db.customUpdate(
+          'UPDATE sales SET status = ? WHERE id = ? AND COALESCE(is_deleted, 0) = 0',
+          variables: [
+            Variable<String>(SaleStatus.paid.value),
+            Variable<String>(payment.saleId),
+          ],
         );
       }
     });
 
-    _paymentChanges.add(payment.saleId);
-    return payment;
+    return PaymentModel(
+      id: payment.id,
+      saleId: payment.saleId,
+      employeeId: payment.employeeId,
+      paymentMethodId: payment.paymentMethodId,
+      paymentMethodName: payment.paymentMethodName,
+      amountCents: payment.amountCents,
+      paymentStatus: normalizedStatus,
+      paymentType: payment.paymentType,
+      paidAt: payment.paidAt,
+      createdAt: payment.createdAt,
+    );
   }
 
-  String _money(int centavos) =>
-      'R\$ ${(centavos / 100).toStringAsFixed(2).replaceAll('.', ',')}';
+  static int _asInt(Object? value) {
+    if (value is num) return value.toInt();
+    return int.tryParse(value?.toString() ?? '') ?? 0;
+  }
 
-  Future<void> dispose() async => _paymentChanges.close();
+  String _money(int cents) =>
+      'R\$ ${(cents / 100).toStringAsFixed(2).replaceAll('.', ',')}';
 }
