@@ -10,7 +10,10 @@ import '../../domain/repositories/customer_repository.dart';
 import '../../domain/usecases/save_customer_usecase.dart';
 
 final customerLocalDataSourceProvider = Provider<CustomerLocalDataSource>((ref) {
-  return CustomerLocalDataSource(ref.watch(appDatabaseProvider));
+  return CustomerLocalDataSource(
+    ref.watch(appDatabaseProvider),
+    ref.watch(powerSyncDatabaseProvider),
+  );
 });
 
 final customerRepositoryProvider = Provider<CustomerRepository>((ref) {

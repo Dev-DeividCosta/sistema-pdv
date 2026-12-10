@@ -1,31 +1,57 @@
 import 'package:drift/drift.dart';
+import 'package:powersync/powersync.dart';
+
 import '../../../../app/database/app_database.dart';
+import '../../domain/entities/customer.dart';
+import '../models/customer_model.dart';
 
 class CustomerLocalDataSource {
   final AppDatabase _db;
+  final PowerSyncDatabase? _powerSyncDb;
 
-  CustomerLocalDataSource(this._db);
+  /// O segundo argumento é opcional apenas para operações locais isoladas e testes.
+  /// A aplicação deve fornecê-lo para que watchCustomers observe mudanças do PowerSync.
+  CustomerLocalDataSource(this._db, [this._powerSyncDb]);
 
-  /// Consulta reativa ignorando os registros deletados logicamente (soft delete)
-  Stream<List<Customer>> watchCustomers() {
-    return (_db.select(_db.customers)
-          ..where((t) => t.isDeleted.equals(false)))
-        .watch();
+  static const String _customersQuery = '''
+    SELECT id, name, nickname, tax_id, address, address_number,
+           address_complement, neighborhood, city_id, state_code,
+           postal_code, landline_phone, mobile_phone, email, notes,
+           is_active, is_deleted, created_at
+    FROM customers
+    WHERE COALESCE(is_deleted, 0) = 0
+    ORDER BY lower(name)
+  ''';
+
+  /// Escuta mudanças locais e sincronizadas usando o watcher do PowerSync,
+  /// no mesmo padrão das features de cidades e produtos.
+  Stream<List<CustomerEntity>> watchCustomers() {
+    final powerSyncDb = _powerSyncDb;
+    if (powerSyncDb == null) {
+      throw StateError(
+        'PowerSyncDatabase é obrigatório para observar clientes em tempo real.',
+      );
+    }
+
+    return powerSyncDb
+        .watch(_customersQuery)
+        .map((rows) => rows.map(CustomerModel.fromRow).toList(growable: false));
   }
 
-  /// Busca todos os clientes não deletados uma única vez
+  /// Leitura pontual mantida para operações locais e testes.
+  /// A interface deve usar watchCustomers para receber atualizações automáticas.
   Future<List<Customer>> getCustomers() {
     return (_db.select(_db.customers)
-          ..where((t) => t.isDeleted.equals(false)))
+          ..where((t) => t.isDeleted.equals(false))
+          ..orderBy([(t) => OrderingTerm.asc(t.name)]))
         .get();
   }
 
   /// Persiste um cliente sem usar UPSERT.
   ///
   /// A tabela sincronizada pelo PowerSync é exposta ao Drift como uma view.
-  /// SQLite não permite `ON CONFLICT DO UPDATE` em views, portanto o fluxo
-  /// precisa consultar a existência e executar INSERT ou UPDATE separado.
-  /// Isso também preserva explicitamente `is_ativo = false`.
+  /// SQLite não permite ON CONFLICT DO UPDATE em views, portanto o fluxo
+  /// consulta a existência e executa INSERT ou UPDATE separado.
   Future<void> saveCustomer(CustomersCompanion customer) async {
     final id = customer.id.value;
     if (id.isEmpty) {
@@ -42,22 +68,12 @@ class CustomerLocalDataSource {
       await (_db.update(_db.customers)..where((table) => table.id.equals(id)))
           .write(customer.copyWith(id: const Value.absent()));
     }
-
-    // Não reler e validar a view imediatamente após a escrita. O PowerSync
-    // pode aplicar a alteração local de forma assíncrona; nesse intervalo uma
-    // leitura imediata ainda pode devolver o valor anterior e gerar um falso
-    // erro, mesmo com a operação aceita. O stream reativo do Drift/PowerSync
-    // é a fonte de atualização da interface.
   }
 
-  /// Soft Delete: Atualiza a flag isDeleted para true
+  /// Soft delete: marca o cliente como removido sem excluir o registro remoto.
   Future<void> deleteCustomer(String id) async {
-    await (_db.update(_db.customers)
-          ..where((t) => t.id.equals(id)))
-        .write(
-          const CustomersCompanion(
-            isDeleted: Value(true),
-          ),
-        );
+    await (_db.update(_db.customers)..where((table) => table.id.equals(id))).write(
+      const CustomersCompanion(isDeleted: Value(true)),
+    );
   }
 }

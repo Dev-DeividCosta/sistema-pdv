@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/utils/input_formatters.dart';
 import '../../../../core/widgets/cards/app_customer_card.dart';
 import '../../../../core/widgets/forms/form_mode.dart';
 import '../../../../core/widgets/list/app_grouped_list_page.dart';
@@ -68,7 +69,7 @@ class _CustomerListPageState extends ConsumerState<CustomerListPage> {
               ? '${customer.name} (${customer.nickname})'
               : customer.name,
           taxId: _formatTaxId(customer.taxId),
-          phone: customer.mobilePhone ?? customer.landlinePhone ?? 'Não informado',
+          phone: _formatPhone(customer.mobilePhone ?? customer.landlinePhone),
           topTags: [
             StatusTag(
               text: customer.isActive ? 'Ativo' : 'Arquivado',
@@ -82,6 +83,11 @@ class _CustomerListPageState extends ConsumerState<CustomerListPage> {
         );
       },
     );
+  }
+
+  String _formatPhone(String? phone) {
+    if (phone == null || phone.trim().isEmpty) return 'Não informado';
+    return TelefoneInputFormatter.format(phone);
   }
 
   Widget _buildArchiveSelector(List<CustomerEntity> customers) {

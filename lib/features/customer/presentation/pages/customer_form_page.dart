@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/app_colors.dart';
@@ -60,14 +59,22 @@ class _CustomerFormPageState extends ConsumerState<CustomerFormPage> {
     final customer = widget.customer;
     _nameController = TextEditingController(text: customer?.name ?? '');
     _nicknameController = TextEditingController(text: customer?.nickname ?? '');
-    _taxIdController = TextEditingController(text: customer?.taxId ?? '');
+    _taxIdController = TextEditingController(
+      text: CpfInputFormatter.format(customer?.taxId ?? ''),
+    );
     _addressController = TextEditingController(text: customer?.address ?? '');
     _addressNumberController = TextEditingController(text: customer?.addressNumber ?? '');
     _addressComplementController = TextEditingController(text: customer?.addressComplement ?? '');
     _neighborhoodController = TextEditingController(text: customer?.neighborhood ?? '');
-    _postalCodeController = TextEditingController(text: customer?.postalCode ?? '');
-    _landlinePhoneController = TextEditingController(text: customer?.landlinePhone ?? '');
-    _mobilePhoneController = TextEditingController(text: customer?.mobilePhone ?? '');
+    _postalCodeController = TextEditingController(
+      text: CepInputFormatter.format(customer?.postalCode ?? ''),
+    );
+    _landlinePhoneController = TextEditingController(
+      text: TelefoneFixoInputFormatter.format(customer?.landlinePhone ?? ''),
+    );
+    _mobilePhoneController = TextEditingController(
+      text: CelularInputFormatter.format(customer?.mobilePhone ?? ''),
+    );
     _emailController = TextEditingController(text: customer?.email ?? '');
     _notesController = TextEditingController(text: customer?.notes ?? '');
     _selectedCityId = customer?.cityId;
@@ -329,8 +336,7 @@ class _CustomerFormPageState extends ConsumerState<CustomerFormPage> {
                           label: 'Nº',
                           readOnly: _isReadOnly,
                           onReadOnlyTap: _requestEdit,
-                          keyboardType: TextInputType.number,
-                          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                          keyboardType: TextInputType.text,
                         ),
                       ),
                     ],

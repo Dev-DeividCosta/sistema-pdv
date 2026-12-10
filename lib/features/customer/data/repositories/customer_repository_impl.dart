@@ -1,9 +1,9 @@
 import 'package:drift/drift.dart';
+
 import '../../../../app/database/app_database.dart';
 import '../../domain/entities/customer.dart';
 import '../../domain/repositories/customer_repository.dart';
 import '../datasources/customer_local_datasource.dart';
-import '../models/customer_model.dart';
 
 class CustomerRepositoryImpl implements CustomerRepository {
   final CustomerLocalDataSource _localDataSource;
@@ -11,11 +11,8 @@ class CustomerRepositoryImpl implements CustomerRepository {
   CustomerRepositoryImpl(this._localDataSource);
 
   @override
-  Stream<List<CustomerEntity>> watchCustomers() {
-    return _localDataSource.watchCustomers().map(
-          (dbCustomers) => dbCustomers.map((c) => c.toEntity()).toList(),
-        );
-  }
+  Stream<List<CustomerEntity>> watchCustomers() =>
+      _localDataSource.watchCustomers();
 
   @override
   Future<void> saveCustomer(CustomerEntity customer) async {
