@@ -5,6 +5,8 @@ abstract class SaleRepository {
 
   Stream<List<SaleEntity>> watchSaleHistory();
 
+  Stream<SaleEntity> watchSaleById(String id);
+
   Future<SaleEntity> getSaleById(String id);
 
   Future<void> completeSale(SaleDraft draft);

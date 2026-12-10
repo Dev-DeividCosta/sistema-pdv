@@ -82,7 +82,7 @@ class _PaymentReceiptPageState extends State<PaymentReceiptPage> {
 
   @override
   Widget build(BuildContext context) {
-    final remaining = widget.sale.totalCentavos - widget.totalPaidAfterPayment;
+    final remaining = widget.sale.totalCents - widget.totalPaidAfterPayment;
     return Scaffold(
       backgroundColor: const Color(0xFF171717),
       appBar: AppBar(
@@ -104,8 +104,8 @@ class _PaymentReceiptPageState extends State<PaymentReceiptPage> {
                   style: TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 12),
-                _line('Total da compra', widget.sale.totalCentavos),
-                _line('Pagou agora', widget.payment.amountCentavos),
+                _line('Total da compra', widget.sale.totalCents),
+                _line('Pagou agora', widget.payment.amountCents),
                 _line('Falta pagar', remaining),
                 const SizedBox(height: 28),
                 SizedBox(

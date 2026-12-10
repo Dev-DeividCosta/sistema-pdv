@@ -71,30 +71,30 @@ class _FinancialResultsPageState extends ConsumerState<FinancialResultsPage> {
       '''
       WITH payment_summary AS (
         SELECT sale_id,
-               SUM(amount_centavos) AS paid_centavos,
+               SUM(amount_cents) AS paid_cents,
                MAX(paid_at) AS last_payment_at
         FROM sale_payments
-        WHERE payment_status = 'pagamento_concluido'
-          AND amount_centavos > 0
+        WHERE payment_status = 'completed'
+          AND amount_cents > 0
         GROUP BY sale_id
       ), customer_sales AS (
         SELECT s.customer_id,
                COUNT(*) AS purchase_count,
                SUM(CASE
-                 WHEN s.status IN ('returned', 'cancelled', 'cancelado') THEN 0
-                 WHEN s.total_centavos > COALESCE(p.paid_centavos, 0)
-                   THEN s.total_centavos - COALESCE(p.paid_centavos, 0)
+                 WHEN s.status IN ('returned') THEN 0
+                 WHEN s.total_cents > COALESCE(p.paid_cents, 0)
+                   THEN s.total_cents - COALESCE(p.paid_cents, 0)
                  ELSE 0
-               END) AS outstanding_centavos,
+               END) AS outstanding_cents,
                MIN(CASE
-                 WHEN s.status NOT IN ('returned', 'cancelled', 'cancelado')
-                      AND s.total_centavos > COALESCE(p.paid_centavos, 0)
+                 WHEN s.status NOT IN ('returned')
+                      AND s.total_cents > COALESCE(p.paid_cents, 0)
                    THEN COALESCE(p.last_payment_at, s.sold_at)
                  ELSE NULL
                END) AS pending_reference_at,
                MIN(CASE
-                 WHEN s.status NOT IN ('returned', 'cancelled', 'cancelado')
-                      AND s.total_centavos > COALESCE(p.paid_centavos, 0)
+                 WHEN s.status NOT IN ('returned')
+                      AND s.total_cents > COALESCE(p.paid_cents, 0)
                       AND p.last_payment_at IS NOT NULL
                    THEN p.last_payment_at
                  ELSE NULL
@@ -108,13 +108,13 @@ class _FinancialResultsPageState extends ConsumerState<FinancialResultsPage> {
              c.nickname AS customer_nickname,
              c.name AS customer_name,
              COALESCE(cs.purchase_count, 0) AS purchase_count,
-             COALESCE(cs.outstanding_centavos, 0) AS outstanding_centavos,
+             COALESCE(cs.outstanding_cents, 0) AS outstanding_cents,
              cs.pending_reference_at,
              cs.pending_payment_reference_at
       FROM customers c
       INNER JOIN customer_sales cs ON cs.customer_id = c.id
       WHERE c.is_deleted = 0
-        AND cs.outstanding_centavos > 0
+        AND cs.outstanding_cents > 0
         $cityClause
       ORDER BY cs.pending_reference_at ASC,
                c.nickname COLLATE NOCASE,
@@ -141,7 +141,7 @@ class _FinancialResultsPageState extends ConsumerState<FinancialResultsPage> {
         customerId: row.read<String>('customer_id'),
         customerName: customerName,
         purchaseCount: row.read<int>('purchase_count'),
-        outstandingCentavos: row.read<int>('outstanding_centavos'),
+        outstandingCents: row.read<int>('outstanding_cents'),
         pendingReferenceAt: DateTime.parse(pendingReferenceAt).toLocal(),
         referenceIsPayment: pendingPaymentReferenceAt == pendingReferenceAt,
       );
@@ -267,31 +267,31 @@ class _FinancialResultsPageState extends ConsumerState<FinancialResultsPage> {
                             final collectionCount = data.groups
                                 .expand((group) => group.collections)
                                 .length;
-                            final commissionBaseCentavos = sales
+                            final commissionBaseCents = sales
                                 .where((sale) =>
                                     sale.saleStatus != 'voucher' &&
                                     sale.saleStatus != SaleStatus.returned.value)
-                                .fold<int>(0, (total, sale) => total + sale.amountCentavos);
-                            final voucherTotalCentavos = sales
+                                .fold<int>(0, (total, sale) => total + sale.amountCents);
+                            final voucherTotalCents = sales
                                 .where((sale) => sale.saleStatus == 'voucher')
-                                .fold<int>(0, (total, sale) => total + sale.amountCentavos);
+                                .fold<int>(0, (total, sale) => total + sale.amountCents);
                             return Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
                         _TotalCard(
-                          totalCentavos: data.totalCentavos,
-                          paidCentavos: data.collectedCentavos,
-                          pendingCentavos: data.pendingCentavos,
-                          netTotalCentavos: data.netTotalCentavos,
+                          totalCents: data.totalCents,
+                          paidCents: data.collectedCents,
+                          pendingCents: data.pendingCents,
+                          netTotalCents: data.netTotalCents,
                           commissionPercent: selectedEmployeeEntity?.commissionPercent ??
                               widget.commissionPercent,
                           collectionCommissionPercent:
                               selectedEmployeeEntity?.collectionCommissionPercent ??
                                   widget.collectionCommissionPercent,
                           showCommission: !isCityMode && !widget.companyMode,
-                          commissionBaseCentavos: commissionBaseCentavos,
-                          collectionCommissionBaseCentavos: data.collectedCentavos,
-                          voucherTotalCentavos: voucherTotalCentavos,
+                          commissionBaseCents: commissionBaseCents,
+                          collectionCommissionBaseCents: data.collectedCents,
+                          voucherTotalCents: voucherTotalCents,
                           saleCount: actualSales.length,
                           collectionCount: collectionCount,
                           isSeller: (selectedEmployee?.type ?? widget.employeeLabel)
@@ -396,7 +396,7 @@ class _CustomerPaymentRank {
   final String customerId;
   final String customerName;
   final int purchaseCount;
-  final int outstandingCentavos;
+  final int outstandingCents;
   final DateTime pendingReferenceAt;
   final bool referenceIsPayment;
 
@@ -404,7 +404,7 @@ class _CustomerPaymentRank {
     required this.customerId,
     required this.customerName,
     required this.purchaseCount,
-    required this.outstandingCentavos,
+    required this.outstandingCents,
     required this.pendingReferenceAt,
     required this.referenceIsPayment,
   });
@@ -596,7 +596,7 @@ class _CustomerPaymentRankingCardState
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
                           Text(
-                            _money(customer.outstandingCentavos),
+                            _money(customer.outstandingCents),
                             style: theme.textTheme.bodyMedium?.copyWith(
                               color: colors.error,
                               fontWeight: FontWeight.w800,
@@ -838,13 +838,13 @@ class _SummaryMetric extends StatelessWidget {
 class _CommissionSummaryTile extends StatelessWidget {
   final String title;
   final double percent;
-  final int amountCentavos;
+  final int amountCents;
   final VoidCallback? onTap;
 
   const _CommissionSummaryTile({
     required this.title,
     required this.percent,
-    required this.amountCentavos,
+    required this.amountCents,
     required this.onTap,
   });
 
@@ -881,7 +881,7 @@ class _CommissionSummaryTile extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               Text(
-                _money(amountCentavos),
+                _money(amountCents),
                 style: TextStyle(
                   color: colors.onSurface,
                   fontWeight: FontWeight.w800,
@@ -897,16 +897,16 @@ class _CommissionSummaryTile extends StatelessWidget {
 }
 
 class _TotalCard extends StatelessWidget {
-  final int totalCentavos;
-  final int paidCentavos;
-  final int pendingCentavos;
-  final int netTotalCentavos;
+  final int totalCents;
+  final int paidCents;
+  final int pendingCents;
+  final int netTotalCents;
   final double commissionPercent;
   final double collectionCommissionPercent;
   final bool showCommission;
-  final int commissionBaseCentavos;
-  final int collectionCommissionBaseCentavos;
-  final int voucherTotalCentavos;
+  final int commissionBaseCents;
+  final int collectionCommissionBaseCents;
+  final int voucherTotalCents;
   final int saleCount;
   final int collectionCount;
   final bool isSeller;
@@ -916,16 +916,16 @@ class _TotalCard extends StatelessWidget {
   final List<FinancialEntry> sales;
 
   const _TotalCard({
-    required this.totalCentavos,
-    required this.paidCentavos,
-    required this.pendingCentavos,
-    required this.netTotalCentavos,
+    required this.totalCents,
+    required this.paidCents,
+    required this.pendingCents,
+    required this.netTotalCents,
     required this.commissionPercent,
     required this.collectionCommissionPercent,
     required this.showCommission,
-    required this.commissionBaseCentavos,
-    required this.collectionCommissionBaseCentavos,
-    required this.voucherTotalCentavos,
+    required this.commissionBaseCents,
+    required this.collectionCommissionBaseCents,
+    required this.voucherTotalCents,
     required this.saleCount,
     required this.collectionCount,
     required this.isSeller,
@@ -945,12 +945,12 @@ class _TotalCard extends StatelessWidget {
     var pendingCount = 0;
     var hasPaymentStatus = false;
     final completedSales = sales.where(
-      (sale) => sale.saleStatus == SaleStatus.paid.value && sale.pendingCentavos == 0,
+      (sale) => sale.saleStatus == SaleStatus.paid.value && sale.pendingCents == 0,
     );
     final partialSales = sales.where(
       (sale) =>
-          sale.pendingCentavos > 0 &&
-          sale.paidCentavos > 0 &&
+          sale.pendingCents > 0 &&
+          sale.paidCents > 0 &&
           sale.saleStatus != SaleStatus.returned.value,
     );
     for (final entry in statusTotals.entries) {
@@ -959,7 +959,7 @@ class _TotalCard extends StatelessWidget {
       if (entry.key == 'voucher') {
         statuses.add((
           label: 'Vales / retiradas',
-          amount: entry.value.amountCentavos.abs(),
+          amount: entry.value.amountCents.abs(),
           color: const Color(0xFFCE93D8),
           description: '${entry.value.saleCount} ${entry.value.saleCount == 1 ? 'vale' : 'vales'}',
         ));
@@ -967,14 +967,14 @@ class _TotalCard extends StatelessWidget {
       }
       if (status == SaleStatus.paid || status == SaleStatus.pending) {
         hasPaymentStatus = true;
-        paidAmount += entry.value.paidCentavos;
-        pendingAmount += entry.value.pendingCentavos;
+        paidAmount += entry.value.paidCents;
+        pendingAmount += entry.value.pendingCents;
         if (status == SaleStatus.pending) pendingCount += entry.value.saleCount;
         continue;
       }
       statuses.add((
         label: status.label,
-        amount: entry.value.amountCentavos,
+        amount: entry.value.amountCents,
         color: status.color,
         description: status == SaleStatus.returned
             ? '$count ${count == 1 ? 'produto' : 'produtos'}'
@@ -1012,8 +1012,8 @@ class _TotalCard extends StatelessWidget {
             _CommissionSummaryTile(
               title: 'COMISSÃO PELAS VENDAS',
               percent: commissionPercent,
-              amountCentavos: (commissionBaseCentavos * commissionPercent / 100).round() +
-                  voucherTotalCentavos,
+              amountCents: (commissionBaseCents * commissionPercent / 100).round() +
+                  voucherTotalCents,
               onTap: onCommissionTap,
             ),
           ],
@@ -1022,8 +1022,8 @@ class _TotalCard extends StatelessWidget {
             _CommissionSummaryTile(
               title: 'COMISSÃO PELAS COBRANÇAS',
               percent: collectionCommissionPercent,
-              amountCentavos:
-                  (collectionCommissionBaseCentavos * collectionCommissionPercent / 100)
+              amountCents:
+                  (collectionCommissionBaseCents * collectionCommissionPercent / 100)
                       .round(),
               onTap: onCommissionTap,
             ),
@@ -1054,7 +1054,7 @@ class _TotalCard extends StatelessWidget {
                   child: _SummaryMetric(
                     icon: Icons.shopping_bag_outlined,
                     label: 'VENDEU',
-                    value: _money(totalCentavos),
+                    value: _money(totalCents),
                     detail: '$saleCount ${saleCount == 1 ? 'produto vendido' : 'produtos vendidos'} no período',
                   ),
                 ),
@@ -1064,7 +1064,7 @@ class _TotalCard extends StatelessWidget {
                     child: _SummaryMetric(
                       icon: Icons.payments_outlined,
                       label: 'COBROU',
-                      value: _money(paidCentavos),
+                      value: _money(paidCents),
                       detail: '$collectionCount ${collectionCount == 1 ? 'cobrança feita' : 'cobranças feitas'} no período',
                     ),
                   ),
@@ -1085,7 +1085,7 @@ class _TotalCard extends StatelessWidget {
                     final entry = indexedEntry.value;
                     final amount = entry.amount;
                     final rawPercentage =
-                        totalCentavos == 0 ? 0.0 : (amount / totalCentavos) * 100;
+                        totalCents == 0 ? 0.0 : (amount / totalCents) * 100;
                     final remainingPercentage =
                         (100.0 - percentageUsed).clamp(0.0, 100.0).toDouble();
                     final percentage = indexedEntry.key == statuses.length - 1
@@ -1206,7 +1206,7 @@ class _DaySalesSection extends StatelessWidget {
     final actualSales = group.sales.where((s) => s.saleStatus != 'voucher');
     final returnedAmount = group.sales
         .where((s) => s.saleStatus == SaleStatus.returned.value)
-        .fold<int>(0, (sum, s) => sum + s.amountCentavos);
+        .fold<int>(0, (sum, s) => sum + s.amountCents);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1243,7 +1243,7 @@ class _DaySalesSection extends StatelessWidget {
                       ),
                     if (actualSales.isNotEmpty)
                       _DayMetricText(
-                        label: 'Total: ${_money(group.amountCentavos)}',
+                        label: 'Total: ${_money(group.amountCents)}',
                         color: theme.colorScheme.onSurfaceVariant,
                       ),
                     if (group.collections.isNotEmpty)
@@ -1251,14 +1251,14 @@ class _DaySalesSection extends StatelessWidget {
                         label: '${group.collections.length} ${group.collections.length == 1 ? 'cobrança' : 'cobranças'}',
                         color: const Color(0xFF72D6A8),
                       ),
-                    if (group.paidCentavos > 0)
+                    if (group.paidCents > 0)
                       _DayMetricText(
-                        label: 'Totalmente pago: ${_money(group.paidCentavos)}',
+                        label: 'Totalmente pago: ${_money(group.paidCents)}',
                         color: const Color(0xFF72D6A8),
                       ),
-                    if (group.pendingCentavos > 0)
+                    if (group.pendingCents > 0)
                       _DayMetricText(
-                        label: 'Falta cobrar: ${_money(group.pendingCentavos)}',
+                        label: 'Falta cobrar: ${_money(group.pendingCents)}',
                         color: const Color(0xFFFFC857),
                       ),
                     if (returnedAmount > 0)
@@ -1359,7 +1359,7 @@ class _DaySalesSection extends StatelessWidget {
                           ),
                           const SizedBox(width: 8),
                           Text(
-                            _money(collection.amountCentavos),
+                            _money(collection.amountCents),
                             style: Theme.of(context).textTheme.titleMedium?.copyWith(
                                   color: const Color(0xFF27845C),
                                   fontWeight: FontWeight.w900,
@@ -1573,7 +1573,7 @@ class _FinancialSaleCard extends StatelessWidget {
                   ),
                   const SizedBox(width: 10),
                   Text(
-                    _money(sale.amountCentavos.abs()),
+                    _money(sale.amountCents.abs()),
                     style: const TextStyle(
                       fontWeight: FontWeight.w800,
                       color: color,
@@ -1682,7 +1682,7 @@ class _FinancialSaleCard extends StatelessWidget {
                   ),
                   const SizedBox(width: 12),
                   Text(
-                    'Total: ${_money(sale.amountCentavos)}',
+                    'Total: ${_money(sale.amountCents)}',
                     style: const TextStyle(
                       color: Colors.white,
                       fontWeight: FontWeight.w800,
@@ -1704,7 +1704,7 @@ class _FinancialSaleCard extends StatelessWidget {
                   _saleInfoChip(Icons.format_list_numbered, '${sale.installments}x'),
                 ],
               ),
-              if (status != SaleStatus.returned && sale.pendingCentavos > 0) ...[
+              if (status != SaleStatus.returned && sale.pendingCents > 0) ...[
                 const SizedBox(height: 12),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -1712,7 +1712,7 @@ class _FinancialSaleCard extends StatelessWidget {
                     Flexible(
                       child: _PaymentAmountLine(
                         label: 'Totalmente pago',
-                        amountCentavos: sale.paidCentavos,
+                        amountCents: sale.paidCents,
                         color: const Color(0xFF72D6A8),
                       ),
                     ),
@@ -1720,7 +1720,7 @@ class _FinancialSaleCard extends StatelessWidget {
                     Flexible(
                       child: _PaymentAmountLine(
                         label: 'Falta cobrar',
-                        amountCentavos: sale.pendingCentavos,
+                        amountCents: sale.pendingCents,
                         color: const Color(0xFFFFC857),
                       ),
                     ),
@@ -1761,12 +1761,12 @@ class _FinancialSaleCard extends StatelessWidget {
 
 class _PaymentAmountLine extends StatelessWidget {
   final String label;
-  final int amountCentavos;
+  final int amountCents;
   final Color color;
 
   const _PaymentAmountLine({
     required this.label,
-    required this.amountCentavos,
+    required this.amountCents,
     required this.color,
   });
 
@@ -1778,7 +1778,7 @@ class _PaymentAmountLine extends StatelessWidget {
           const SizedBox(width: 5),
           Flexible(
             child: Text(
-              '$label: ${_money(amountCentavos)}',
+              '$label: ${_money(amountCents)}',
               style: TextStyle(color: color, fontSize: 13, fontWeight: FontWeight.w800),
               overflow: TextOverflow.ellipsis,
             ),
@@ -1934,8 +1934,8 @@ String _displayStatusLabel(SaleStatus status) {
   return status.label;
 }
 
-String _money(int centavos) {
-  final parts = (centavos / 100).toStringAsFixed(2).split('.');
+String _money(int cents) {
+  final parts = (cents / 100).toStringAsFixed(2).split('.');
   final integer = parts.first.replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => '.');
   return 'R\$ $integer,${parts.last}';
 }

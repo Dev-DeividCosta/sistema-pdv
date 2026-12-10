@@ -55,40 +55,40 @@ class _FinancialCompanyCitySummaryPageState
     final rows = await db.customSelect(
       '''
       WITH payments_before_period AS (
-        SELECT p.sale_id, SUM(p.amount_centavos) AS paid_centavos
+        SELECT p.sale_id, SUM(p.amount_cents) AS paid_cents
         FROM sale_payments p
-        WHERE p.payment_status = 'pagamento_concluido'
+        WHERE p.payment_status = 'completed'
           AND p.paid_at < ?
         GROUP BY p.sale_id
       ), opening_by_city AS (
         SELECT c.city_id,
-               SUM(MAX(s.total_centavos - COALESCE(pb.paid_centavos, 0), 0))
-                 AS carried_centavos
+               SUM(MAX(s.total_cents - COALESCE(pb.paid_cents, 0), 0))
+                 AS carried_cents
         FROM sales s
         JOIN customers c ON c.id = s.customer_id AND c.is_deleted = 0
         LEFT JOIN payments_before_period pb ON pb.sale_id = s.id
         WHERE s.is_deleted = 0
           AND s.sold_at < ?
-          AND s.status NOT IN ('returned', 'cancelled', 'cancelado')
+          AND s.status NOT IN ('returned')
           AND c.city_id IS NOT NULL
         GROUP BY c.city_id
       ), payments_until_period_end AS (
-        SELECT p.sale_id, SUM(p.amount_centavos) AS paid_centavos
+        SELECT p.sale_id, SUM(p.amount_cents) AS paid_cents
         FROM sale_payments p
-        WHERE p.payment_status = 'pagamento_concluido'
+        WHERE p.payment_status = 'completed'
           AND p.paid_at < ?
         GROUP BY p.sale_id
       ), sales_by_city AS (
         SELECT c.city_id,
-               SUM(s.total_centavos) AS sold_centavos,
+               SUM(s.total_cents) AS sold_cents,
                SUM(CASE
-                 WHEN s.status IN ('returned', 'cancelled', 'cancelado')
+                 WHEN s.status IN ('returned')
                    THEN MAX(
-                     s.total_centavos - COALESCE(pe.paid_centavos, 0),
+                     s.total_cents - COALESCE(pe.paid_cents, 0),
                      0
                    )
                  ELSE 0
-               END) AS returned_centavos
+               END) AS returned_cents
         FROM sales s
         JOIN customers c ON c.id = s.customer_id AND c.is_deleted = 0
         LEFT JOIN payments_until_period_end pe ON pe.sale_id = s.id
@@ -98,11 +98,11 @@ class _FinancialCompanyCitySummaryPageState
         GROUP BY c.city_id
       ), collections_by_city AS (
         SELECT c.city_id,
-               SUM(p.amount_centavos) AS collected_centavos
+               SUM(p.amount_cents) AS collected_cents
         FROM sale_payments p
         JOIN sales s ON s.id = p.sale_id AND s.is_deleted = 0
         JOIN customers c ON c.id = s.customer_id AND c.is_deleted = 0
-        WHERE p.payment_status = 'pagamento_concluido'
+        WHERE p.payment_status = 'completed'
           AND p.paid_at >= ? AND p.paid_at < ?
           AND c.city_id IS NOT NULL
         GROUP BY c.city_id
@@ -110,14 +110,14 @@ class _FinancialCompanyCitySummaryPageState
       SELECT ci.id AS city_id,
              ci.name AS city_name,
              ci.state AS state,
-             COALESCE(ob.carried_centavos, 0) AS carried_centavos,
-             COALESCE(sc.sold_centavos, 0) AS sold_centavos,
-             COALESCE(cc.collected_centavos, 0) AS collected_centavos,
-             COALESCE(sc.returned_centavos, 0) AS returned_centavos,
-             COALESCE(ob.carried_centavos, 0)
-               + COALESCE(sc.sold_centavos, 0)
-               - COALESCE(cc.collected_centavos, 0)
-               - COALESCE(sc.returned_centavos, 0) AS total_centavos
+             COALESCE(ob.carried_cents, 0) AS carried_cents,
+             COALESCE(sc.sold_cents, 0) AS sold_cents,
+             COALESCE(cc.collected_cents, 0) AS collected_cents,
+             COALESCE(sc.returned_cents, 0) AS returned_cents,
+             COALESCE(ob.carried_cents, 0)
+               + COALESCE(sc.sold_cents, 0)
+               - COALESCE(cc.collected_cents, 0)
+               - COALESCE(sc.returned_cents, 0) AS total_cents
       FROM cities ci
       LEFT JOIN opening_by_city ob ON ob.city_id = ci.id
       LEFT JOIN sales_by_city sc ON sc.city_id = ci.id
@@ -141,11 +141,11 @@ class _FinancialCompanyCitySummaryPageState
           (row) => _CityFinancialSummary(
             name: row.read<String>('city_name'),
             state: row.read<String>('state'),
-            carriedCentavos: row.read<int>('carried_centavos'),
-            soldCentavos: row.read<int>('sold_centavos'),
-            collectedCentavos: row.read<int>('collected_centavos'),
-            returnedCentavos: row.read<int>('returned_centavos'),
-            totalCentavos: row.read<int>('total_centavos'),
+            carriedCents: row.read<int>('carried_cents'),
+            soldCents: row.read<int>('sold_cents'),
+            collectedCents: row.read<int>('collected_cents'),
+            returnedCents: row.read<int>('returned_cents'),
+            totalCents: row.read<int>('total_cents'),
           ),
         )
         .toList(growable: false);
@@ -215,23 +215,23 @@ class _FinancialCompanyCitySummaryPageState
             }).toList(growable: false);
             final totalSold = cities.fold<int>(
               0,
-              (total, city) => total + city.soldCentavos,
+              (total, city) => total + city.soldCents,
             );
             final totalCollected = cities.fold<int>(
               0,
-              (total, city) => total + city.collectedCentavos,
+              (total, city) => total + city.collectedCents,
             );
             final totalReturned = cities.fold<int>(
               0,
-              (total, city) => total + city.returnedCentavos,
+              (total, city) => total + city.returnedCents,
             );
             final totalCarried = cities.fold<int>(
               0,
-              (total, city) => total + city.carriedCentavos,
+              (total, city) => total + city.carriedCents,
             );
             final totalBalance = cities.fold<int>(
               0,
-              (total, city) => total + city.totalCentavos,
+              (total, city) => total + city.totalCents,
             );
 
             return Center(
@@ -272,11 +272,11 @@ class _FinancialCompanyCitySummaryPageState
                     ),
                     const SizedBox(height: 14),
                     _CompanyTotalCard(
-                      carriedCentavos: totalCarried,
-                      soldCentavos: totalSold,
-                      collectedCentavos: totalCollected,
-                      returnedCentavos: totalReturned,
-                      totalCentavos: totalBalance,
+                      carriedCents: totalCarried,
+                      soldCents: totalSold,
+                      collectedCents: totalCollected,
+                      returnedCents: totalReturned,
+                      totalCents: totalBalance,
                     ),
                     const SizedBox(height: 2),
                     if (filteredCities.isEmpty)
@@ -300,36 +300,36 @@ class _FinancialCompanyCitySummaryPageState
 class _CityFinancialSummary {
   final String name;
   final String state;
-  final int carriedCentavos;
-  final int soldCentavos;
-  final int collectedCentavos;
-  final int returnedCentavos;
-  final int totalCentavos;
+  final int carriedCents;
+  final int soldCents;
+  final int collectedCents;
+  final int returnedCents;
+  final int totalCents;
 
   const _CityFinancialSummary({
     required this.name,
     required this.state,
-    required this.carriedCentavos,
-    required this.soldCentavos,
-    required this.collectedCentavos,
-    required this.returnedCentavos,
-    required this.totalCentavos,
+    required this.carriedCents,
+    required this.soldCents,
+    required this.collectedCents,
+    required this.returnedCents,
+    required this.totalCents,
   });
 }
 
 class _CompanyTotalCard extends StatelessWidget {
-  final int carriedCentavos;
-  final int soldCentavos;
-  final int collectedCentavos;
-  final int returnedCentavos;
-  final int totalCentavos;
+  final int carriedCents;
+  final int soldCents;
+  final int collectedCents;
+  final int returnedCents;
+  final int totalCents;
 
   const _CompanyTotalCard({
-    required this.carriedCentavos,
-    required this.soldCentavos,
-    required this.collectedCentavos,
-    required this.returnedCentavos,
-    required this.totalCentavos,
+    required this.carriedCents,
+    required this.soldCents,
+    required this.collectedCents,
+    required this.returnedCents,
+    required this.totalCents,
   });
 
   @override
@@ -374,7 +374,7 @@ class _CompanyTotalCard extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
                 Text(
-                  _money(totalCentavos),
+                  _money(totalCents),
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
                         color: const Color(0xFF27845C),
                         fontWeight: FontWeight.w900,
@@ -388,31 +388,31 @@ class _CompanyTotalCard extends StatelessWidget {
             _CityInfoRow(
               icon: Icons.account_balance_wallet_outlined,
               label: 'Tem vendido',
-              value: _money(carriedCentavos),
+              value: _money(carriedCents),
               color: colors.onSurfaceVariant,
             ),
             _CityInfoRow(
               icon: Icons.point_of_sale_outlined,
               label: 'Vendeu',
-              value: _money(soldCentavos),
+              value: _money(soldCents),
               color: colors.onSurfaceVariant,
             ),
             _CityInfoRow(
               icon: Icons.call_received_rounded,
               label: 'Cobrou',
-              value: _money(collectedCentavos),
+              value: _money(collectedCents),
               color: const Color(0xFF72D6A8),
             ),
             _CityInfoRow(
               icon: Icons.assignment_return_outlined,
               label: 'Devolveu',
-              value: _money(returnedCentavos),
+              value: _money(returnedCents),
               color: Colors.redAccent,
             ),
             _CityInfoRow(
               icon: Icons.account_balance_outlined,
               label: 'Total',
-              value: _money(totalCentavos),
+              value: _money(totalCents),
               color: const Color(0xFFFFC857),
               showDivider: false,
             ),
@@ -486,7 +486,7 @@ class _CitySummaryCard extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
                 Text(
-                  _money(city.totalCentavos),
+                  _money(city.totalCents),
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
                         color: const Color(0xFF27845C),
                         fontWeight: FontWeight.w900,
@@ -500,31 +500,31 @@ class _CitySummaryCard extends StatelessWidget {
             _CityInfoRow(
               icon: Icons.account_balance_wallet_outlined,
               label: 'Tem vendido',
-              value: _money(city.carriedCentavos),
+              value: _money(city.carriedCents),
               color: colors.onSurfaceVariant,
             ),
             _CityInfoRow(
               icon: Icons.point_of_sale_outlined,
               label: 'Vendeu',
-              value: _money(city.soldCentavos),
+              value: _money(city.soldCents),
               color: colors.onSurfaceVariant,
             ),
             _CityInfoRow(
               icon: Icons.call_received_rounded,
               label: 'Cobrou',
-              value: _money(city.collectedCentavos),
+              value: _money(city.collectedCents),
               color: const Color(0xFF72D6A8),
             ),
             _CityInfoRow(
               icon: Icons.assignment_return_outlined,
               label: 'Devolveu',
-              value: _money(city.returnedCentavos),
+              value: _money(city.returnedCents),
               color: Colors.redAccent,
             ),
             _CityInfoRow(
               icon: Icons.account_balance_outlined,
               label: 'Total',
-              value: _money(city.totalCentavos),
+              value: _money(city.totalCents),
               color: const Color(0xFFFFC857),
               showDivider: false,
             ),
@@ -652,8 +652,8 @@ String _withoutDiacritics(String value) {
   return normalized;
 }
 
-String _money(int centavos) {
-  final parts = (centavos / 100).toStringAsFixed(2).split('.');
+String _money(int cents) {
+  final parts = (cents / 100).toStringAsFixed(2).split('.');
   final integer = parts.first.replaceAllMapped(
     RegExp(r'\B(?=(\d{3})+(?!\d))'),
     (_) => '.',

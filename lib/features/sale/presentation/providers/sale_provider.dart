@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/providers/app_database_provider.dart';
+import '../../../../core/utils/uuid_generator.dart';
 import '../../data/datasources/sale_local_datasource.dart';
 import '../../data/repositories/sale_repository_impl.dart';
 import '../../domain/entities/sale.dart';
@@ -12,7 +13,10 @@ import '../../domain/usecases/get_sale_history_usecase.dart';
 import '../../domain/usecases/watch_products_usecase.dart';
 
 final saleLocalDataSourceProvider = Provider<SaleLocalDataSource>(
-  (ref) => SaleLocalDataSource(ref.watch(appDatabaseProvider)),
+  (ref) => SaleLocalDataSource(
+    ref.watch(appDatabaseProvider),
+    ref.watch(powerSyncDatabaseProvider),
+  ),
 );
 
 final saleRepositoryProvider = Provider<SaleRepository>(
@@ -27,8 +31,8 @@ final saleHistoryStreamProvider = StreamProvider.autoDispose<List<SaleEntity>>(
   (ref) => GetSaleHistoryUseCase(ref.watch(saleRepositoryProvider))(),
 );
 
-final saleByIdProvider = FutureProvider.autoDispose.family<SaleEntity, String>(
-  (ref, id) => ref.watch(saleRepositoryProvider).getSaleById(id),
+final saleByIdProvider = StreamProvider.autoDispose.family<SaleEntity, String>(
+  (ref, id) => ref.watch(saleRepositoryProvider).watchSaleById(id),
 );
 
 final completeSaleUseCaseProvider = Provider<CompleteSaleUseCase>(
@@ -41,33 +45,33 @@ class SaleCartState {
   final String? employeeId;
   final int installments;
   /// Valor de desconto informado pelo usuário, preservado enquanto o carrinho muda.
-  final int requestedDiscountCentavos;
+  final int requestedDiscountCents;
 
   const SaleCartState({
     this.items = const [],
     this.customerId,
     this.employeeId,
     this.installments = 1,
-    this.requestedDiscountCentavos = 0,
+    this.requestedDiscountCents = 0,
   });
 
-  int get subtotalCentavos =>
-      items.fold(0, (sum, item) => sum + item.totalCentavos);
+  int get subtotalCents =>
+      items.fold(0, (sum, item) => sum + item.totalCents);
 
   /// Valor efetivamente aplicado, limitado ao subtotal atual.
-  int get discountCentavos =>
-      requestedDiscountCentavos > subtotalCentavos
-          ? subtotalCentavos
-          : requestedDiscountCentavos;
+  int get discountCents =>
+      requestedDiscountCents > subtotalCents
+          ? subtotalCents
+          : requestedDiscountCents;
 
-  int get totalCentavos => subtotalCentavos - discountCentavos;
+  int get totalCents => subtotalCents - discountCents;
 
   SaleDraft toDraft() {
     return SaleDraft(
       customerId: customerId,
       employeeId: employeeId,
       installments: installments,
-      discountCentavos: discountCentavos,
+      discountCents: discountCents,
       soldAt: DateTime.now().toUtc(),
       items: List<SaleItemDraft>.unmodifiable(items),
     );
@@ -86,18 +90,18 @@ class SaleCartNotifier extends AutoDisposeNotifier<SaleCartState> {
         items: [
           ...state.items,
           SaleItemDraft(
-            id: DateTime.now().microsecondsSinceEpoch.toString(),
+            id: generateUuidV4(),
             productId: product.id,
             productName: product.name,
             quantity: 1,
-            unitPriceCentavos: product.salePriceCents,
+            unitPriceCents: product.salePriceCents,
             stockAvailable: product.stockQuantity,
           ),
         ],
         customerId: state.customerId,
         employeeId: state.employeeId,
         installments: state.installments,
-        requestedDiscountCentavos: state.requestedDiscountCentavos,
+        requestedDiscountCents: state.requestedDiscountCents,
       );
       return;
     }
@@ -144,17 +148,17 @@ class SaleCartNotifier extends AutoDisposeNotifier<SaleCartState> {
       customerId: state.customerId,
       employeeId: state.employeeId,
       installments: installments,
-      requestedDiscountCentavos: state.requestedDiscountCentavos,
+      requestedDiscountCents: state.requestedDiscountCents,
     );
   }
 
-  void setDiscountCentavos(int discountCentavos) {
+  void setDiscountCents(int discountCents) {
     state = SaleCartState(
       items: state.items,
       customerId: state.customerId,
       employeeId: state.employeeId,
       installments: state.installments,
-      requestedDiscountCentavos: discountCentavos < 0 ? 0 : discountCentavos,
+      requestedDiscountCents: discountCents < 0 ? 0 : discountCents,
     );
   }
 
@@ -164,7 +168,7 @@ class SaleCartNotifier extends AutoDisposeNotifier<SaleCartState> {
       customerId: customerId,
       employeeId: state.employeeId,
       installments: state.installments,
-      requestedDiscountCentavos: state.requestedDiscountCentavos,
+      requestedDiscountCents: state.requestedDiscountCents,
     );
   }
 
@@ -174,7 +178,7 @@ class SaleCartNotifier extends AutoDisposeNotifier<SaleCartState> {
       customerId: state.customerId,
       employeeId: employeeId,
       installments: state.installments,
-      requestedDiscountCentavos: state.requestedDiscountCentavos,
+      requestedDiscountCents: state.requestedDiscountCents,
     );
   }
 
@@ -188,7 +192,7 @@ class SaleCartNotifier extends AutoDisposeNotifier<SaleCartState> {
       customerId: state.customerId,
       employeeId: state.employeeId,
       installments: state.installments,
-      requestedDiscountCentavos: state.requestedDiscountCentavos,
+      requestedDiscountCents: state.requestedDiscountCents,
     );
   }
 }

@@ -10,11 +10,11 @@ class GetFinancialReportUseCase {
   Future<FinancialReport> call(FinancialQuery query) async {
     final results = await Future.wait<Object>([
       _repository.getSales(query),
-      _repository.getCollectedCentavos(query),
+      _repository.getCollectedCents(query),
       _repository.getCollections(query),
     ]);
     final sales = results[0] as List<FinancialEntry>;
-    final collectedCentavos = results[1] as int;
+    final collectedCents = results[1] as int;
     final collections = results[2] as List<FinancialCollection>;
     final totals = <String, ({int amount, int paid, int pending, int count, DateTime date, Map<String, int> statuses})>{};
     final statusTotals = <String, ({int amount, int paid, int pending, int count})>{
@@ -35,23 +35,23 @@ class GetFinancialReportUseCase {
       final statusCounts = Map<String, int>.from(current?.statuses ?? const {});
       statusCounts.update(sale.saleStatus, (count) => count + 1, ifAbsent: () => 1);
       totals[key] = (
-        amount: (current?.amount ?? 0) + sale.amountCentavos,
-        paid: (current?.paid ?? 0) + (countsTowardPaymentTotals ? sale.paidCentavos : 0),
-        pending: (current?.pending ?? 0) + (countsTowardPaymentTotals ? sale.pendingCentavos : 0),
+        amount: (current?.amount ?? 0) + sale.amountCents,
+        paid: (current?.paid ?? 0) + (countsTowardPaymentTotals ? sale.paidCents : 0),
+        pending: (current?.pending ?? 0) + (countsTowardPaymentTotals ? sale.pendingCents : 0),
         count: (current?.count ?? 0) + 1,
         date: current?.date ?? date,
         statuses: statusCounts,
       );
-      if (sale.saleStatus != 'voucher') total += sale.amountCentavos;
+      if (sale.saleStatus != 'voucher') total += sale.amountCents;
       if (countsTowardPaymentTotals) {
-        paidTotal += sale.paidCentavos;
-        pendingTotal += sale.pendingCentavos;
+        paidTotal += sale.paidCents;
+        pendingTotal += sale.pendingCents;
       }
       final statusTotal = statusTotals[sale.saleStatus] ?? (amount: 0, paid: 0, pending: 0, count: 0);
       statusTotals[sale.saleStatus] = (
-        amount: statusTotal.amount + sale.amountCentavos,
-        paid: statusTotal.paid + (countsTowardPaymentTotals ? sale.paidCentavos : 0),
-        pending: statusTotal.pending + (countsTowardPaymentTotals ? sale.pendingCentavos : 0),
+        amount: statusTotal.amount + sale.amountCents,
+        paid: statusTotal.paid + (countsTowardPaymentTotals ? sale.paidCents : 0),
+        pending: statusTotal.pending + (countsTowardPaymentTotals ? sale.pendingCents : 0),
         count: statusTotal.count + 1,
       );
     }
@@ -74,9 +74,9 @@ class GetFinancialReportUseCase {
     final groups = totals.entries
         .map((entry) => FinancialGroup(
               label: entry.key,
-              amountCentavos: entry.value.amount,
-              paidCentavos: entry.value.paid,
-              pendingCentavos: entry.value.pending,
+              amountCents: entry.value.amount,
+              paidCents: entry.value.paid,
+              pendingCents: entry.value.pending,
               saleCount: entry.value.count,
               statusCounts: Map.unmodifiable(entry.value.statuses),
               sales: List.unmodifiable(salesByDay[entry.key] ?? const []),
@@ -86,19 +86,19 @@ class GetFinancialReportUseCase {
       ..sort((a, b) => totals[b.label]!.date.compareTo(totals[a.label]!.date));
 
     return FinancialReport(
-      totalCentavos: total,
-      collectedCentavos: collectedCentavos,
-      netTotalCentavos: total - sales.where((e) => e.saleStatus == 'voucher' || e.saleStatus == 'returned' || e.saleStatus == 'pending').fold<int>(0, (sum, e) => sum + e.amountCentavos.abs()),
-      paidCentavos: paidTotal,
-      pendingCentavos: pendingTotal,
+      totalCents: total,
+      collectedCents: collectedCents,
+      netTotalCents: total - sales.where((e) => e.saleStatus == 'voucher' || e.saleStatus == 'returned' || e.saleStatus == 'pending').fold<int>(0, (sum, e) => sum + e.amountCents.abs()),
+      paidCents: paidTotal,
+      pendingCents: pendingTotal,
       groups: List.unmodifiable(groups),
       saleCount: sales.length,
       statusTotals: Map.unmodifiable({
         for (final entry in statusTotals.entries)
           entry.key: FinancialStatusTotal(
-            amountCentavos: entry.value.amount,
-            paidCentavos: entry.value.paid,
-            pendingCentavos: entry.value.pending,
+            amountCents: entry.value.amount,
+            paidCents: entry.value.paid,
+            pendingCents: entry.value.pending,
             saleCount: entry.value.count,
           ),
       }),

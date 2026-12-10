@@ -142,8 +142,8 @@ class SaleDetailPage extends ConsumerWidget {
         ? null
         : employees.where((item) => item.id == sale.employeeId).firstOrNull;
 
-    final paid = payments.where((payment) => payment.isCompleted).fold<int>(0, (sum, payment) => sum + payment.amountCentavos);
-    final remaining = sale.totalCentavos - paid;
+    final paid = payments.where((payment) => payment.isCompleted).fold<int>(0, (sum, payment) => sum + payment.amountCents);
+    final remaining = sale.totalCents - paid;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 120),
@@ -275,23 +275,23 @@ class SaleDetailPage extends ConsumerWidget {
           _metadata('Vendedor', employeeName ?? (sale.employeeId == null ? 'Não informado' : 'Vendedor vinculado')),
           _metadata(
             'Entrada',
-            sale.entryCentavos > 0 ? _money(sale.entryCentavos) : 'Nenhuma',
+            sale.entryCents > 0 ? _money(sale.entryCents) : 'Nenhuma',
           ),
           _metadata(
             'Parcelas',
-            sale.entryCentavos > 0 && sale.entryCentavos >= sale.totalCentavos
+            sale.entryCents > 0 && sale.entryCents >= sale.totalCents
                 ? 'Sem saldo parcelado'
                 : _getInstallmentsText(
-                    sale.totalCentavos - sale.entryCentavos,
+                    sale.totalCents - sale.entryCents,
                     sale.installments,
                   ),
           ),
           const SizedBox(height: 8),
           const Divider(color: Colors.white12, height: 1),
           const SizedBox(height: 8),
-          _metadata('Subtotal', _money(sale.subtotalCentavos)),
-          _metadata('Desconto', sale.discountCentavos > 0 ? _money(sale.discountCentavos) : 'Nenhum'),
-          _metadata('Total', _money(sale.totalCentavos)),
+          _metadata('Subtotal', _money(sale.subtotalCents)),
+          _metadata('Desconto', sale.discountCents > 0 ? _money(sale.discountCents) : 'Nenhum'),
+          _metadata('Total', _money(sale.totalCents)),
         ],
       ),
     );
@@ -314,12 +314,12 @@ class SaleDetailPage extends ConsumerWidget {
                       children: [
                         Text(items[index].productName, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
                         const SizedBox(height: 2),
-                        Text('${items[index].quantity} x ${_money(items[index].unitPriceCentavos)}', style: TextStyle(color: Colors.grey[400])),
+                        Text('${items[index].quantity} x ${_money(items[index].unitPriceCents)}', style: TextStyle(color: Colors.grey[400])),
                       ],
                     ),
                   ),
                   const SizedBox(width: 8),
-                  Text(_money(items[index].totalCentavos), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                  Text(_money(items[index].totalCents), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
                 ],
               ),
             ),
@@ -348,9 +348,9 @@ class SaleDetailPage extends ConsumerWidget {
     CompanyEntity? company,
   ) {
     final remainingAfter = <String, int>{};
-    var running = sale.totalCentavos;
+    var running = sale.totalCents;
     for (final payment in payments.reversed) {
-      if (payment.isCompleted) running -= payment.amountCentavos;
+      if (payment.isCompleted) running -= payment.amountCents;
       remainingAfter[payment.id] = running;
     }
 
@@ -427,10 +427,10 @@ class SaleDetailPage extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      _money(payment.amountCentavos),
+                      _money(payment.amountCents),
                       style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 18),
                     ),
-                    if (payment.id.startsWith('entry-')) ...[
+                    if (payment.isDownPayment) ...[
                       const SizedBox(height: 3),
                       const Text(
                         'Entrada recebida na venda',
@@ -453,7 +453,7 @@ class SaleDetailPage extends ConsumerWidget {
                   collector,
                   customer,
                   company,
-                  sale.totalCentavos - remainingAfter,
+                  sale.totalCents - remainingAfter,
                 ),
                 icon: const Icon(Icons.share_outlined, color: Colors.white),
               ),
@@ -597,7 +597,7 @@ class SaleDetailPage extends ConsumerWidget {
         child: Text(text, style: TextStyle(color: Colors.grey[400])),
       );
 
-  Widget _totalLine(String label, int centavos, {bool emphasized = false}) {
+  Widget _totalLine(String label, int cents, {bool emphasized = false}) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
@@ -609,7 +609,7 @@ class SaleDetailPage extends ConsumerWidget {
         ),
         const SizedBox(width: 8),
         Text(
-          _money(centavos), 
+          _money(cents), 
           style: TextStyle(color: Colors.white, fontWeight: emphasized ? FontWeight.w800 : FontWeight.normal, fontSize: emphasized ? 22 : 14),
         ),
       ],
@@ -636,12 +636,12 @@ class SaleDetailPage extends ConsumerWidget {
     );
   }
 
-  String _getInstallmentsText(int totalCentavos, int installments) {
+  String _getInstallmentsText(int totalCents, int installments) {
     if (installments <= 0) return '-';
-    if (installments == 1) return '1 de ${_money(totalCentavos)}';
+    if (installments == 1) return '1 de ${_money(totalCents)}';
 
-    final baseValue = totalCentavos ~/ installments;
-    final remainder = totalCentavos % installments;
+    final baseValue = totalCents ~/ installments;
+    final remainder = totalCents % installments;
 
     if (remainder == 0) {
       return '$installments de ${_money(baseValue)}';
@@ -655,9 +655,9 @@ class SaleDetailPage extends ConsumerWidget {
 
   String _formatDateTime(DateTime value) => '${value.day.toString().padLeft(2, '0')}/${value.month.toString().padLeft(2, '0')}/${value.year} às ${value.hour.toString().padLeft(2, '0')}:${value.minute.toString().padLeft(2, '0')}';
 
-  String _money(int centavos) {
-    final signal = centavos < 0 ? '-' : '';
-    return '${signal}R\$ ${(centavos.abs() / 100).toStringAsFixed(2).replaceAll('.', ',')}';
+  String _money(int cents) {
+    final signal = cents < 0 ? '-' : '';
+    return '${signal}R\$ ${(cents.abs() / 100).toStringAsFixed(2).replaceAll('.', ',')}';
   }
 }
 

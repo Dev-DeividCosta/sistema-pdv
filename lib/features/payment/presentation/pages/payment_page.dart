@@ -87,8 +87,8 @@ class _PaymentPageState extends ConsumerState<PaymentPage> {
     final payments = paymentsAsync.valueOrNull ?? const <PaymentEntity>[];
     final totalPaid = payments
         .where((payment) => payment.isCompleted)
-        .fold<int>(0, (sum, payment) => sum + payment.amountCentavos);
-    final remaining = sale.totalCentavos - totalPaid;
+        .fold<int>(0, (sum, payment) => sum + payment.amountCents);
+    final remaining = sale.totalCents - totalPaid;
     final isSaving = ref.watch(registerPaymentProvider).isLoading;
 
     return SingleChildScrollView(
@@ -99,7 +99,7 @@ class _PaymentPageState extends ConsumerState<PaymentPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _balanceCard(sale.totalCentavos, totalPaid, remaining),
+              _balanceCard(sale.totalCents, totalPaid, remaining),
               const SizedBox(height: 20),
               _buildAmountField(),
               const SizedBox(height: 12),
@@ -298,7 +298,7 @@ class _PaymentPageState extends ConsumerState<PaymentPage> {
 
     final payment = PaymentEntity.create(
       saleId: sale.id,
-      amountCentavos: amount,
+      amountCents: amount,
       employeeId: _employeeId,
       paymentMethodId: _paymentMethodId,
       paymentMethodName: paymentMethods
@@ -327,7 +327,7 @@ class _PaymentPageState extends ConsumerState<PaymentPage> {
           seller: seller,
           collector: collector,
           company: company,
-          totalPaidAfterPayment: remaining == amount ? sale.totalCentavos : sale.totalCentavos - remaining + amount,
+          totalPaidAfterPayment: remaining == amount ? sale.totalCents : sale.totalCents - remaining + amount,
         ),
       ),
     );

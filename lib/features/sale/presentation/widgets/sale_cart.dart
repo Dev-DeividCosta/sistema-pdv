@@ -104,7 +104,7 @@ class _CartItemTile extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  '${_money(item.unitPriceCentavos)} cada  •  ${_money(item.totalCentavos)}',
+                  '${_money(item.unitPriceCents)} cada  •  ${_money(item.totalCents)}',
                   style: TextStyle(color: Colors.grey[400], fontSize: 12),
                 ),
                 const SizedBox(height: 3),
@@ -145,7 +145,7 @@ class _CartItemTile extends StatelessWidget {
     );
   }
 
-  String _money(int centavos) {
-    return 'R\$ ${(centavos / 100).toStringAsFixed(2).replaceAll('.', ',')}';
+  String _money(int cents) {
+    return 'R\$ ${(cents / 100).toStringAsFixed(2).replaceAll('.', ',')}';
   }
 }

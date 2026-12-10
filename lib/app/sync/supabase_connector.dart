@@ -15,8 +15,15 @@ class SupabaseConnector extends PowerSyncBackendConnector {
 
   @override
   Future<PowerSyncCredentials?> fetchCredentials() async {
-    final session = _supabase.auth.currentSession;
+    var session = _supabase.auth.currentSession;
     if (session == null) return null;
+
+    if (session.isExpired) {
+      final refreshed = await _supabase.auth.refreshSession();
+      session = refreshed.session;
+    }
+
+    if (session == null || session.isExpired) return null;
 
     return PowerSyncCredentials(
       endpoint: SupabaseConfig.powerSyncUrl,
@@ -102,7 +109,7 @@ class SupabaseConnector extends PowerSyncBackendConnector {
   ) {
     final data = <String, dynamic>{...?source};
 
-    for (final field in const ['created_at', 'updated_at']) {
+    for (final field in const ['created_at', 'updated_at', 'sold_at', 'paid_at']) {
       final value = data[field];
       if (value is num) {
         data[field] = DateTime.fromMillisecondsSinceEpoch(

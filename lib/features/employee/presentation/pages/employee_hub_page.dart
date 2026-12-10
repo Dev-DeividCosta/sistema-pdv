@@ -6,6 +6,7 @@ import '../../../../core/widgets/status_tag.dart';
 import '../../domain/entities/employee.dart';
 import '../builders/employee_hub_menu_builder.dart';
 import '../providers/employee_provider.dart';
+import '../widgets/employee_link_code_section.dart';
 
 class EmployeeHubPage extends StatelessWidget {
   final EmployeeEntity employee;
@@ -66,6 +67,12 @@ class EmployeeHubPage extends StatelessWidget {
               'CPF: ${_cpf(currentEmployee.taxId)}',
               style: TextStyle(color: Colors.grey[400], fontSize: 16),
             ),
+            const SizedBox(height: 6),
+            Text(
+              'Email: ${currentEmployee.email?.isNotEmpty == true ? currentEmployee.email : 'Não informado'}',
+              style: TextStyle(color: Colors.grey[400], fontSize: 16),
+            ),
+            EmployeeLinkCodeSection(employee: currentEmployee),
           ],
         ),
       ),

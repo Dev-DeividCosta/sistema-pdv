@@ -7,10 +7,12 @@ import '../../data/datasources/payment_local_datasource.dart';
 import '../../data/repositories/payment_repository_impl.dart';
 import '../../domain/entities/payment.dart';
 import '../../domain/repositories/payment_repository.dart';
-import '../../../sale/presentation/providers/sale_provider.dart';
 
 final paymentLocalDataSourceProvider = Provider<PaymentLocalDataSource>(
-  (ref) => PaymentLocalDataSource(ref.watch(appDatabaseProvider)),
+  (ref) => PaymentLocalDataSource(
+    ref.watch(appDatabaseProvider),
+    ref.watch(powerSyncDatabaseProvider),
+  ),
 );
 
 final paymentRepositoryProvider = Provider<PaymentRepository>(
@@ -31,12 +33,7 @@ class RegisterPaymentNotifier extends AutoDisposeAsyncNotifier<PaymentEntity?> {
     state = await AsyncValue.guard(
       () => ref.read(paymentRepositoryProvider).registerPayment(payment),
     );
-    final result = state.asData?.value;
-    if (result != null) {
-      ref.invalidate(saleByIdProvider(payment.saleId));
-      ref.invalidate(saleHistoryStreamProvider);
-    }
-    return result;
+    return state.asData?.value;
   }
 }
 

@@ -1,4 +1,5 @@
 import '../../../../core/utils/cpf_validator.dart';
+import '../../../../core/utils/email_validator.dart';
 import '../entities/employee.dart';
 import '../repositories/employee_repository.dart';
 import '../utils/employee_normalizer.dart';
@@ -15,12 +16,16 @@ class SaveEmployeeUseCase {
         ? null
         : EmployeeNormalizer.normalizePersonName(nicknameText);
     final taxId = EmployeeNormalizer.normalizeTaxId(employee.taxId);
+    final email = EmployeeNormalizer.normalizeOptionalText(employee.email)?.toLowerCase();
 
     if (name.isEmpty) {
       throw ArgumentError('O nome completo é obrigatório.');
     }
     if (taxId != null && !CpfValidator.isValid(taxId)) {
       throw ArgumentError('O CPF informado é inválido.');
+    }
+    if (email != null && !EmailValidator.isValid(email)) {
+      throw ArgumentError('O email informado é inválido.');
     }
     if (!_isValidPercent(employee.commissionPercent) ||
         !_isValidPercent(employee.collectionCommissionPercent)) {
@@ -30,6 +35,7 @@ class SaveEmployeeUseCase {
     return repository.saveEmployee(
       employee.copyWith(
         name: name,
+        email: email,
         nickname: nickname,
         taxId: taxId,
         role: EmployeeRole.normalize(employee.role),

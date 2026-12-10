@@ -1,6 +1,6 @@
 import 'package:powersync/powersync.dart';
 
-const schema = Schema([
+const _baseTables = <Table>[
   Table('customers', [
     Column.text('name'),
     Column.text('nickname'),
@@ -16,7 +16,6 @@ const schema = Schema([
     Column.text('mobile_phone'),
     Column.text('email'),
     Column.text('notes'),
-    // O SQLite/PowerSync local representa booleanos como 0/1.
     Column.integer('is_active'),
     Column.integer('is_deleted'),
     Column.text('created_at'),
@@ -53,6 +52,7 @@ const schema = Schema([
   ]),
   Table('employees', [
     Column.text('name'),
+    Column.text('email'),
     Column.text('nickname'),
     Column.text('tax_id'),
     Column.integer('is_active'),
@@ -83,8 +83,6 @@ const schema = Schema([
     Column.integer('is_visited'),
     Column.text('created_at'),
   ]),
-  // Preserva a tabela local da versão anterior para copiar seus itens uma vez
-  // para a conta autenticada. O destino sincronizado agora é itinerary_items.
   Table.localOnly(
     'local_itinerary_items',
     [
@@ -97,4 +95,44 @@ const schema = Schema([
     ],
     viewName: 'legacy_itinerary_items',
   ),
+];
+
+/// Schema anterior à sincronização de vendas. Usado uma única vez para abrir
+/// bancos que ainda contêm as tabelas locais antigas com esses nomes.
+const legacyCompatibleSchema = Schema(_baseTables);
+
+const schema = Schema([
+  ..._baseTables,
+  Table('sales', [
+    Column.text('customer_id'),
+    Column.text('employee_id'),
+    Column.text('status'),
+    Column.text('payment_method'),
+    Column.integer('installments'),
+    Column.integer('subtotal_cents'),
+    Column.integer('discount_cents'),
+    Column.integer('total_cents'),
+    Column.text('sold_at'),
+    Column.text('created_at'),
+    Column.integer('is_deleted'),
+  ]),
+  Table('sale_items', [
+    Column.text('sale_id'),
+    Column.text('product_id'),
+    Column.text('product_name'),
+    Column.integer('quantity'),
+    Column.integer('line_number'),
+    Column.integer('unit_price_cents'),
+    Column.integer('total_cents'),
+  ]),
+  Table('sale_payments', [
+    Column.text('sale_id'),
+    Column.text('employee_id'),
+    Column.text('payment_method_id'),
+    Column.integer('amount_cents'),
+    Column.text('payment_status'),
+    Column.text('payment_type'),
+    Column.text('paid_at'),
+    Column.text('created_at'),
+  ]),
 ]);

@@ -23,8 +23,8 @@ class FinancialRepositoryImpl implements FinancialRepository {
           .toList(growable: false);
 
   @override
-  Future<int> getCollectedCentavos(FinancialQuery query) =>
-      _localDataSource.getCollectedCentavos(query);
+  Future<int> getCollectedCents(FinancialQuery query) =>
+      _localDataSource.getCollectedCents(query);
 
   @override
   Future<List<FinancialCollection>> getCollections(FinancialQuery query) =>

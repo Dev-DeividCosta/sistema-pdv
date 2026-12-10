@@ -23,6 +23,11 @@ class SaleRepositoryImpl implements SaleRepository {
   }
 
   @override
+  Stream<SaleEntity> watchSaleById(String id) {
+    return _localDataSource.watchSaleById(id).map((sale) => sale.toEntity());
+  }
+
+  @override
   Future<SaleEntity> getSaleById(String id) async {
     final sale = await _localDataSource.getSaleById(id);
     return sale.toEntity();

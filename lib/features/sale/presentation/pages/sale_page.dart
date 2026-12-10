@@ -197,15 +197,15 @@ class _SalePageState extends ConsumerState<SalePage> {
                   const SizedBox(height: 12),
                   _buildDiscountField(),
                   const SizedBox(height: 12),
-                  _buildEntryField(cart.totalCentavos),
+                  _buildEntryField(cart.totalCents),
                   const SizedBox(height: 12),
                   _buildEntryPaymentMethodSelector(paymentMethods),
                   const SizedBox(height: 20),
                   SaleTotalCard(
-                    subtotalCentavos: cart.subtotalCentavos,
-                    discountCentavos: cart.discountCentavos,
-                    totalCentavos: cart.totalCentavos,
-                    entryCentavos: _parseDiscountCentavos(_entryController.text),
+                    subtotalCents: cart.subtotalCents,
+                    discountCents: cart.discountCents,
+                    totalCents: cart.totalCents,
+                    entryCents: _tryParseEntryCents(_entryController.text) ?? 0,
                   ),
                   const SizedBox(height: 16),
                   FilledButton.icon(
@@ -335,14 +335,14 @@ class _SalePageState extends ConsumerState<SalePage> {
       onChanged: (value) {
         ref
             .read(saleCartProvider.notifier)
-            .setDiscountCentavos(_parseDiscountCentavos(value));
+            .setDiscountCents(_parseDiscountCents(value));
       },
     );
   }
 
-  Widget _buildEntryField(int totalCentavos) {
-    final parsedEntryCentavos = _tryParseEntryCentavos(_entryController.text);
-    final entryCentavos = parsedEntryCentavos ?? 0;
+  Widget _buildEntryField(int totalCents) {
+    final parsedEntryCents = _tryParseEntryCents(_entryController.text);
+    final entryCents = parsedEntryCents ?? 0;
     return TextField(
       controller: _entryController,
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -354,9 +354,9 @@ class _SalePageState extends ConsumerState<SalePage> {
       decoration: InputDecoration(
         labelText: 'Entrada (R\$)',
         helperText: 'Valor pago no ato; o saldo será dividido em parcelas.',
-        errorText: parsedEntryCentavos == null
+        errorText: parsedEntryCents == null
             ? 'Informe um valor de entrada válido.'
-            : entryCentavos > totalCentavos
+            : entryCents > totalCents
                 ? 'A entrada não pode ser maior que o total da venda.'
                 : null,
         labelStyle: const TextStyle(color: Colors.white70),
@@ -402,7 +402,7 @@ class _SalePageState extends ConsumerState<SalePage> {
     );
   }
 
-  int _parseDiscountCentavos(String value) {
+  int _parseDiscountCents(String value) {
     final raw = value.trim();
     if (raw.isEmpty) return 0;
 
@@ -416,7 +416,7 @@ class _SalePageState extends ConsumerState<SalePage> {
     return (parsed * 100).round();
   }
 
-  int? _tryParseEntryCentavos(String value) {
+  int? _tryParseEntryCents(String value) {
     final raw = value.trim();
     if (raw.isEmpty) return 0;
 
@@ -464,15 +464,15 @@ class _SalePageState extends ConsumerState<SalePage> {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Informe a quantidade de parcelas.')));
       return;
     }
-    final parsedEntryCentavos = _tryParseEntryCentavos(_entryController.text);
-    if (parsedEntryCentavos == null) {
+    final parsedEntryCents = _tryParseEntryCents(_entryController.text);
+    if (parsedEntryCents == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Informe um valor de entrada válido.')),
       );
       return;
     }
-    final entryCentavos = parsedEntryCentavos;
-    if (entryCentavos > cart.totalCentavos) {
+    final entryCents = parsedEntryCents;
+    if (entryCents > cart.totalCents) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('A entrada não pode ser maior que o total da venda.')),
       );
@@ -485,7 +485,7 @@ class _SalePageState extends ConsumerState<SalePage> {
     final hasActiveSeller = employees.any(
       (employee) => employee.id == cart.employeeId && employee.isActive,
     );
-    if (entryCentavos > 0 && !hasActiveSeller) {
+    if (entryCents > 0 && !hasActiveSeller) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Selecione o vendedor para registrar quem recebeu a entrada.'),
@@ -493,7 +493,7 @@ class _SalePageState extends ConsumerState<SalePage> {
       );
       return;
     }
-    if (entryCentavos > 0 &&
+    if (entryCents > 0 &&
         (_entryPaymentMethodId == null ||
             !activePaymentMethodIds.contains(_entryPaymentMethodId))) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -511,10 +511,10 @@ class _SalePageState extends ConsumerState<SalePage> {
       customerId: customerId,
       employeeId: cart.employeeId,
       installments: installments,
-      discountCentavos: cart.discountCentavos,
-      entryCentavos: entryCentavos,
+      discountCents: cart.discountCents,
+      entryCents: entryCents,
       entryPaymentMethodId:
-          entryCentavos > 0 ? _entryPaymentMethodId : null,
+          entryCents > 0 ? _entryPaymentMethodId : null,
       soldAt: DateTime.now().toUtc(),
       items: cart.items,
     );
