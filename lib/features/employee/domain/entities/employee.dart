@@ -1,76 +1,96 @@
-import 'package:uuid/uuid.dart';
+import '../../../../core/utils/uuid_generator.dart';
 
 const _undefined = Object();
 
+class EmployeeRole {
+  EmployeeRole._();
+
+  static const salesperson = 'salesperson';
+  static const collector = 'collector';
+
+  static String normalize(String value) {
+    switch (value.trim().toLowerCase()) {
+      case 'collector':
+      case 'cobrador':
+        return collector;
+      case 'salesperson':
+      case 'seller':
+      case 'vendedor':
+      default:
+        return salesperson;
+    }
+  }
+
+  static String label(String value) => normalize(value) == collector
+      ? 'Cobrador'
+      : 'Vendedor';
+}
+
 class EmployeeEntity {
   final String id;
-  final String nome;
-  final String? apelido;
-  final String? cpf;
-  final bool isAtivo;
+  final String name;
+  final String? nickname;
+  final String? taxId;
+  final bool isActive;
   final DateTime createdAt;
   final double commissionPercent;
   final double collectionCommissionPercent;
-  final String tipo;
+  final String role;
 
   const EmployeeEntity({
     required this.id,
-    required this.nome,
-    this.apelido,
-    this.cpf,
-    required this.isAtivo,
+    required this.name,
+    this.nickname,
+    this.taxId,
+    required this.isActive,
     required this.createdAt,
     this.commissionPercent = 10,
     this.collectionCommissionPercent = 10,
-    this.tipo = 'Vendedor',
+    this.role = EmployeeRole.salesperson,
   });
 
   factory EmployeeEntity.createNew({
-    required String nome,
-    String? apelido,
-    String? cpf,
-    required bool isAtivo,
+    required String name,
+    String? nickname,
+    String? taxId,
+    required bool isActive,
     double commissionPercent = 10,
     double collectionCommissionPercent = 10,
-    String tipo = 'Vendedor',
-  }) {
-    return EmployeeEntity(
-      id: const Uuid().v4(),
-      nome: nome,
-      apelido: apelido,
-      cpf: cpf,
-      isAtivo: isAtivo,
-      createdAt: DateTime.now().toUtc(),
-      commissionPercent: commissionPercent,
-      collectionCommissionPercent: collectionCommissionPercent,
-      tipo: tipo,
-    );
-  }
+    String role = EmployeeRole.salesperson,
+  }) =>
+      EmployeeEntity(
+        id: generateUuidV4(),
+        name: name,
+        nickname: nickname,
+        taxId: taxId,
+        isActive: isActive,
+        createdAt: DateTime.now().toUtc(),
+        commissionPercent: commissionPercent,
+        collectionCommissionPercent: collectionCommissionPercent,
+        role: EmployeeRole.normalize(role),
+      );
 
   EmployeeEntity copyWith({
     String? id,
-    String? nome,
-    Object? apelido = _undefined,
-    Object? cpf = _undefined,
-    bool? isAtivo,
+    String? name,
+    Object? nickname = _undefined,
+    Object? taxId = _undefined,
+    bool? isActive,
     DateTime? createdAt,
     double? commissionPercent,
     double? collectionCommissionPercent,
-    String? tipo,
-  }) {
-    return EmployeeEntity(
-      id: id ?? this.id,
-      nome: nome ?? this.nome,
-      apelido: apelido == _undefined
-          ? this.apelido
-          : apelido as String?,
-      cpf: cpf == _undefined ? this.cpf : cpf as String?,
-      isAtivo: isAtivo ?? this.isAtivo,
-      createdAt: createdAt ?? this.createdAt,
-      commissionPercent: commissionPercent ?? this.commissionPercent,
-      collectionCommissionPercent:
-          collectionCommissionPercent ?? this.collectionCommissionPercent,
-      tipo: tipo ?? this.tipo,
-    );
-  }
+    String? role,
+  }) =>
+      EmployeeEntity(
+        id: id ?? this.id,
+        name: name ?? this.name,
+        nickname: nickname == _undefined ? this.nickname : nickname as String?,
+        taxId: taxId == _undefined ? this.taxId : taxId as String?,
+        isActive: isActive ?? this.isActive,
+        createdAt: createdAt ?? this.createdAt,
+        commissionPercent: commissionPercent ?? this.commissionPercent,
+        collectionCommissionPercent:
+            collectionCommissionPercent ?? this.collectionCommissionPercent,
+        role: EmployeeRole.normalize(role ?? this.role),
+      );
 }

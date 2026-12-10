@@ -1,115 +1,102 @@
-import 'dart:async';
+import 'package:drift/drift.dart';
+import 'package:powersync/powersync.dart';
 
 import '../../../../app/database/app_database.dart';
+import '../../domain/entities/employee.dart';
+import '../../domain/utils/employee_normalizer.dart';
 import '../models/employee_model.dart';
 
 class EmployeeLocalDataSource {
   final AppDatabase _db;
-  final StreamController<void> _changes = StreamController.broadcast();
+  final PowerSyncDatabase _powerSyncDb;
+  bool _legacyRowsNormalized = false;
 
-  bool _tableReady = false;
-
-  EmployeeLocalDataSource(this._db);
-
-  Future<void> _ensureTable() async {
-    if (_tableReady) {
-      return;
-    }
-
-    await _db.ensureEmployeesTable();
-    _tableReady = true;
-  }
-
-  Future<List<EmployeeModel>> _read() async {
-    await _ensureTable();
-
-    final rows = await _db
-        .customSelect(
-          '''
-          SELECT
-            id,
-            nome,
-            apelido,
-            cpf,
-            is_ativo,
-            created_at,
-            commission_percent,
-            collection_commission_percent,
-            tipo
-          FROM employees
-          WHERE is_deleted = 0
-          ORDER BY nome COLLATE NOCASE
-          ''',
-        )
-        .get();
-
-    return rows
-        .map((row) => EmployeeModel.fromRow(row.data))
-        .toList();
-  }
+  EmployeeLocalDataSource(this._db, this._powerSyncDb);
 
   Stream<List<EmployeeModel>> watchEmployees() async* {
-    yield await _read();
+    await _db.ensureEmployeesTable();
+    await _normalizeLegacyRows();
+    yield* _powerSyncDb
+        .watch('''
+          SELECT id, name, nickname, tax_id, is_active, is_deleted,
+                 created_at, commission_percent, collection_commission_percent, role
+          FROM employees
+          WHERE is_deleted = 0
+          ORDER BY lower(name)
+        ''')
+        .map((rows) => rows
+            .map((row) => EmployeeModel.fromRow(row))
+        .toList(growable: false));
+  }
 
-    await for (final _ in _changes.stream) {
-      yield await _read();
+  Future<void> _normalizeLegacyRows() async {
+    if (_legacyRowsNormalized) return;
+    final rows = await _db.customSelect(
+      'SELECT id, name, nickname, tax_id, role FROM employees',
+    ).get();
+    for (final row in rows) {
+      final rawName = row.read<String>('name');
+      final rawNickname = row.readNullable<String>('nickname');
+      final rawTaxId = row.readNullable<String>('tax_id');
+      final rawRole = row.read<String>('role');
+      final name = EmployeeNormalizer.normalizePersonName(rawName);
+      final nicknameText = EmployeeNormalizer.normalizeOptionalText(rawNickname);
+      final nickname = nicknameText == null
+          ? null
+          : EmployeeNormalizer.normalizePersonName(nicknameText);
+      final taxId = EmployeeNormalizer.normalizeTaxId(rawTaxId);
+      final role = EmployeeRole.normalize(rawRole);
+      if (name != rawName ||
+          nickname != rawNickname ||
+          taxId != rawTaxId ||
+          role != rawRole) {
+        await _db.customUpdate(
+          '''
+          UPDATE employees
+          SET name = ?, nickname = ?, tax_id = ?, role = ?
+          WHERE id = ?
+          ''',
+          variables: [
+            Variable<String>(name),
+            Variable<String>(nickname),
+            Variable<String>(taxId),
+            Variable<String>(role),
+            Variable<String>(row.read<String>('id')),
+          ],
+        );
+      }
     }
+    _legacyRowsNormalized = true;
   }
 
   Future<void> saveEmployee(EmployeeModel employee) async {
-    await _ensureTable();
-
-    await _db.customStatement(
+    await _db.ensureEmployeesTable();
+    await _db.customInsert(
       '''
-      INSERT INTO employees (
-        id,
-        nome,
-        apelido,
-        cpf,
-        is_ativo,
-        is_deleted,
-        created_at,
-        commission_percent,
-        collection_commission_percent,
-        tipo
-      )
-      VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?, ?)
-      ON CONFLICT(id) DO UPDATE SET
-        nome = excluded.nome,
-        apelido = excluded.apelido,
-        cpf = excluded.cpf,
-        is_ativo = excluded.is_ativo,
-        is_deleted = 0,
-        commission_percent = excluded.commission_percent,
-        collection_commission_percent = excluded.collection_commission_percent,
-        tipo = excluded.tipo
+      INSERT OR REPLACE INTO employees (
+        id, name, nickname, tax_id, is_active, is_deleted, created_at,
+        commission_percent, collection_commission_percent, role
+      ) VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?, ?)
       ''',
-      [
-        employee.id,
-        employee.nome,
-        employee.apelido,
-        employee.cpf,
-        employee.isAtivo ? 1 : 0,
-        employee.createdAt.toIso8601String(),
-        employee.commissionPercent,
-        employee.collectionCommissionPercent,
-        employee.tipo,
+      variables: [
+        Variable<String>(employee.id),
+        Variable<String>(employee.name),
+        Variable<String>(employee.nickname),
+        Variable<String>(employee.taxId),
+        Variable<int>(employee.isActive ? 1 : 0),
+        Variable<String>(employee.createdAt.toUtc().toIso8601String()),
+        Variable<double>(employee.commissionPercent),
+        Variable<double>(employee.collectionCommissionPercent),
+        Variable<String>(employee.role),
       ],
     );
-
-    _changes.add(null);
   }
 
   Future<void> deleteEmployee(String id) async {
-    await _ensureTable();
-
-    await _db.customStatement(
+    await _db.ensureEmployeesTable();
+    await _db.customUpdate(
       'UPDATE employees SET is_deleted = 1 WHERE id = ?',
-      [id],
+      variables: [Variable<String>(id)],
     );
-
-    _changes.add(null);
   }
-
-  Future<void> dispose() => _changes.close();
 }

@@ -2,55 +2,57 @@ import '../../domain/entities/employee.dart';
 
 class EmployeeModel {
   final String id;
-  final String nome;
-  final String? apelido;
-  final String? cpf;
-  final bool isAtivo;
+  final String name;
+  final String? nickname;
+  final String? taxId;
+  final bool isActive;
   final DateTime createdAt;
   final double commissionPercent;
   final double collectionCommissionPercent;
-  final String tipo;
+  final String role;
 
   const EmployeeModel({
     required this.id,
-    required this.nome,
-    this.apelido,
-    this.cpf,
-    required this.isAtivo,
+    required this.name,
+    this.nickname,
+    this.taxId,
+    required this.isActive,
     required this.createdAt,
     this.commissionPercent = 10,
     this.collectionCommissionPercent = 10,
-    this.tipo = 'Vendedor',
+    this.role = EmployeeRole.salesperson,
   });
 
-  factory EmployeeModel.fromRow(Map<String, dynamic> row) {
+  factory EmployeeModel.fromRow(Map<String, Object?> row) {
+    final createdAtValue = row['created_at'];
+    final createdAt = createdAtValue is DateTime
+        ? createdAtValue.toUtc()
+        : DateTime.tryParse(createdAtValue?.toString() ?? '')?.toUtc() ??
+              DateTime.now().toUtc();
+
     return EmployeeModel(
       id: row['id'] as String,
-      nome: row['nome'] as String,
-      apelido: row['apelido'] as String?,
-      cpf: row['cpf'] as String?,
-      isAtivo: (row['is_ativo'] as int? ?? 1) == 1,
+      name: row['name'] as String? ?? '',
+      nickname: row['nickname'] as String?,
+      taxId: row['tax_id'] as String?,
+      isActive: (row['is_active'] as num? ?? 1) != 0,
       commissionPercent: (row['commission_percent'] as num?)?.toDouble() ?? 10,
       collectionCommissionPercent:
           (row['collection_commission_percent'] as num?)?.toDouble() ?? 10,
-      tipo: row['tipo'] as String? ?? 'Vendedor',
-      createdAt:
-          DateTime.tryParse(row['created_at'] as String? ?? '')?.toUtc() ??
-          DateTime.now().toUtc(),
+      role: EmployeeRole.normalize(row['role'] as String? ?? EmployeeRole.salesperson),
+      createdAt: createdAt,
     );
   }
 
-  EmployeeEntity toEntity() {
-    return EmployeeEntity(
-      id: id,
-      nome: nome,
-      apelido: apelido,
-      cpf: cpf,
-      isAtivo: isAtivo,
-      createdAt: createdAt,
-      commissionPercent: commissionPercent,
-      collectionCommissionPercent: collectionCommissionPercent,
-      tipo: tipo,
-    );
-  }
+  EmployeeEntity toEntity() => EmployeeEntity(
+        id: id,
+        name: name,
+        nickname: nickname,
+        taxId: taxId,
+        isActive: isActive,
+        createdAt: createdAt,
+        commissionPercent: commissionPercent,
+        collectionCommissionPercent: collectionCommissionPercent,
+        role: role,
+      );
 }

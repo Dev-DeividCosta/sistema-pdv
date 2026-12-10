@@ -18,7 +18,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
   @override
-  int get schemaVersion => 11;
+  int get schemaVersion => 12;
 
   // --- ADICIONADO: Estratégia de Migração ---
   @override
@@ -51,6 +51,9 @@ class AppDatabase extends _$AppDatabase {
         if (from < 11) {
           await ensureSalesTables();
         }
+        if (from < 12) {
+          await ensureEmployeeVouchersTable();
+        }
       },
     );
   }
@@ -63,37 +66,87 @@ class AppDatabase extends _$AppDatabase {
 
   Future<void> ensureEmployeeVouchersTable() async {
     await ensureEmployeesTable();
-    await customStatement("""CREATE TABLE IF NOT EXISTS employee_vouchers (id TEXT NOT NULL PRIMARY KEY, employee_id TEXT NOT NULL, date TEXT NOT NULL, amount_centavos INTEGER NOT NULL, observations TEXT, created_at TEXT NOT NULL)""");
-    final columns = await customSelect('PRAGMA table_info(employee_vouchers)').get();
-    if (!columns.any((row) => row.read<String>('name') == 'observations')) {
+    await customStatement('''
+      CREATE TABLE IF NOT EXISTS employee_vouchers (
+        id TEXT NOT NULL PRIMARY KEY,
+        employee_id TEXT NOT NULL,
+        date TEXT NOT NULL,
+        amount_cents INTEGER NOT NULL,
+        observations TEXT,
+        created_at TEXT NOT NULL
+      )
+    ''');
+    var columns = await customSelect('PRAGMA table_info(employee_vouchers)').get();
+    var names = columns.map((row) => row.read<String>('name')).toSet();
+    if (names.contains('amount_centavos') && !names.contains('amount_cents')) {
+      await customStatement(
+        'ALTER TABLE employee_vouchers RENAME COLUMN amount_centavos TO amount_cents',
+      );
+      names = {...names, 'amount_cents'};
+    }
+    if (!names.contains('observations')) {
       await customStatement('ALTER TABLE employee_vouchers ADD COLUMN observations TEXT');
     }
   }
+
   Future<void> ensureEmployeesTable() async {
     await customStatement('''
       CREATE TABLE IF NOT EXISTS employees (
         id TEXT NOT NULL PRIMARY KEY,
-        nome TEXT NOT NULL,
-        apelido TEXT,
-        cpf TEXT,
-        is_ativo INTEGER NOT NULL DEFAULT 1,
+        name TEXT NOT NULL,
+        nickname TEXT,
+        tax_id TEXT,
+        is_active INTEGER NOT NULL DEFAULT 1,
         is_deleted INTEGER NOT NULL DEFAULT 0,
         created_at TEXT NOT NULL,
         commission_percent REAL NOT NULL DEFAULT 10,
         collection_commission_percent REAL NOT NULL DEFAULT 10,
-        tipo TEXT NOT NULL DEFAULT 'Vendedor'
+        role TEXT NOT NULL DEFAULT 'salesperson'
       )
     ''');
-    final columns = await customSelect('PRAGMA table_info(employees)').get();
-    if (!columns.any((row) => row.read<String>('name') == 'commission_percent')) {
-      await customStatement('ALTER TABLE employees ADD COLUMN commission_percent REAL NOT NULL DEFAULT 10');
+    var columns = await customSelect('PRAGMA table_info(employees)').get();
+    var names = columns.map((row) => row.read<String>('name')).toSet();
+    const legacyColumns = <String, String>{
+      'nome': 'name',
+      'apelido': 'nickname',
+      'cpf': 'tax_id',
+      'is_ativo': 'is_active',
+      'tipo': 'role',
+    };
+    for (final entry in legacyColumns.entries) {
+      if (names.contains(entry.key) && !names.contains(entry.value)) {
+        await customStatement(
+          'ALTER TABLE employees RENAME COLUMN ${entry.key} TO ${entry.value}',
+        );
+        names = {...names, entry.value};
+      }
     }
-    if (!columns.any((row) => row.read<String>('name') == 'collection_commission_percent')) {
-      await customStatement('ALTER TABLE employees ADD COLUMN collection_commission_percent REAL NOT NULL DEFAULT 10');
+    const missingColumns = <String, String>{
+      'nickname': 'TEXT',
+      'tax_id': 'TEXT',
+      'is_active': 'INTEGER NOT NULL DEFAULT 1',
+      'is_deleted': 'INTEGER NOT NULL DEFAULT 0',
+      'created_at': 'TEXT',
+      'commission_percent': 'REAL NOT NULL DEFAULT 10',
+      'collection_commission_percent': 'REAL NOT NULL DEFAULT 10',
+      'role': "TEXT NOT NULL DEFAULT 'salesperson'",
+    };
+    for (final entry in missingColumns.entries) {
+      if (!names.contains(entry.key)) {
+        await customStatement(
+          'ALTER TABLE employees ADD COLUMN ${entry.key} ${entry.value}',
+        );
+      }
     }
-    if (!columns.any((row) => row.read<String>('name') == 'tipo')) {
-      await customStatement("ALTER TABLE employees ADD COLUMN tipo TEXT NOT NULL DEFAULT 'Vendedor'");
-    }
+    await customStatement('''
+      UPDATE employees
+      SET role = CASE lower(trim(role))
+        WHEN 'cobrador' THEN 'collector'
+        WHEN 'collector' THEN 'collector'
+        ELSE 'salesperson'
+      END
+      WHERE lower(trim(role)) NOT IN ('salesperson', 'collector')
+    ''');
   }
 
   Future<void> _createSalesTables() async {

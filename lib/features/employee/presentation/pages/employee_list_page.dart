@@ -13,8 +13,13 @@ import 'employee_hub_page.dart';
 class EmployeeListPage extends ConsumerWidget {
   const EmployeeListPage({super.key});
 
-  String _cpf(String? value) =>
-      value == null || value.trim().isEmpty ? 'Não informado' : value;
+  String _formatTaxId(String? value) {
+    if (value == null || value.trim().isEmpty) return 'Não informado';
+    final digits = value.replaceAll(RegExp(r'\D'), '');
+    if (digits.length != 11) return value;
+    return '${digits.substring(0, 3)}.${digits.substring(3, 6)}.'
+        '${digits.substring(6, 9)}-${digits.substring(9)}';
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -28,8 +33,8 @@ class EmployeeListPage extends ConsumerWidget {
       itemsAsync: ref.watch(employeesStreamProvider),
       actionLabel: 'Funcionário',
       actionBackgroundColor: AppMenuColors.employees,
-      searchFields: (e) => [e.nome, e.apelido ?? '', e.cpf ?? ''],
-      groupKey: (e) => e.nome,
+      searchFields: (e) => [e.name, e.nickname ?? '', e.taxId ?? ''],
+      groupKey: (e) => e.name,
       onAdd: () => Navigator.push(
         context,
         MaterialPageRoute(
@@ -61,9 +66,9 @@ class EmployeeListPage extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        e.apelido?.isNotEmpty == true
-                            ? '${e.apelido}  •  ${e.nome}'
-                            : e.nome,
+                        e.nickname?.isNotEmpty == true
+                            ? '${e.nickname}  •  ${e.name}'
+                            : e.name,
                         style: const TextStyle(
                           color: Colors.white,
                           fontSize: 16,
@@ -72,15 +77,15 @@ class EmployeeListPage extends ConsumerWidget {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'CPF: ${_cpf(e.cpf)}',
+                        'CPF: ${_formatTaxId(e.taxId)}',
                         style: TextStyle(color: Colors.grey[400], fontSize: 14),
                       ),
                     ],
                   ),
                 ),
                 StatusTag(
-                  text: e.isAtivo ? 'Ativo' : 'Inativo',
-                  color: e.isAtivo
+                  text: e.isActive ? 'Ativo' : 'Inativo',
+                  color: e.isActive
                       ? const Color(0xFF86C5A6)
                       : Colors.redAccent,
                 ),

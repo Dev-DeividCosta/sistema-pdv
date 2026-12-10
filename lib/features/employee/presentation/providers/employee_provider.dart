@@ -12,6 +12,7 @@ import '../../domain/usecases/save_employee_usecase.dart';
 final employeeLocalDataSourceProvider = Provider<EmployeeLocalDataSource>(
   (ref) => EmployeeLocalDataSource(
     ref.watch(appDatabaseProvider),
+    ref.watch(powerSyncDatabaseProvider),
   ),
 );
 
@@ -21,8 +22,7 @@ final employeeRepositoryProvider = Provider<EmployeeRepository>(
   ),
 );
 
-final employeesStreamProvider =
-    StreamProvider.autoDispose<List<EmployeeEntity>>(
+final employeesStreamProvider = StreamProvider.autoDispose<List<EmployeeEntity>>(
   (ref) => ref.watch(employeeRepositoryProvider).watchEmployees(),
 );
 
@@ -38,12 +38,9 @@ class EmployeeFormNotifier extends AutoDisposeAsyncNotifier<void> {
 
   Future<void> saveEmployee(EmployeeEntity employee) async {
     state = const AsyncLoading();
-
-    state = await AsyncValue.guard(() async {
-      await ref.read(saveEmployeeUseCaseProvider)(employee);
-
-      ref.invalidate(employeesStreamProvider);
-    });
+    state = await AsyncValue.guard(
+      () => ref.read(saveEmployeeUseCaseProvider)(employee),
+    );
   }
 }
 

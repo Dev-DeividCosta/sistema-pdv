@@ -51,6 +51,17 @@ const schema = Schema([
     Column.integer('is_deleted'),
     Column.text('created_at'),
   ]),
+  Table('employees', [
+    Column.text('name'),
+    Column.text('nickname'),
+    Column.text('tax_id'),
+    Column.integer('is_active'),
+    Column.integer('is_deleted'),
+    Column.text('created_at'),
+    Column.real('commission_percent'),
+    Column.real('collection_commission_percent'),
+    Column.text('role'),
+  ]),
   Table('products', [
     Column.text('barcode'),
     Column.text('name'),
@@ -64,9 +75,7 @@ const schema = Schema([
     Column.text('created_at'),
     Column.text('updated_at'),
   ]),
-  // Não há autenticação nem backend de sync neste estágio. O roteiro é local.
-  // O nome interno separado permite adicionar a tabela sincronizada no futuro
-  // sem colisão com esta fonte local.
+  // Os itens de roteiro permanecem locais e usam um nome interno próprio.
   Table.localOnly(
     'local_itinerary_items',
     [

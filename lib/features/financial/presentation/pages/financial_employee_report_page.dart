@@ -89,7 +89,7 @@ class _FinancialEmployeeReportPageState extends ConsumerState<FinancialEmployeeR
                     onRetry: () => ref.invalidate(employeesStreamProvider),
                   ),
                   data: (employees) => _buildEmployeeSelect(
-                    employees.where((employee) => employee.isAtivo).toList(),
+                    employees.where((employee) => employee.isActive).toList(),
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -210,10 +210,10 @@ class _FinancialEmployeeReportPageState extends ConsumerState<FinancialEmployeeR
   Widget _buildEmployeeSelect(List<EmployeeEntity> employees) {
     final active = <String, String>{_allEmployeesValue: 'Todos os funcionários'};
     for (final employee in employees) {
-      final displayName = employee.apelido?.trim().isNotEmpty == true
-          ? '${employee.apelido} • ${employee.nome}'
-          : employee.nome;
-      active[employee.id] = '$displayName (${employee.tipo})';
+      final displayName = employee.nickname?.trim().isNotEmpty == true
+          ? '${employee.nickname} • ${employee.name}'
+          : employee.name;
+      active[employee.id] = '$displayName (${EmployeeRole.label(employee.role)})';
     }
     if (!active.containsKey(_selectedEmployeeId)) {
       _selectedEmployeeId = _allEmployeesValue;
@@ -296,7 +296,9 @@ class _FinancialEmployeeReportPageState extends ConsumerState<FinancialEmployeeR
         builder: (_) => FinancialResultsPage(
           query: query,
           cityLabel: selectedCity?.displayName ?? 'Todas as cidades',
-          employeeLabel: selectedEmployee?.tipo ?? 'Todos os tipos',
+          employeeLabel: selectedEmployee == null
+              ? 'Todos os tipos'
+              : EmployeeRole.label(selectedEmployee.role),
           commissionPercent: selectedEmployee?.commissionPercent ?? 10,
           collectionCommissionPercent:
               selectedEmployee?.collectionCommissionPercent ?? 10,

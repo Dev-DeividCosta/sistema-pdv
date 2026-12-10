@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/providers/app_database_provider.dart';
+import '../../../employee/domain/entities/employee.dart';
+import '../../../employee/presentation/providers/employee_provider.dart';
 import '../../data/datasources/financial_local_datasource.dart';
 import '../../data/repositories/financial_repository_impl.dart';
 import '../../domain/entities/financial_city.dart';
@@ -31,8 +33,16 @@ final financialSaleMonthsProvider = FutureProvider.autoDispose<List<DateTime>>(
 );
 
 final financialEmployeesProvider =
-    FutureProvider.autoDispose<List<FinancialEmployee>>(
-  (ref) => ref.watch(financialRepositoryProvider).getEmployees(),
+    Provider.autoDispose<AsyncValue<List<FinancialEmployee>>>(
+  (ref) => ref.watch(employeesStreamProvider).whenData(
+        (employees) => employees
+            .map((employee) => FinancialEmployee(
+                  id: employee.id,
+                  name: employee.name,
+                  type: EmployeeRole.label(employee.role),
+                ))
+            .toList(growable: false),
+      ),
 );
 
 final financialReportProvider = FutureProvider.autoDispose
