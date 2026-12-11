@@ -14,7 +14,9 @@ abstract class CustomerHubMenuBuilder {
 }
 
 class CustomerHubMenuBuilderImpl implements CustomerHubMenuBuilder {
-  const CustomerHubMenuBuilderImpl();
+  final bool fromItinerary;
+
+  const CustomerHubMenuBuilderImpl({this.fromItinerary = false});
 
   // --- Feedback em SnackBar padronizado com o design do seu projeto ---
   void _showWarningSnackBar(BuildContext context, String message) {
@@ -103,7 +105,10 @@ class CustomerHubMenuBuilderImpl implements CustomerHubMenuBuilder {
           Navigator.push(
             context,
             MaterialPageRoute(
-              builder: (_) => SalePage(initialCustomer: customer),
+              builder: (_) => SalePage(
+                initialCustomer: customer,
+                lockAssignment: fromItinerary,
+              ),
             ),
           );
         },

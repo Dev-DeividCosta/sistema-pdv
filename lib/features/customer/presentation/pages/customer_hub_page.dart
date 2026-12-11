@@ -12,11 +12,13 @@ import '../providers/customer_form_provider.dart';
 class CustomerHubPage extends StatelessWidget {
   final CustomerEntity customer;
   final CustomerHubMenuBuilder menuBuilder;
+  final bool fromItinerary;
 
   const CustomerHubPage({
     super.key,
     required this.customer,
     this.menuBuilder = const CustomerHubMenuBuilderImpl(),
+    this.fromItinerary = false,
   });
 
   String _formatTaxId(String? taxId) {
@@ -38,7 +40,11 @@ class CustomerHubPage extends StatelessWidget {
       appBarColor: AppMenuColors.customer,
       itemsProvider: customersStreamProvider,
       idOf: (item) => item.id,
-      menuItemsBuilder: menuBuilder.getMenuItems,
+      menuItemsBuilder: (context, currentCustomer) =>
+          (fromItinerary
+                  ? const CustomerHubMenuBuilderImpl(fromItinerary: true)
+                  : menuBuilder)
+              .getMenuItems(context, currentCustomer),
       previewBuilder: (context, currentCustomer) {
         return AppCustomerCard(
           name: currentCustomer.nickname != null &&

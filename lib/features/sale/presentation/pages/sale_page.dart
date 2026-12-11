@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:uuid/uuid.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/widgets/forms/app_form_select_field.dart';
@@ -30,8 +31,13 @@ import '../widgets/sale_total_card.dart';
 
 class SalePage extends ConsumerStatefulWidget {
   final CustomerEntity? initialCustomer;
+  final bool lockAssignment;
 
-  const SalePage({super.key, this.initialCustomer});
+  const SalePage({
+    super.key,
+    this.initialCustomer,
+    this.lockAssignment = false,
+  });
 
   @override
   ConsumerState<SalePage> createState() => _SalePageState();
@@ -210,7 +216,10 @@ class _SalePageState extends ConsumerState<SalePage> {
                   const SizedBox(height: 20),
                   _buildCustomerSelector(customers, cart.customerId),
                   const SizedBox(height: 12),
-                  _buildEmployeeSelector(employees, cart.employeeId),
+                  _buildEmployeeSelector(
+                    employees,
+                    _resolveEmployeeId(employees, cart.employeeId),
+                  ),
                   const SizedBox(height: 12),
                   _buildInstallmentsField(),
                   const SizedBox(height: 12),
@@ -273,6 +282,7 @@ class _SalePageState extends ConsumerState<SalePage> {
       options: customerOptions,
       sheetTitle: 'Selecione o Cliente',
       primaryColor: AppMenuColors.customer,
+      readOnly: widget.lockAssignment,
       onChanged: (value) =>
           ref.read(saleCartProvider.notifier).setCustomerId(value),
       action: AppFormSelectAction(
@@ -298,6 +308,7 @@ class _SalePageState extends ConsumerState<SalePage> {
       options: options,
       sheetTitle: 'Selecione o Funcionário', 
       primaryColor: AppMenuColors.employees,
+      readOnly: widget.lockAssignment,
       onChanged: (value) => ref.read(saleCartProvider.notifier).setEmployeeId(value),
       action: AppFormSelectAction(
         label: 'Novo Funcionário', 
@@ -306,6 +317,23 @@ class _SalePageState extends ConsumerState<SalePage> {
         onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const EmployeeFormPage())),
       ),
     );
+  }
+
+  String? _resolveEmployeeId(
+    List<EmployeeEntity> employees,
+    String? selectedEmployeeId,
+  ) {
+    if (!widget.lockAssignment) return selectedEmployeeId;
+    if (selectedEmployeeId != null &&
+        employees.any((employee) => employee.id == selectedEmployeeId)) {
+      return selectedEmployeeId;
+    }
+    final email = Supabase.instance.client.auth.currentUser?.email?.trim().toLowerCase();
+    if (email == null || email.isEmpty) return null;
+    for (final employee in employees) {
+      if (employee.email?.trim().toLowerCase() == email) return employee.id;
+    }
+    return null;
   }
 
   Widget _buildInstallmentsField() {
@@ -505,8 +533,9 @@ class _SalePageState extends ConsumerState<SalePage> {
         .where((method) => method.isActive)
         .map((method) => method.id)
         .toSet();
+    final employeeId = _resolveEmployeeId(employees, cart.employeeId);
     final hasActiveSeller = employees.any(
-      (employee) => employee.id == cart.employeeId && employee.isActive,
+      (employee) => employee.id == employeeId && employee.isActive,
     );
     if (entryCents > 0 && !hasActiveSeller) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -533,7 +562,7 @@ class _SalePageState extends ConsumerState<SalePage> {
     final draft = SaleDraft(
       id: const Uuid().v4(),
       customerId: customerId,
-      employeeId: cart.employeeId,
+      employeeId: employeeId,
       installments: installments,
       discountCents: cart.discountCents,
       entryCents: entryCents,

@@ -228,7 +228,10 @@ class _ItineraryPlanningPageState extends ConsumerState<ItineraryPlanningPage> {
                             Navigator.push(
                               context,
                               MaterialPageRoute(
-                                builder: (_) => CustomerHubPage(customer: item.customer),
+                                builder: (_) => CustomerHubPage(
+                                  customer: item.customer,
+                                  fromItinerary: true,
+                                ),
                               ),
                             );
                           },
