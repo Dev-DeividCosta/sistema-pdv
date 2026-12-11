@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../auth/presentation/access_blocked_screen.dart';
 import '../../../product/presentation/pages/product_menu_page.dart';
 import '../../../../core/models/app_menu_item.dart'; 
 import '../../../../core/constants/app_colors.dart';
@@ -321,20 +322,18 @@ class DashboardBuilderImpl implements DashboardBuilder {
         color: AppMenuColors.employees,
         onTap: () {
           if (!isAdmin) {
-            showDialog<void>(
-              context: context,
-              builder: (dialogContext) => AlertDialog(
-                title: const Text('Acesso não autorizado'),
-                content: const Text(
-                  'Você não possui autorização para acessar o cadastro de funcionários. '
-                  'Solicite essa permissão ao administrador do sistema.',
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => AccessBlockedScreen(
+                  title: 'Acesso não autorizado',
+                  message:
+                      'Você não possui autorização para acessar o cadastro de funcionários. '
+                      'Solicite essa permissão ao administrador do sistema.',
+                  icon: Icons.lock_outline,
+                  actionLabel: 'VOLTAR',
+                  onAction: () => Navigator.of(context).pop(),
                 ),
-                actions: [
-                  TextButton(
-                    onPressed: () => Navigator.of(dialogContext).pop(),
-                    child: const Text('ENTENDI'),
-                  ),
-                ],
               ),
             );
             return;
