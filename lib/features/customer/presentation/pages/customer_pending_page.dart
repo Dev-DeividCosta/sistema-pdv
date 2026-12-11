@@ -126,13 +126,12 @@ class _CustomerPendingPageState extends ConsumerState<CustomerPendingPage> {
         customer: customer,
         index: index,
         totalItems: totalItems,
-        onTap: () async {
+        onTap: () {
           for (final entity in customerEntities) {
             if (entity.id == customer.customerId && mounted) {
-              await Navigator.of(context).push<void>(
+              Navigator.of(context).push<void>(
                 MaterialPageRoute(builder: (_) => CustomerHubPage(customer: entity)),
               );
-              await _refresh();
               break;
             }
           }
