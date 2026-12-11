@@ -11,6 +11,7 @@ import '../../../../core/widgets/forms/app_form_status_card.dart';
 import '../../../../core/widgets/forms/app_form_text_field.dart';
 import '../../../../core/widgets/forms/form_mode.dart';
 import '../../domain/entities/product.dart';
+import '../../domain/utils/product_text_utils.dart';
 import '../providers/product_form_provider.dart';
 
 class ProductFormPage extends ConsumerStatefulWidget {
@@ -63,8 +64,8 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
     _name = TextEditingController(text: product?.name ?? '');
     _cost = TextEditingController(text: product == null ? '' : _money(product.costPrice));
     _sale = TextEditingController(text: product == null ? '' : _money(product.salePrice));
-    _stock = TextEditingController(text: product == null ? '0' : '${product.stockQuantity}');
-    _minimum = TextEditingController(text: product == null ? '0' : '${product.minimumStock}');
+    _stock = TextEditingController(text: product == null ? '' : '${product.stockQuantity}');
+    _minimum = TextEditingController(text: product == null ? '' : '${product.minimumStock}');
     _description = TextEditingController(text: product?.description ?? '');
     _isActive = product?.isActive ?? true;
   }
@@ -124,12 +125,14 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
     final productToSave = ProductEntity(
       id: oldProduct?.id ?? generateUuidV4(),
       barcode: _optionalValue(_barcode),
-      name: _name.text.trim(),
+      name: ProductTextUtils.normalizeForSave(_name.text),
       costPrice: _number(_cost.text),
       salePrice: _number(_sale.text),
       stockQuantity: _integer(_stock.text),
       isActive: _isActive,
-      description: _optionalValue(_description),
+      description: _description.text.trim().isEmpty
+          ? null
+          : ProductTextUtils.normalizeForSave(_description.text),
       minimumStock: _integer(_minimum.text),
       createdAt: oldProduct?.createdAt ?? DateTime.now().toUtc(),
       updatedAt: DateTime.now().toUtc(),
