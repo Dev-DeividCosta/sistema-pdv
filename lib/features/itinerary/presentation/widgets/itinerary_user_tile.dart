@@ -45,8 +45,8 @@ class ItineraryUserTile extends StatelessWidget {
         : (customer.landlinePhone?.isNotEmpty == true ? customer.landlinePhone! : 'Não informado');
 
     // Resolução do nome/apelido
-    final displayName = customer.nickname != null && customer.nickname!.isNotEmpty 
-        ? '${customer.name} (${customer.nickname})'
+    final displayName = customer.nickname != null && customer.nickname!.isNotEmpty
+        ? '${customer.nickname} - ${customer.name}'
         : customer.name;
 
     final textOpacity = isVisited ? 0.4 : 1.0;
@@ -55,8 +55,10 @@ class ItineraryUserTile extends StatelessWidget {
       name: displayName,
       taxId: _formatTaxId(customer.taxId),
       phone: phone,
+      pending: _formatPending(item),
       isVisited: isVisited,
       isNew: isNew,
+      strikeThroughVisited: false,
       onTap: onCardTap,
       
       // -- TAGS SUPERIORES --
@@ -73,11 +75,6 @@ class ItineraryUserTile extends StatelessWidget {
           ),
           const SizedBox(width: 6),
         ],
-        if (isVisited)
-          const StatusTag(
-            text: 'Visitado',
-            color: Color(0xFF86C5A6),
-          ),
       ],
       
       // -- ESQUERDA (Botão de check + Ordem numérica) --
@@ -143,5 +140,23 @@ class ItineraryUserTile extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  String _formatPending(ItineraryItemEntity item) {
+    if (item.pendingAmountCents <= 0) return 'Sem pendência';
+    if (item.purchaseCount == 0 || item.pendingReferenceAt == null) {
+      return 'Ainda não comprou';
+    }
+    final today = DateTime.now();
+    final todayDate = DateTime(today.year, today.month, today.day);
+    final referenceDate = item.pendingReferenceAt!;
+    final referenceDay = DateTime(
+      referenceDate.year,
+      referenceDate.month,
+      referenceDate.day,
+    );
+    final days = todayDate.difference(referenceDay).inDays.clamp(0, 1000000);
+    final elapsed = days == 1 ? '1 dia' : '$days dias';
+    return 'Última cobrança feita há $elapsed';
   }
 }
