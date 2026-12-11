@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../../core/constants/app_colors.dart';
 import '../../../../core/models/app_menu_item.dart';
 import '../../domain/entities/customer.dart';
 import '../pages/customer_form_page.dart';
 import '../pages/customer_purchase_history_page.dart';
 import '../../../../core/widgets/forms/form_mode.dart';
+import '../../../sale/presentation/pages/sale_page.dart';
 
 abstract class CustomerHubMenuBuilder {
   List<AppMenuItem> getMenuItems(BuildContext context, CustomerEntity customer);
@@ -89,6 +91,19 @@ class CustomerHubMenuBuilderImpl implements CustomerHubMenuBuilder {
                 customer: customer,
                 mode: AppFormMode.edit,
               ),
+            ),
+          );
+        },
+      ),
+      AppMenuItem(
+        title: 'Vender',
+        icon: Icons.point_of_sale_outlined,
+        color: AppMenuColors.sale,
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => SalePage(initialCustomer: customer),
             ),
           );
         },
