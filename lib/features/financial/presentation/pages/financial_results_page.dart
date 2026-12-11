@@ -1,8 +1,6 @@
-import 'package:drift/drift.dart' show Variable;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../app/providers/app_database_provider.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/widgets/navigation/app_app_bar.dart';
 import '../../../../core/widgets/navigation/app_navigation_bar.dart';
@@ -10,9 +8,6 @@ import '../../../employee/domain/entities/employee.dart';
 import '../../../employee/presentation/pages/employee_hub_page.dart';
 import '../../../employee/presentation/pages/employee_voucher_page.dart';
 import '../../../employee/presentation/providers/employee_provider.dart';
-import '../../../customer/domain/entities/customer.dart';
-import '../../../customer/presentation/pages/customer_hub_page.dart';
-import '../../../customer/presentation/providers/customer_form_provider.dart';
 import '../../../sale/domain/entities/sale_status.dart';
 import '../../../sale/presentation/pages/sale_detail_page.dart';
 import '../../domain/entities/financial_entry.dart';
@@ -45,117 +40,6 @@ class FinancialResultsPage extends ConsumerStatefulWidget {
 }
 
 class _FinancialResultsPageState extends ConsumerState<FinancialResultsPage> {
-  late Future<List<_CustomerPaymentRank>> _customerRankingFuture;
-
-  @override
-  void initState() {
-    super.initState();
-    _customerRankingFuture = _loadCustomerPaymentRanking(widget.query);
-  }
-
-  @override
-  void didUpdateWidget(covariant FinancialResultsPage oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.query != widget.query) {
-      _customerRankingFuture = _loadCustomerPaymentRanking(widget.query);
-    }
-  }
-
-  Future<List<_CustomerPaymentRank>> _loadCustomerPaymentRanking(
-    FinancialQuery query,
-  ) async {
-    final db = ref.read(appDatabaseProvider);
-    await db.ensureSalesTables();
-    final cityClause = query.cityId == null ? '' : 'AND c.city_id = ?';
-    final rows = await db.customSelect(
-      '''
-      WITH payment_summary AS (
-        SELECT sale_id,
-               SUM(amount_cents) AS paid_cents,
-               MAX(paid_at) AS last_payment_at
-        FROM sale_payments
-        WHERE payment_status = 'completed'
-          AND amount_cents > 0
-        GROUP BY sale_id
-      ), customer_sales AS (
-        SELECT s.customer_id,
-               COUNT(*) AS purchase_count,
-               SUM(CASE
-                 WHEN s.status IN ('returned') THEN 0
-                 WHEN s.total_cents > COALESCE(p.paid_cents, 0)
-                   THEN s.total_cents - COALESCE(p.paid_cents, 0)
-                 ELSE 0
-               END) AS outstanding_cents,
-               MIN(CASE
-                 WHEN s.status NOT IN ('returned')
-                      AND s.total_cents > COALESCE(p.paid_cents, 0)
-                   THEN COALESCE(p.last_payment_at, s.sold_at)
-                 ELSE NULL
-               END) AS pending_reference_at,
-               MIN(CASE
-                 WHEN s.status NOT IN ('returned')
-                      AND s.total_cents > COALESCE(p.paid_cents, 0)
-                      AND p.last_payment_at IS NOT NULL
-                   THEN p.last_payment_at
-                 ELSE NULL
-               END) AS pending_payment_reference_at
-        FROM sales s
-        LEFT JOIN payment_summary p ON p.sale_id = s.id
-        WHERE s.is_deleted = 0
-        GROUP BY s.customer_id
-      )
-      SELECT c.id AS customer_id,
-             c.nickname AS customer_nickname,
-             c.name AS customer_name,
-             COALESCE(cs.purchase_count, 0) AS purchase_count,
-             COALESCE(cs.outstanding_cents, 0) AS outstanding_cents,
-             cs.pending_reference_at,
-             cs.pending_payment_reference_at
-      FROM customers c
-      INNER JOIN customer_sales cs ON cs.customer_id = c.id
-      WHERE c.is_deleted = 0
-        AND cs.outstanding_cents > 0
-        $cityClause
-      ORDER BY cs.pending_reference_at ASC,
-               c.nickname COLLATE NOCASE,
-               c.name COLLATE NOCASE
-      ''',
-      variables: [
-        if (query.cityId != null) Variable<String>(query.cityId!),
-      ],
-    ).get();
-
-    return rows.map((row) {
-      final nickname = row.readNullable<String>('customer_nickname')?.trim() ?? '';
-      final name = row.readNullable<String>('customer_name')?.trim() ?? '';
-      final customerName = nickname.isEmpty
-          ? (name.isEmpty ? 'Cliente não informado' : name)
-          : name.isEmpty || nickname.toLowerCase() == name.toLowerCase()
-              ? nickname
-              : '$nickname — $name';
-      final pendingReferenceAt =
-          row.read<String>('pending_reference_at');
-      final pendingPaymentReferenceAt =
-          row.readNullable<String>('pending_payment_reference_at');
-      return _CustomerPaymentRank(
-        customerId: row.read<String>('customer_id'),
-        customerName: customerName,
-        purchaseCount: row.read<int>('purchase_count'),
-        outstandingCents: row.read<int>('outstanding_cents'),
-        pendingReferenceAt: DateTime.parse(pendingReferenceAt).toLocal(),
-        referenceIsPayment: pendingPaymentReferenceAt == pendingReferenceAt,
-      );
-    }).toList(growable: false);
-  }
-
-  Future<void> _refreshReportAndRanking() async {
-    final rankingFuture = _loadCustomerPaymentRanking(widget.query);
-    setState(() => _customerRankingFuture = rankingFuture);
-    ref.invalidate(financialReportProvider(widget.query));
-    await ref.read(financialReportProvider(widget.query).future);
-    await rankingFuture;
-  }
-
   @override
   Widget build(BuildContext context) {
     final isCityMode = widget.cityMode ?? widget.query.cityId != null;
@@ -164,8 +48,6 @@ class _FinancialResultsPageState extends ConsumerState<FinancialResultsPage> {
         const <FinancialEmployee>[];
     final employeeEntities = ref.watch(employeesStreamProvider).valueOrNull ??
         const <EmployeeEntity>[];
-    final customerEntities = ref.watch(customersStreamProvider).valueOrNull ??
-        const <CustomerEntity>[];
     FinancialEmployee? selectedEmployee;
     EmployeeEntity? selectedEmployeeEntity;
     if (widget.query.employeeId != null) {
@@ -203,7 +85,10 @@ class _FinancialResultsPageState extends ConsumerState<FinancialResultsPage> {
       ),
       bottomNavigationBar: const AppNavigationBar(),
       body: RefreshIndicator.adaptive(
-        onRefresh: _refreshReportAndRanking,
+        onRefresh: () async {
+          ref.invalidate(financialReportProvider(widget.query));
+          await ref.read(financialReportProvider(widget.query).future);
+        },
         child: CustomScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
@@ -306,34 +191,6 @@ class _FinancialResultsPageState extends ConsumerState<FinancialResultsPage> {
                           statusTotals: data.statusTotals,
                           sales: sales,
                                 ),
-                                const SizedBox(height: 14),
-                                FutureBuilder<List<_CustomerPaymentRank>>(
-                                  future: _customerRankingFuture,
-                                  builder: (context, rankingSnapshot) =>
-                                      _CustomerPaymentRankingCard(
-                                    customers: rankingSnapshot.data ?? const [],
-                                    isLoading:
-                                        rankingSnapshot.connectionState ==
-                                            ConnectionState.waiting &&
-                                        !rankingSnapshot.hasData,
-                                    hasError: rankingSnapshot.hasError,
-                                    onCustomerTap: (rank) {
-                                      CustomerEntity? customer;
-                                      for (final item in customerEntities) {
-                                        if (item.id == rank.customerId) {
-                                          customer = item;
-                                          break;
-                                        }
-                                      }
-                                      if (customer == null || !mounted) return;
-                                      Navigator.of(context).push<void>(
-                                        MaterialPageRoute<void>(
-                                          builder: (_) => CustomerHubPage(customer: customer!),
-                                        ),
-                                      );
-                                    },
-                                  ),
-                                ),
                                 const SizedBox(height: 25),
                                 Row(
                                   children: [
@@ -387,249 +244,6 @@ class _FinancialResultsPageState extends ConsumerState<FinancialResultsPage> {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _CustomerPaymentRank {
-  final String customerId;
-  final String customerName;
-  final int purchaseCount;
-  final int outstandingCents;
-  final DateTime pendingReferenceAt;
-  final bool referenceIsPayment;
-
-  const _CustomerPaymentRank({
-    required this.customerId,
-    required this.customerName,
-    required this.purchaseCount,
-    required this.outstandingCents,
-    required this.pendingReferenceAt,
-    required this.referenceIsPayment,
-  });
-}
-
-class _CustomerPaymentRankingCard extends StatefulWidget {
-  final List<_CustomerPaymentRank> customers;
-  final bool isLoading;
-  final bool hasError;
-  final ValueChanged<_CustomerPaymentRank> onCustomerTap;
-
-  const _CustomerPaymentRankingCard({
-    required this.customers,
-    required this.isLoading,
-    required this.hasError,
-    required this.onCustomerTap,
-  });
-
-  @override
-  State<_CustomerPaymentRankingCard> createState() =>
-      _CustomerPaymentRankingCardState();
-}
-
-class _CustomerPaymentRankingCardState
-    extends State<_CustomerPaymentRankingCard> {
-  final _searchController = TextEditingController();
-  String _searchQuery = '';
-
-  @override
-  void dispose() {
-    _searchController.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    final theme = Theme.of(context);
-    final filteredCustomers = widget.customers.where((customer) {
-      return customer.customerName.toLowerCase().contains(_searchQuery);
-    }).toList(growable: false);
-
-    return Container(
-      padding: const EdgeInsets.fromLTRB(18, 17, 18, 15),
-      decoration: BoxDecoration(
-        color: colors.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(23),
-        border: Border.all(color: colors.outlineVariant.withValues(alpha: 0.55)),
-        boxShadow: [
-          BoxShadow(
-            color: colors.shadow.withValues(alpha: 0.10),
-            blurRadius: 18,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Icon(Icons.track_changes_rounded, color: colors.primary, size: 21),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  'Acompanhamento de pendências',
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
-              if (!widget.isLoading && !widget.hasError)
-                Text(
-                  '${widget.customers.length}',
-                  style: theme.textTheme.labelLarge?.copyWith(
-                    color: colors.primary,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _searchController,
-            onChanged: (value) => setState(() => _searchQuery = value.trim().toLowerCase()),
-            style: const TextStyle(color: Colors.white),
-            decoration: InputDecoration(
-              hintText: 'Buscar cliente por nome',
-              hintStyle: TextStyle(color: Colors.grey),
-              prefixIcon: const Icon(Icons.search, color: Colors.grey),
-              suffixIcon: _searchQuery.isEmpty
-                  ? null
-                  : IconButton(
-                      tooltip: 'Limpar busca',
-                      icon: const Icon(Icons.clear),
-                      onPressed: () {
-                        _searchController.clear();
-                        setState(() => _searchQuery = '');
-                      },
-                    ),
-              filled: true,
-              fillColor: const Color(0xFF262626),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: BorderSide.none,
-              ),
-              contentPadding: const EdgeInsets.symmetric(vertical: 12),
-            ),
-          ),
-          const SizedBox(height: 12),
-          if (widget.isLoading)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 18),
-              child: Center(child: CircularProgressIndicator()),
-            )
-          else if (widget.hasError)
-            _message(context, 'Não foi possível carregar as pendências.')
-          else if (filteredCustomers.isEmpty)
-            _message(
-              context,
-              _searchQuery.isEmpty
-                  ? 'Nenhum cliente com pendência em aberto.'
-                  : 'Nenhum cliente encontrado para "$_searchQuery".',
-            )
-          else
-            _buildCustomerList(context, filteredCustomers),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildCustomerList(
-    BuildContext context,
-    List<_CustomerPaymentRank> customers,
-  ) {
-    final colors = Theme.of(context).colorScheme;
-    final theme = Theme.of(context);
-    const rowHeight = 70.0;
-    final visibleRows = customers.length < 3.5 ? customers.length.toDouble() : 3.5;
-
-    return SizedBox(
-      height: rowHeight * visibleRows,
-      child: ListView.separated(
-        padding: EdgeInsets.zero,
-        itemCount: customers.length,
-        separatorBuilder: (_, _) => Divider(
-          height: 1,
-          color: colors.outlineVariant.withValues(alpha: 0.55),
-        ),
-        itemBuilder: (context, index) {
-            final customer = customers[index];
-            return SizedBox(
-              height: rowHeight,
-              child: InkWell(
-                borderRadius: BorderRadius.circular(12),
-                onTap: () => widget.onCustomerTap(customer),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 9),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              customer.customerName,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              _customerLastPaymentLabel(customer),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: colors.onSurfaceVariant,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Text(
-                            _money(customer.outstandingCents),
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              color: colors.error,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Icon(
-                            Icons.chevron_right,
-                            color: colors.onSurfaceVariant,
-                            size: 20,
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            );
-        },
-      ),
-    );
-  }
-
-  Widget _message(BuildContext context, String text) {
-    final colors = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 18),
-      child: Text(
-        text,
-        textAlign: TextAlign.center,
-        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: colors.onSurfaceVariant,
-            ),
       ),
     );
   }
@@ -1910,24 +1524,6 @@ class _ResultsFootnote extends StatelessWidget {
 
 String _formatDate(DateTime date) =>
     '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
-
-String _customerLastPaymentLabel(_CustomerPaymentRank customer) {
-  if (customer.purchaseCount == 0) return 'Ainda não comprou';
-  final days = _daysSinceReference(customer.pendingReferenceAt);
-  return 'Última cobrança feita há $days';
-}
-
-String _daysSinceReference(DateTime referenceDate) {
-  final today = DateTime.now();
-  final todayDate = DateTime(today.year, today.month, today.day);
-  final referenceDay = DateTime(
-    referenceDate.year,
-    referenceDate.month,
-    referenceDate.day,
-  );
-  final days = todayDate.difference(referenceDay).inDays.clamp(0, 1000000);
-  return days == 1 ? '1 dia' : '$days dias';
-}
 
 String _displayStatusLabel(SaleStatus status) {
   if (status == SaleStatus.pending) return 'Falta cobrar';

@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/app_colors.dart';
-import '../../../../core/utils/input_formatters.dart';
-import '../../../../core/widgets/cards/app_customer_card.dart';
 import '../../../../core/widgets/forms/form_mode.dart';
 import '../../../../core/widgets/list/app_grouped_list_page.dart';
 import '../../../../core/widgets/status_tag.dart';
@@ -23,15 +21,6 @@ class CustomerListPage extends ConsumerStatefulWidget {
 
 class _CustomerListPageState extends ConsumerState<CustomerListPage> {
   bool _showArchived = false;
-
-  String _formatTaxId(String? taxId) {
-    if (taxId == null || taxId.trim().isEmpty) return 'Não informado';
-    final clean = taxId.replaceAll(RegExp(r'\D'), '');
-    if (clean.length == 11) {
-      return '${clean.substring(0, 3)}.${clean.substring(3, 6)}.${clean.substring(6, 9)}-${clean.substring(9)}';
-    }
-    return taxId;
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -64,30 +53,49 @@ class _CustomerListPageState extends ConsumerState<CustomerListPage> {
         MaterialPageRoute(builder: (_) => const CustomerFormPage(mode: AppFormMode.create)),
       ),
       itemBuilder: (context, customer, index, totalItems) {
-        return AppCustomerCard(
-          name: customer.nickname != null && customer.nickname!.isNotEmpty
-              ? '${customer.name} (${customer.nickname})'
-              : customer.name,
-          taxId: _formatTaxId(customer.taxId),
-          phone: _formatPhone(customer.mobilePhone ?? customer.landlinePhone),
-          topTags: [
-            StatusTag(
-              text: customer.isActive ? 'Ativo' : 'Arquivado',
-              color: customer.isActive ? const Color(0xFF86C5A6) : Colors.redAccent,
-            ),
-          ],
+        final displayName = customer.nickname != null && customer.nickname!.isNotEmpty
+            ? '${customer.nickname} - ${customer.name}'
+            : customer.name;
+        return InkWell(
           onTap: () => Navigator.push(
             context,
             MaterialPageRoute(builder: (_) => CustomerHubPage(customer: customer)),
           ),
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 16),
+            decoration: BoxDecoration(
+              border: Border(
+                bottom: index < totalItems - 1
+                    ? BorderSide(color: Colors.grey.withValues(alpha: 0.1))
+                    : BorderSide.none,
+              ),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Expanded(
+                  child: Text(
+                    displayName,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                StatusTag(
+                  text: customer.isActive ? 'Ativo' : 'Arquivado',
+                  color: customer.isActive ? const Color(0xFF86C5A6) : Colors.redAccent,
+                ),
+                const SizedBox(width: 12),
+                const Icon(Icons.chevron_right, color: Colors.grey),
+              ],
+            ),
+          ),
         );
       },
     );
-  }
-
-  String _formatPhone(String? phone) {
-    if (phone == null || phone.trim().isEmpty) return 'Não informado';
-    return TelefoneInputFormatter.format(phone);
   }
 
   Widget _buildArchiveSelector(List<CustomerEntity> customers) {

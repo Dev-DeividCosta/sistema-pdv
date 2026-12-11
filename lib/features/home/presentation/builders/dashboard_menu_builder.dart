@@ -94,7 +94,7 @@ class DashboardBuilderImpl implements DashboardBuilder {
         color: const Color(0xFF16845B),
         onTap: () => Navigator.push(
           context,
-            MaterialPageRoute(builder: (_) => const FinancialPeriodPage()),
+          MaterialPageRoute(builder: (_) => FinancialPeriodPage()),
         ),
       ),
                   AppMenuItem(
