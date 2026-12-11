@@ -29,7 +29,9 @@ import '../widgets/sale_cart.dart';
 import '../widgets/sale_total_card.dart';
 
 class SalePage extends ConsumerStatefulWidget {
-  const SalePage({super.key});
+  final CustomerEntity? initialCustomer;
+
+  const SalePage({super.key, this.initialCustomer});
 
   @override
   ConsumerState<SalePage> createState() => _SalePageState();
@@ -44,6 +46,18 @@ class _SalePageState extends ConsumerState<SalePage> {
   CustomerEntity? _pendingCustomer;
   EmployeeEntity? _pendingEmployee;
   CompanyEntity? _pendingCompany;
+
+  @override
+  void initState() {
+    super.initState();
+    final customer = widget.initialCustomer;
+    if (customer != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        ref.read(saleCartProvider.notifier).setCustomerId(customer.id);
+      });
+    }
+  }
 
   @override
   void dispose() {
@@ -136,6 +150,11 @@ class _SalePageState extends ConsumerState<SalePage> {
           error: (_, _) => _buildContent(products, const [], const [], null, const []),
           data: (customers) {
             final activeCustomers = customers.where((customer) => customer.isActive).toList();
+            final initialCustomer = widget.initialCustomer;
+            if (initialCustomer != null &&
+                !activeCustomers.any((customer) => customer.id == initialCustomer.id)) {
+              activeCustomers.add(initialCustomer);
+            }
             return employeesAsync.when(
             loading: () => _buildContent(products, activeCustomers, const [], null, const []),
             error: (_, _) => _buildContent(products, activeCustomers, const [], null, const []),
@@ -246,7 +265,11 @@ class _SalePageState extends ConsumerState<SalePage> {
 
     return AppFormSelectField<String>(
       label: 'Cliente',
-      value: customerOptions.containsKey(selectedCustomerId) ? selectedCustomerId : null,
+      value: customerOptions.containsKey(selectedCustomerId)
+          ? selectedCustomerId
+          : customerOptions.containsKey(widget.initialCustomer?.id)
+              ? widget.initialCustomer!.id
+              : null,
       options: customerOptions,
       sheetTitle: 'Selecione o Cliente',
       primaryColor: AppMenuColors.customer,
@@ -503,9 +526,10 @@ class _SalePageState extends ConsumerState<SalePage> {
       );
       return;
     }
-    final customerId = customers.any((customer) => customer.id == cart.customerId)
-        ? cart.customerId
-        : null;
+    final selectedCustomerId = cart.customerId ?? widget.initialCustomer?.id;
+    final customerId = customers.any((customer) => customer.id == selectedCustomerId)
+        ? selectedCustomerId
+        : widget.initialCustomer?.id;
     final draft = SaleDraft(
       id: const Uuid().v4(),
       customerId: customerId,
