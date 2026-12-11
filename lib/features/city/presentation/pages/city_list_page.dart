@@ -41,7 +41,7 @@ class CityListPage extends ConsumerWidget {
             MaterialPageRoute(builder: (_) => CityHubPage(city: city)),
           ),
           child: Container(
-            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+            padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 16),
             decoration: BoxDecoration(
               border: Border(
                 bottom: index < totalItems - 1
@@ -57,17 +57,13 @@ class CityListPage extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        city.name,
+                        '${city.name}/${city.state}',
                         style: const TextStyle(
                           color: Colors.white,
                           fontSize: 16,
                           fontWeight: FontWeight.w600,
                         ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Estado: ${city.state}',
-                        style: TextStyle(color: Colors.grey[400], fontSize: 14),
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ],
                   ),

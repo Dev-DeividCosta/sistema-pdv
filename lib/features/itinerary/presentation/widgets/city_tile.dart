@@ -3,6 +3,7 @@ import '../pages/itinerary_planning_page.dart';
 
 class CityTile extends StatelessWidget {
   final String cityId;
+  final String cityName;
   final String cityUf;
   final int index;
   final int totalItems;
@@ -10,6 +11,7 @@ class CityTile extends StatelessWidget {
   const CityTile({
     super.key,
     required this.cityId,
+    required this.cityName,
     required this.cityUf,
     required this.index,
     required this.totalItems,
@@ -39,7 +41,7 @@ class CityTile extends StatelessWidget {
               MaterialPageRoute(
                 builder: (context) => ItineraryPlanningPage(
                   cityId: cityId,
-                  cityName: cityUf,
+                  cityName: '$cityName - $cityUf',
                 ),
               ),
             );
@@ -51,7 +53,7 @@ class CityTile extends StatelessWidget {
               vertical: 18.0, 
             ),
             child: Text(
-              cityUf,
+              '$cityName - $cityUf',
               style: const TextStyle(
                 color: Color(0xFFE2E2E2),
                 fontSize: 16,

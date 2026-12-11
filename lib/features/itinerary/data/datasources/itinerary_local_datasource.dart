@@ -16,6 +16,33 @@ class ItineraryLocalDataSource {
   ItineraryLocalDataSource(this._db, this._powerSyncDb);
 
   static const String _itineraryQuery = '''
+    WITH payment_summary AS (
+      SELECT sale_id,
+             SUM(amount_cents) AS paid_cents,
+             MAX(paid_at) AS last_payment_at
+      FROM sale_payments
+      WHERE payment_status = 'completed'
+      GROUP BY sale_id
+    ), customer_sales AS (
+      SELECT s.customer_id,
+             COUNT(*) AS purchase_count,
+             SUM(CASE
+               WHEN s.status NOT IN ('returned')
+                    AND s.total_cents > COALESCE(p.paid_cents, 0)
+                 THEN s.total_cents - COALESCE(p.paid_cents, 0)
+               ELSE 0
+             END) AS pending_amount_cents,
+             MIN(CASE
+               WHEN s.status NOT IN ('returned')
+                    AND s.total_cents > COALESCE(p.paid_cents, 0)
+                 THEN COALESCE(p.last_payment_at, s.sold_at)
+               ELSE NULL
+             END) AS pending_reference_at
+      FROM sales AS s
+      LEFT JOIN payment_summary AS p ON p.sale_id = s.id
+      WHERE s.is_deleted = 0
+      GROUP BY s.customer_id
+    )
     SELECT
       c.id AS id,
       c.name AS name,
@@ -36,12 +63,16 @@ class ItineraryLocalDataSource {
       c.created_at AS created_at,
       i.id AS itinerary_item_id,
       i.is_visited AS itinerary_is_visited,
-      i.visit_order AS itinerary_visit_order
+      i.visit_order AS itinerary_visit_order,
+      COALESCE(cs.purchase_count, 0) AS purchase_count,
+      COALESCE(cs.pending_amount_cents, 0) AS pending_amount_cents,
+      cs.pending_reference_at
     FROM customers AS c
     LEFT JOIN itinerary_items AS i
       ON i.customer_id = c.id
       AND i.user_id = ?
       AND i.city_id = ?
+    LEFT JOIN customer_sales AS cs ON cs.customer_id = c.id
     WHERE c.city_id = ?
       AND COALESCE(c.is_deleted, 0) = 0
     ORDER BY lower(c.name)
@@ -70,6 +101,9 @@ class ItineraryLocalDataSource {
               isVisited: _asBool(row['itinerary_is_visited']),
               visitOrder: _asInt(row['itinerary_visit_order']),
               isNew: itineraryItemId == null,
+              purchaseCount: _asInt(row['purchase_count']),
+              pendingAmountCents: _asInt(row['pending_amount_cents']),
+              pendingReferenceAt: _asDateTime(row['pending_reference_at']),
             );
           }).toList();
 
@@ -267,5 +301,11 @@ class ItineraryLocalDataSource {
   static int _asInt(Object? value) {
     if (value is num) return value.toInt();
     return int.tryParse(value?.toString() ?? '') ?? 0;
+  }
+
+  static DateTime? _asDateTime(Object? value) {
+    final text = value?.toString();
+    if (text == null || text.isEmpty) return null;
+    return DateTime.tryParse(text)?.toLocal();
   }
 }

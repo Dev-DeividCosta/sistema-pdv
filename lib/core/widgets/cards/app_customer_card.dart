@@ -4,6 +4,7 @@ class AppCustomerCard extends StatelessWidget {
   final String name;
   final String taxId;
   final String phone;
+  final String? pending;
   
   final List<Widget>? topTags;
   
@@ -15,12 +16,14 @@ class AppCustomerCard extends StatelessWidget {
   final bool isVisited;
   final bool isNew;
   final bool showChevron;
+  final bool strikeThroughVisited;
 
   const AppCustomerCard({
     super.key,
     required this.name,
     required this.taxId,
     required this.phone,
+    this.pending,
     this.topTags,
     this.leading,
     this.trailing,
@@ -28,6 +31,7 @@ class AppCustomerCard extends StatelessWidget {
     this.isVisited = false,
     this.isNew = false,
     this.showChevron = true,
+    this.strikeThroughVisited = true,
   });
 
   @override
@@ -95,29 +99,33 @@ class AppCustomerCard extends StatelessWidget {
                                 color: Colors.white,
                                 fontSize: 15,
                                 fontWeight: FontWeight.w500,
-                                decoration: isVisited ? TextDecoration.lineThrough : null,
+                                decoration: isVisited && strikeThroughVisited
+                                    ? TextDecoration.lineThrough
+                                    : null,
                                 decorationColor: Colors.grey.shade600,
                               ),
                               overflow: TextOverflow.ellipsis,
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              'CPF: $taxId',
+                              pending == null ? 'CPF: $taxId' : 'Pendência: $pending',
                               style: TextStyle(
                                 color: Colors.grey.shade400,
                                 fontSize: 11,
                               ),
                               overflow: TextOverflow.ellipsis,
                             ),
-                            const SizedBox(height: 1),
-                            Text(
-                              'Tel: $phone',
-                              style: TextStyle(
-                                color: Colors.grey.shade400,
-                                fontSize: 11,
+                            if (pending == null) ...[
+                              const SizedBox(height: 1),
+                              Text(
+                                'Tel: $phone',
+                                style: TextStyle(
+                                  color: Colors.grey.shade400,
+                                  fontSize: 11,
+                                ),
+                                overflow: TextOverflow.ellipsis,
                               ),
-                              overflow: TextOverflow.ellipsis,
-                            ),
+                            ],
                           ],
                         ),
                       ),

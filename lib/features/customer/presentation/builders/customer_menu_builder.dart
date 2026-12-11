@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/models/app_menu_item.dart';
 import '../../../../core/widgets/forms/form_mode.dart';
+import '../../../itinerary/presentation/pages/itinerary_cities_page.dart';
 import '../pages/customer_form_page.dart';
 import '../pages/customer_list_page.dart';
 
@@ -31,7 +32,7 @@ class CustomerMenuBuilderImpl implements CustomerMenuBuilder {
         },
       ),
       AppMenuItem(
-        title: 'Listar clientes cadastrados',
+        title: 'Listar todos',
         icon: Icons.list_alt,
         color: AppMenuColors.customer,
         onTap: () {
@@ -44,10 +45,17 @@ class CustomerMenuBuilderImpl implements CustomerMenuBuilder {
         },
       ),
       AppMenuItem(
-        title: 'Gerar relatório PDF dos clientes',
-        icon: Icons.picture_as_pdf,
-        color: AppMenuColors.customer,
-        onTap: () {},
+        title: 'Listar por cidades',
+        icon: Icons.route,
+        color: AppMenuColors.itinerary,
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => const ItineraryCitiesPage(),
+            ),
+          );
+        },
       ),
       AppMenuItem(
         title: 'Saldo devedor de um cliente',
