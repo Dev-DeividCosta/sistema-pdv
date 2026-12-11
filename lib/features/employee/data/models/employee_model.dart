@@ -6,6 +6,7 @@ class EmployeeModel {
   final String? email;
   final String? nickname;
   final String? taxId;
+  final List<String> cityIds;
   final bool isActive;
   final DateTime createdAt;
   final double commissionPercent;
@@ -18,6 +19,7 @@ class EmployeeModel {
     this.email,
     this.nickname,
     this.taxId,
+    this.cityIds = const [],
     required this.isActive,
     required this.createdAt,
     this.commissionPercent = 10,
@@ -31,6 +33,10 @@ class EmployeeModel {
         ? createdAtValue.toUtc()
         : DateTime.tryParse(createdAtValue?.toString() ?? '')?.toUtc() ??
               DateTime.now().toUtc();
+    final rawCityIds = row['city_ids']?.toString();
+    final cityIds = rawCityIds == null || rawCityIds.trim().isEmpty
+        ? const <String>[]
+        : rawCityIds.split(',').where((id) => id.trim().isNotEmpty).toSet().toList();
 
     return EmployeeModel(
       id: row['id'] as String,
@@ -38,6 +44,7 @@ class EmployeeModel {
       email: row['email'] as String?,
       nickname: row['nickname'] as String?,
       taxId: row['tax_id'] as String?,
+      cityIds: cityIds,
       isActive: (row['is_active'] as num? ?? 1) != 0,
       commissionPercent: (row['commission_percent'] as num?)?.toDouble() ?? 10,
       collectionCommissionPercent:
@@ -53,6 +60,7 @@ class EmployeeModel {
         email: email,
         nickname: nickname,
         taxId: taxId,
+        cityIds: cityIds,
         isActive: isActive,
         createdAt: createdAt,
         commissionPercent: commissionPercent,

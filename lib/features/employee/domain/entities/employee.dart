@@ -32,6 +32,7 @@ class EmployeeEntity {
   final String? email;
   final String? nickname;
   final String? taxId;
+  final List<String> cityIds;
   final bool isActive;
   final DateTime createdAt;
   final double commissionPercent;
@@ -44,6 +45,7 @@ class EmployeeEntity {
     this.email,
     this.nickname,
     this.taxId,
+    this.cityIds = const [],
     required this.isActive,
     required this.createdAt,
     this.commissionPercent = 10,
@@ -56,6 +58,7 @@ class EmployeeEntity {
     String? email,
     String? nickname,
     String? taxId,
+    List<String> cityIds = const [],
     required bool isActive,
     double commissionPercent = 10,
     double collectionCommissionPercent = 10,
@@ -67,6 +70,7 @@ class EmployeeEntity {
         email: email,
         nickname: nickname,
         taxId: taxId,
+        cityIds: cityIds,
         isActive: isActive,
         createdAt: DateTime.now().toUtc(),
         commissionPercent: commissionPercent,
@@ -80,6 +84,7 @@ class EmployeeEntity {
     Object? email = _undefined,
     Object? nickname = _undefined,
     Object? taxId = _undefined,
+    Object? cityIds = _undefined,
     bool? isActive,
     DateTime? createdAt,
     double? commissionPercent,
@@ -92,6 +97,9 @@ class EmployeeEntity {
         email: email == _undefined ? this.email : email as String?,
         nickname: nickname == _undefined ? this.nickname : nickname as String?,
         taxId: taxId == _undefined ? this.taxId : taxId as String?,
+        cityIds: cityIds == _undefined
+            ? this.cityIds
+            : List<String>.from(cityIds as List<String>),
         isActive: isActive ?? this.isActive,
         createdAt: createdAt ?? this.createdAt,
         commissionPercent: commissionPercent ?? this.commissionPercent,

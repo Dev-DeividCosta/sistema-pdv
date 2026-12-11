@@ -27,6 +27,14 @@ class SaveEmployeeUseCase {
     if (email != null && !EmailValidator.isValid(email)) {
       throw ArgumentError('O email informado é inválido.');
     }
+    final cityIds = employee.cityIds
+        .map((cityId) => cityId.trim())
+        .where((cityId) => cityId.isNotEmpty)
+        .toSet()
+        .toList();
+    if (cityIds.isEmpty) {
+      throw ArgumentError('Selecione pelo menos uma cidade de atuação.');
+    }
     if (!_isValidPercent(employee.commissionPercent) ||
         !_isValidPercent(employee.collectionCommissionPercent)) {
       throw ArgumentError('As comissões devem ficar entre 0% e 100%.');
@@ -38,6 +46,7 @@ class SaveEmployeeUseCase {
         email: email,
         nickname: nickname,
         taxId: taxId,
+        cityIds: cityIds,
         role: EmployeeRole.normalize(employee.role),
       ),
     );

@@ -22,6 +22,7 @@ class EmployeeRepositoryImpl implements EmployeeRepository {
           email: employee.email,
           nickname: employee.nickname,
           taxId: employee.taxId,
+          cityIds: employee.cityIds,
           isActive: employee.isActive,
           createdAt: employee.createdAt,
           commissionPercent: employee.commissionPercent,
