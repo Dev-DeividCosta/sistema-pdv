@@ -26,6 +26,7 @@ void main() async {
   final dir = await getApplicationSupportDirectory();
   final dbPath = join(dir.path, 'sistema_pdv_producao.sqlite');
   final voucherSchemaMarker = File('$dbPath.employee_vouchers_sync_v1');
+  final employeeCitiesSchemaMarker = File('$dbPath.employee_cities_sync_v1');
   final hasMigratedVoucherSchema = await voucherSchemaMarker.exists();
 
   final powerSyncDb = PowerSyncDatabase(
@@ -45,6 +46,11 @@ void main() async {
     }
     await powerSyncDb.updateSchema(schema);
     await voucherSchemaMarker.writeAsString('1');
+  }
+
+  if (!await employeeCitiesSchemaMarker.exists()) {
+    await powerSyncDb.updateSchema(schema);
+    await employeeCitiesSchemaMarker.writeAsString('1');
   }
 
   final bancoDeDados = createDatabase(powerSyncDb);

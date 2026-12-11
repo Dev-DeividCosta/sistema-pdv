@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:powersync/powersync.dart';
 
 import '../../../../app/database/app_database.dart';
+import '../../../../core/utils/uuid_generator.dart';
 import '../../domain/entities/employee.dart';
 import '../../domain/utils/employee_normalizer.dart';
 import '../models/employee_model.dart';
@@ -18,10 +19,14 @@ class EmployeeLocalDataSource {
     await _normalizeLegacyRows();
     yield* _powerSyncDb
         .watch('''
-          SELECT id, name, email, nickname, tax_id, is_active, is_deleted,
-                 created_at, commission_percent, collection_commission_percent, role
-          FROM employees
-          WHERE is_deleted = 0
+          SELECT e.id, e.name, e.email, e.nickname, e.tax_id, e.is_active, e.is_deleted,
+                 e.created_at, e.commission_percent, e.collection_commission_percent, e.role,
+                 group_concat(ec.city_id) AS city_ids
+          FROM employees e
+          LEFT JOIN employee_cities ec ON ec.employee_id = e.id
+          WHERE e.is_deleted = 0
+          GROUP BY e.id, e.name, e.email, e.nickname, e.tax_id, e.is_active, e.is_deleted,
+                   e.created_at, e.commission_percent, e.collection_commission_percent, e.role
           ORDER BY lower(name)
         ''')
         .map((rows) => rows
@@ -91,6 +96,24 @@ class EmployeeLocalDataSource {
         Variable<String>(employee.role),
       ],
     );
+    await _powerSyncDb.execute(
+      'DELETE FROM employee_cities WHERE employee_id = ?',
+      [employee.id],
+    );
+    for (final cityId in employee.cityIds.toSet()) {
+      await _powerSyncDb.execute(
+        '''
+        INSERT INTO employee_cities (id, employee_id, city_id, created_at)
+        VALUES (?, ?, ?, ?)
+        ''',
+        [
+          generateUuidV4(),
+          employee.id,
+          cityId,
+          DateTime.now().toUtc().toIso8601String(),
+        ],
+      );
+    }
   }
 
   Future<void> deleteEmployee(String id) async {

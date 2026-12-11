@@ -13,6 +13,8 @@ import '../../../../core/widgets/forms/app_form_status_card.dart';
 import '../../../../core/widgets/forms/app_form_text_field.dart';
 import '../../../../core/widgets/forms/form_mode.dart';
 import '../../domain/entities/employee.dart';
+import '../../../city/domain/entities/city.dart';
+import '../../../city/presentation/providers/city_form_provider.dart';
 import '../providers/employee_provider.dart';
 
 class EmployeeFormPage extends ConsumerStatefulWidget {
@@ -40,6 +42,7 @@ class _EmployeeFormPageState extends ConsumerState<EmployeeFormPage> {
   late final TextEditingController _commissionController;
   late final TextEditingController _collectionCommissionController;
   String? _role;
+  late Set<String> _selectedCityIds;
   late bool _isActive;
 
   bool get _isReadOnly => _currentMode.isReadOnly;
@@ -59,6 +62,7 @@ class _EmployeeFormPageState extends ConsumerState<EmployeeFormPage> {
       text: (e?.collectionCommissionPercent ?? 10).toString().replaceAll('.', ','),
     );
     _role = e?.role;
+    _selectedCityIds = {...(e?.cityIds ?? const <String>[])};
     _isActive = e?.isActive ?? true;
   }
 
@@ -108,6 +112,45 @@ class _EmployeeFormPageState extends ConsumerState<EmployeeFormPage> {
     return null;
   }
 
+  Widget _buildOperatingCitiesField() {
+    final citiesAsync = ref.watch(citiesStreamProvider);
+    return citiesAsync.when(
+      loading: () => const InputDecorator(
+        decoration: InputDecoration(labelText: 'Cidades de atuação'),
+        child: LinearProgressIndicator(),
+      ),
+      error: (error, stack) => InputDecorator(
+        decoration: const InputDecoration(labelText: 'Cidades de atuação'),
+        child: Text('Erro ao carregar cidades: $error'),
+      ),
+      data: (cities) {
+        final visibleCities = cities
+            .where((city) => city.isActive || _selectedCityIds.contains(city.id))
+            .toList()
+          ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+        final options = <String, String>{
+          for (final CityEntity city in visibleCities)
+            city.id: '${city.name} - ${city.state}${city.isActive ? '' : ' (inativa)'}',
+        };
+        return AppFormSelectField<String>(
+          label: 'Cidades de atuação',
+          value: null,
+          selectedValues: _selectedCityIds,
+          options: options,
+          multiSelect: true,
+          readOnly: _isReadOnly,
+          onReadOnlyTap: _requestEdit,
+          sheetTitle: 'Selecione as cidades de atuação',
+          primaryColor: AppMenuColors.employees,
+          onMultiChanged: (values) => setState(() => _selectedCityIds = {...values}),
+          multiValidator: (values) => !_isReadOnly && (values == null || values.isEmpty)
+              ? 'Selecione pelo menos uma cidade'
+              : null,
+        );
+      },
+    );
+  }
+
   void _save() {
     if (_isReadOnly || !_formKey.currentState!.validate()) return;
     
@@ -122,6 +165,7 @@ class _EmployeeFormPageState extends ConsumerState<EmployeeFormPage> {
             commissionPercent: _commissionValue,
             collectionCommissionPercent: _collectionCommissionValue,
             role: _role!,
+            cityIds: _selectedCityIds.toList(),
           )
         : EmployeeEntity.createNew(
             name: _nameController.text.trim(),
@@ -132,6 +176,7 @@ class _EmployeeFormPageState extends ConsumerState<EmployeeFormPage> {
             commissionPercent: _commissionValue,
             collectionCommissionPercent: _collectionCommissionValue,
             role: _role!,
+            cityIds: _selectedCityIds.toList(),
           );
           
     ref.read(employeeFormProvider.notifier).saveEmployee(employeeToSave);
@@ -255,6 +300,8 @@ class _EmployeeFormPageState extends ConsumerState<EmployeeFormPage> {
                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
                     validator: _commissionValidator,
                   ),
+                  const SizedBox(height: 12),
+                  _buildOperatingCitiesField(),
                 ],
               ),
             ),

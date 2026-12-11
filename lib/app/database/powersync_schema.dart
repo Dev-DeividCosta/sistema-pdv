@@ -62,6 +62,11 @@ const _baseTables = <Table>[
     Column.real('collection_commission_percent'),
     Column.text('role'),
   ]),
+  Table('employee_cities', [
+    Column.text('employee_id'),
+    Column.text('city_id'),
+    Column.text('created_at'),
+  ]),
   Table('products', [
     Column.text('barcode'),
     Column.text('name'),
