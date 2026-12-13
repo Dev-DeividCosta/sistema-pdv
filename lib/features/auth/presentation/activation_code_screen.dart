@@ -7,12 +7,14 @@ class ActivationCodeScreen extends StatefulWidget {
   final String email;
   final Future<void> Function(AccessProfile profile) onActivated;
   final Future<void> Function() onSwitchAccount;
+  final Future<void> Function()? onContinueToDashboard;
 
   const ActivationCodeScreen({
     super.key,
     required this.email,
     required this.onActivated,
     required this.onSwitchAccount,
+    this.onContinueToDashboard,
   });
 
   @override
@@ -122,6 +124,14 @@ class _ActivationCodeScreenState extends State<ActivationCodeScreen> {
                           )
                         : const Text('VINCULAR ACESSO'),
                   ),
+                  if (widget.onContinueToDashboard != null) ...[
+                    const SizedBox(height: 10),
+                    OutlinedButton.icon(
+                      onPressed: _loading ? null : widget.onContinueToDashboard,
+                      icon: const Icon(Icons.dashboard_outlined),
+                      label: const Text('CONTINUAR PARA O DASHBOARD'),
+                    ),
+                  ],
                   const SizedBox(height: 10),
                   OutlinedButton.icon(
                     onPressed: _loading ? null : widget.onSwitchAccount,
