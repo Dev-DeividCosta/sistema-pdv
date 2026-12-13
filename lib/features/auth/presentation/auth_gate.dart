@@ -33,7 +33,9 @@ class _AuthGateState extends State<AuthGate> {
   Future<AccessProfile?>? _accessFuture;
   StreamSubscription<dynamic>? _employeeStatusSubscription;
   bool _employeeStatusLoaded = false;
+  bool _employeeFound = false;
   bool _employeeInactive = false;
+  bool _continueWithoutLinking = false;
 
   @override
   void initState() {
@@ -49,6 +51,7 @@ class _AuthGateState extends State<AuthGate> {
       if (mounted) {
         setState(() {
           _session = data.session;
+          _continueWithoutLinking = false;
           _accessFuture = data.session == null
               ? null
               : _accessRepository.ensureCurrentUserAccess();
@@ -92,10 +95,12 @@ class _AuthGateState extends State<AuthGate> {
       if (notify && mounted) {
         setState(() {
           _employeeStatusLoaded = true;
+          _employeeFound = false;
           _employeeInactive = false;
         });
       } else {
         _employeeStatusLoaded = true;
+        _employeeFound = false;
         _employeeInactive = false;
       }
       return;
@@ -104,10 +109,12 @@ class _AuthGateState extends State<AuthGate> {
     if (notify && mounted) {
       setState(() {
         _employeeStatusLoaded = false;
+        _employeeFound = false;
         _employeeInactive = false;
       });
     } else {
       _employeeStatusLoaded = false;
+      _employeeFound = false;
       _employeeInactive = false;
     }
 
@@ -130,6 +137,7 @@ class _AuthGateState extends State<AuthGate> {
         if (!mounted) return;
         setState(() {
           _employeeStatusLoaded = true;
+          _employeeFound = hasEmployee;
           _employeeInactive = inactive;
         });
       },
@@ -143,6 +151,7 @@ class _AuthGateState extends State<AuthGate> {
         if (mounted) {
           setState(() {
             _employeeStatusLoaded = true;
+            _employeeFound = false;
             _employeeInactive = false;
           });
         }
@@ -210,6 +219,11 @@ class _AuthGateState extends State<AuthGate> {
         }
 
         if (snapshot.hasError) {
+          if (_employeeStatusLoaded && _employeeFound && !_employeeInactive) {
+            return DashboardScreen(
+              builder: const DashboardBuilderImpl(isAdmin: false),
+            );
+          }
           return _AccessErrorScreen(onRetry: _retryAccessCheck);
         }
 
@@ -221,6 +235,17 @@ class _AuthGateState extends State<AuthGate> {
 
         final access = snapshot.data;
         if (access != null && access.isActive) {
+          if (access.isAdmin && !_employeeFound && !_continueWithoutLinking) {
+            return ActivationCodeScreen(
+              email: session.user.email ?? 'Email não informado',
+              onActivated: (_) async => _retryAccessCheck(),
+              onSwitchAccount: _switchAccount,
+              onContinueToDashboard: () async {
+                if (!mounted) return;
+                setState(() => _continueWithoutLinking = true);
+              },
+            );
+          }
           return DashboardScreen(
             builder: DashboardBuilderImpl(isAdmin: access.isAdmin),
           );
