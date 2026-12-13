@@ -10,7 +10,7 @@ import '../../../sale/presentation/pages/sale_menu_page.dart';
 import '../../../employee/presentation/pages/employee_menu_page.dart';
 import '../../../payment_method/presentation/pages/payment_method_menu_page.dart';
 import '../../../company/presentation/pages/company_form_page.dart';
-import '../../../financial/presentation/pages/financial_period_page.dart';
+import '../../../financial/presentation/pages/financial_access_entry_page.dart';
 import '../../../../core/widgets/forms/form_mode.dart';
 
 abstract class DashboardBuilder {
@@ -94,7 +94,9 @@ class DashboardBuilderImpl implements DashboardBuilder {
         color: const Color(0xFF16845B),
         onTap: () => Navigator.push(
           context,
-          MaterialPageRoute(builder: (_) => FinancialPeriodPage()),
+          MaterialPageRoute(
+            builder: (_) => FinancialAccessEntryPage(isAdmin: isAdmin),
+          ),
         ),
       ),
                   AppMenuItem(

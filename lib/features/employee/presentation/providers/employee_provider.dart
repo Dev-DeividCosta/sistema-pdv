@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../../app/providers/app_database_provider.dart';
 import '../../data/datasources/employee_local_datasource.dart';
@@ -24,6 +25,24 @@ final employeeRepositoryProvider = Provider<EmployeeRepository>(
 
 final employeesStreamProvider = StreamProvider.autoDispose<List<EmployeeEntity>>(
   (ref) => ref.watch(employeeRepositoryProvider).watchEmployees(),
+);
+
+/// Resolves the authenticated account to the immutable employee record.
+/// The email is used only to resolve the existing auth link; all subsequent
+/// authorization and financial filters use EmployeeEntity.id.
+final currentEmployeeProvider = FutureProvider.autoDispose<EmployeeEntity?>(
+  (ref) async {
+    final email = Supabase.instance.client.auth.currentUser?.email
+        ?.trim()
+        .toLowerCase();
+    if (email == null || email.isEmpty) return null;
+
+    final employees = await ref.watch(employeesStreamProvider.future);
+    for (final employee in employees) {
+      if (employee.email?.trim().toLowerCase() == email) return employee;
+    }
+    return null;
+  },
 );
 
 final saveEmployeeUseCaseProvider = Provider<SaveEmployeeUseCase>(

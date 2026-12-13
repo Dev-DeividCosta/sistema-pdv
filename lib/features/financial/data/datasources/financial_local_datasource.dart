@@ -73,7 +73,8 @@ class FinancialLocalDataSource {
     await _db.ensureSalesTables();
     final start = query.startDate.toLocal();
     final endExclusive = DateTime(query.endDate.year, query.endDate.month, query.endDate.day + 1);
-    final cityClause = query.cityId == null ? '' : 'AND c.city_id = ?';
+    final cityFilter = _cityFilter(query, 'c.city_id');
+    final cityClause = cityFilter.sql;
     final employeeClause = query.employeeId == null ? '' : 'AND p.employee_id = ?';
     final rows = await _db.customSelect('''
       SELECT COALESCE(SUM(p.amount_cents), 0) AS collected_cents
@@ -87,7 +88,7 @@ class FinancialLocalDataSource {
     ''', variables: [
       Variable<String>(start.toUtc().toIso8601String()),
       Variable<String>(endExclusive.toUtc().toIso8601String()),
-      if (query.cityId != null) Variable<String>(query.cityId!),
+      ...cityFilter.variables,
       if (query.employeeId != null) Variable<String>(query.employeeId!),
     ]).get();
     return rows.first.read<int>('collected_cents');
@@ -102,7 +103,8 @@ class FinancialLocalDataSource {
       query.endDate.month,
       query.endDate.day + 1,
     );
-    final cityClause = query.cityId == null ? '' : 'AND c.city_id = ?';
+    final cityFilter = _cityFilter(query, 'c.city_id');
+    final cityClause = cityFilter.sql;
     final employeeClause = query.employeeId == null ? '' : 'AND p.employee_id = ?';
     final rows = await _db.customSelect('''
       SELECT p.id AS payment_id, p.sale_id, p.amount_cents, p.paid_at,
@@ -130,7 +132,7 @@ class FinancialLocalDataSource {
       Variable<String>(start.toUtc().toIso8601String()),
       Variable<String>(endExclusive.toUtc().toIso8601String()),
       if (query.employeeId != null) Variable<String>(query.employeeId!),
-      if (query.cityId != null) Variable<String>(query.cityId!),
+      ...cityFilter.variables,
     ]).get();
 
     return rows
@@ -160,14 +162,15 @@ class FinancialLocalDataSource {
       query.endDate.day + 1,
     );
     final statusPlaceholders = List.filled(query.statuses.length, '?').join(', ');
-    final cityClause = query.cityId == null ? '' : 'AND c.city_id = ?';
+    final cityFilter = _cityFilter(query, 'c.city_id');
+    final cityClause = cityFilter.sql;
     final employeeClause = query.employeeId == null ? '' : 'AND s.employee_id = ?';
 
     final variables = <Variable>[
       Variable<String>(start.toUtc().toIso8601String()),
       Variable<String>(endExclusive.toUtc().toIso8601String()),
       ...query.statuses.map(Variable<String>.new),
-      if (query.cityId != null) Variable<String>(query.cityId!),
+      ...cityFilter.variables,
       if (query.employeeId != null) Variable<String>(query.employeeId!),
     ];
 
@@ -251,4 +254,28 @@ class FinancialLocalDataSource {
     }
     return entries;
   }
+
+  ({String sql, List<Variable<String>> variables}) _cityFilter(
+    FinancialQuery query,
+    String column,
+  ) {
+    final clauses = <String>[];
+    final variables = <Variable<String>>[];
+    final allowed = query.allowedCityIds;
+    if (allowed != null) {
+      if (allowed.isEmpty) {
+        clauses.add('AND 1 = 0');
+      } else {
+        final placeholders = List.filled(allowed.length, '?').join(', ');
+        clauses.add('AND $column IN ($placeholders)');
+        variables.addAll(allowed.map(Variable<String>.new));
+      }
+    }
+    if (query.cityId != null) {
+      clauses.add('AND $column = ?');
+      variables.add(Variable<String>(query.cityId!));
+    }
+    return (sql: clauses.join(' '), variables: variables);
+  }
+
 }
