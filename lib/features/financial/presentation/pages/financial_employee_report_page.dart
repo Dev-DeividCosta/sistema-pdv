@@ -18,7 +18,16 @@ const _allEmployeesValue = '__all_employees__';
 const _allCitiesValue = '__all_cities__';
 
 class FinancialEmployeeReportPage extends ConsumerStatefulWidget {
-  const FinancialEmployeeReportPage({super.key});
+  final String? restrictedEmployeeId;
+  final List<String>? restrictedCityIds;
+
+  const FinancialEmployeeReportPage({
+    super.key,
+    this.restrictedEmployeeId,
+    this.restrictedCityIds,
+  });
+
+  bool get isRestricted => restrictedEmployeeId != null;
 
   @override
   ConsumerState<FinancialEmployeeReportPage> createState() => _FinancialEmployeeReportPageState();
@@ -38,7 +47,7 @@ class _FinancialEmployeeReportPageState extends ConsumerState<FinancialEmployeeR
     _endDateController = TextEditingController(
       text: _formatDate(DateTime(today.year, today.month, today.day)),
     );
-    _selectedEmployeeId = _allEmployeesValue;
+    _selectedEmployeeId = widget.restrictedEmployeeId ?? _allEmployeesValue;
     _selectedCityId = _allCitiesValue;
   }
 
@@ -89,7 +98,11 @@ class _FinancialEmployeeReportPageState extends ConsumerState<FinancialEmployeeR
                     onRetry: () => ref.invalidate(employeesStreamProvider),
                   ),
                   data: (employees) => _buildEmployeeSelect(
-                    employees.where((employee) => employee.isActive).toList(),
+                    employees.where((employee) {
+                      if (!employee.isActive) return false;
+                      return !widget.isRestricted ||
+                          employee.id == widget.restrictedEmployeeId;
+                    }).toList(),
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -102,7 +115,14 @@ class _FinancialEmployeeReportPageState extends ConsumerState<FinancialEmployeeR
                     label: 'Não foi possível carregar cidades.',
                     onRetry: () => ref.invalidate(financialCitiesProvider),
                   ),
-                  data: _buildCitySelect,
+                  data: (cities) => _buildCitySelect(
+                    widget.restrictedCityIds == null
+                        ? cities
+                        : cities
+                            .where((city) =>
+                                widget.restrictedCityIds!.contains(city.id))
+                            .toList(growable: false),
+                  ),
                 ),
               ],
             ),
@@ -208,14 +228,16 @@ class _FinancialEmployeeReportPageState extends ConsumerState<FinancialEmployeeR
   }
 
   Widget _buildEmployeeSelect(List<EmployeeEntity> employees) {
-    final active = <String, String>{_allEmployeesValue: 'Todos os funcionários'};
+    final active = <String, String>{
+      if (!widget.isRestricted) _allEmployeesValue: 'Todos os funcionários',
+    };
     for (final employee in employees) {
       final displayName = employee.nickname?.trim().isNotEmpty == true
           ? '${employee.nickname} • ${employee.name}'
           : employee.name;
       active[employee.id] = '$displayName (${EmployeeRole.label(employee.role)})';
     }
-    if (!active.containsKey(_selectedEmployeeId)) {
+    if (!active.containsKey(_selectedEmployeeId) && !widget.isRestricted) {
       _selectedEmployeeId = _allEmployeesValue;
     }
     return AppFormSelectField<String>(
@@ -224,8 +246,11 @@ class _FinancialEmployeeReportPageState extends ConsumerState<FinancialEmployeeR
       options: active,
       sheetTitle: 'Selecione o funcionário',
       primaryColor: AppMenuColors.company,
+      readOnly: widget.isRestricted,
       onChanged: (value) {
-        if (value != null) setState(() => _selectedEmployeeId = value);
+        if (!widget.isRestricted && value != null) {
+          setState(() => _selectedEmployeeId = value);
+        }
       },
     );
   }
@@ -283,6 +308,7 @@ class _FinancialEmployeeReportPageState extends ConsumerState<FinancialEmployeeR
     final query = FinancialQuery(
       cityId: selectedCity?.id,
       employeeId: selectedEmployee?.id,
+      allowedCityIds: widget.restrictedCityIds,
       startDate: startDate,
       endDate: endDate,
       statuses: [
