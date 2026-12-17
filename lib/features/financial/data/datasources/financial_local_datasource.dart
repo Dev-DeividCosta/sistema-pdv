@@ -13,6 +13,29 @@ class FinancialLocalDataSource {
 
   FinancialLocalDataSource(this._db);
 
+  String _cityClause(FinancialQuery query) {
+    if (query.cityId != null) {
+      if (query.allowedCityIds.isEmpty) return 'AND c.city_id = ?';
+      final placeholders = List.filled(query.allowedCityIds.length, '?').join(', ');
+      return 'AND c.city_id = ? AND c.city_id IN ($placeholders)';
+    }
+    if (query.allowedCityIds.isNotEmpty) {
+      final placeholders = List.filled(query.allowedCityIds.length, '?').join(', ');
+      return 'AND c.city_id IN ($placeholders)';
+    }
+    return '';
+  }
+
+  List<Variable<String>> _cityVariables(FinancialQuery query) {
+    if (query.cityId != null) {
+      return [
+        Variable<String>(query.cityId!),
+        ...query.allowedCityIds.map(Variable<String>.new),
+      ];
+    }
+    return query.allowedCityIds.map(Variable<String>.new).toList();
+  }
+
   Future<List<FinancialCityModel>> getCities() async {
     final rows = await _db.customSelect('''
       SELECT id, name, state
@@ -73,8 +96,7 @@ class FinancialLocalDataSource {
     await _db.ensureSalesTables();
     final start = query.startDate.toLocal();
     final endExclusive = DateTime(query.endDate.year, query.endDate.month, query.endDate.day + 1);
-    final cityFilter = _cityFilter(query, 'c.city_id');
-    final cityClause = cityFilter.sql;
+    final cityClause = _cityClause(query);
     final employeeClause = query.employeeId == null ? '' : 'AND p.employee_id = ?';
     final rows = await _db.customSelect('''
       SELECT COALESCE(SUM(p.amount_cents), 0) AS collected_cents
@@ -88,7 +110,7 @@ class FinancialLocalDataSource {
     ''', variables: [
       Variable<String>(start.toUtc().toIso8601String()),
       Variable<String>(endExclusive.toUtc().toIso8601String()),
-      ...cityFilter.variables,
+      ..._cityVariables(query),
       if (query.employeeId != null) Variable<String>(query.employeeId!),
     ]).get();
     return rows.first.read<int>('collected_cents');
@@ -103,8 +125,7 @@ class FinancialLocalDataSource {
       query.endDate.month,
       query.endDate.day + 1,
     );
-    final cityFilter = _cityFilter(query, 'c.city_id');
-    final cityClause = cityFilter.sql;
+    final cityClause = _cityClause(query);
     final employeeClause = query.employeeId == null ? '' : 'AND p.employee_id = ?';
     final rows = await _db.customSelect('''
       SELECT p.id AS payment_id, p.sale_id, p.amount_cents, p.paid_at,
@@ -132,7 +153,7 @@ class FinancialLocalDataSource {
       Variable<String>(start.toUtc().toIso8601String()),
       Variable<String>(endExclusive.toUtc().toIso8601String()),
       if (query.employeeId != null) Variable<String>(query.employeeId!),
-      ...cityFilter.variables,
+      ..._cityVariables(query),
     ]).get();
 
     return rows
@@ -162,15 +183,14 @@ class FinancialLocalDataSource {
       query.endDate.day + 1,
     );
     final statusPlaceholders = List.filled(query.statuses.length, '?').join(', ');
-    final cityFilter = _cityFilter(query, 'c.city_id');
-    final cityClause = cityFilter.sql;
+    final cityClause = _cityClause(query);
     final employeeClause = query.employeeId == null ? '' : 'AND s.employee_id = ?';
 
     final variables = <Variable>[
       Variable<String>(start.toUtc().toIso8601String()),
       Variable<String>(endExclusive.toUtc().toIso8601String()),
       ...query.statuses.map(Variable<String>.new),
-      ...cityFilter.variables,
+      ..._cityVariables(query),
       if (query.employeeId != null) Variable<String>(query.employeeId!),
     ];
 
@@ -254,28 +274,4 @@ class FinancialLocalDataSource {
     }
     return entries;
   }
-
-  ({String sql, List<Variable<String>> variables}) _cityFilter(
-    FinancialQuery query,
-    String column,
-  ) {
-    final clauses = <String>[];
-    final variables = <Variable<String>>[];
-    final allowed = query.allowedCityIds;
-    if (allowed != null) {
-      if (allowed.isEmpty) {
-        clauses.add('AND 1 = 0');
-      } else {
-        final placeholders = List.filled(allowed.length, '?').join(', ');
-        clauses.add('AND $column IN ($placeholders)');
-        variables.addAll(allowed.map(Variable<String>.new));
-      }
-    }
-    if (query.cityId != null) {
-      clauses.add('AND $column = ?');
-      variables.add(Variable<String>(query.cityId!));
-    }
-    return (sql: clauses.join(' '), variables: variables);
-  }
-
 }

@@ -5,5 +5,5 @@ class FinancialCity {
 
   const FinancialCity({required this.id, required this.name, required this.state});
 
-  String get displayName => state.trim().isEmpty ? name : '$name — $state';
+  String get displayName => state.trim().isEmpty ? name : '$name - ${state.trim()}';
 }

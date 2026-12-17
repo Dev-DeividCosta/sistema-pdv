@@ -37,11 +37,17 @@ final financialEmployeesProvider =
   (ref) async {
     final employees = await ref.watch(employeesStreamProvider.future);
     return employees
-        .map((employee) => FinancialEmployee(
-              id: employee.id,
-              name: employee.name,
-              type: EmployeeRole.label(employee.role),
-            ))
+        .map((employee) {
+          final nickname = employee.nickname?.trim() ?? '';
+          final displayName = nickname.isEmpty
+              ? employee.name
+              : '$nickname - ${employee.name}';
+          return FinancialEmployee(
+            id: employee.id,
+            name: displayName,
+            type: EmployeeRole.label(employee.role),
+          );
+        })
         .toList(growable: false);
   },
 );

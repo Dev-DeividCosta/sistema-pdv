@@ -40,6 +40,15 @@ class FinancialResultsPage extends ConsumerStatefulWidget {
 }
 
 class _FinancialResultsPageState extends ConsumerState<FinancialResultsPage> {
+  String _employeeDisplayName(
+    EmployeeEntity? employee,
+    FinancialEmployee? fallback,
+  ) {
+    if (employee == null) return fallback?.name ?? 'Funcionário não encontrado';
+    final nickname = employee.nickname?.trim() ?? '';
+    return nickname.isEmpty ? employee.name : '$nickname - ${employee.name}';
+  }
+
   @override
   Widget build(BuildContext context) {
     final isCityMode = widget.cityMode ?? widget.query.cityId != null;
@@ -105,16 +114,17 @@ class _FinancialResultsPageState extends ConsumerState<FinancialResultsPage> {
                         _SelectedEmployeeCard(
                           employeeType: widget.companyMode
                               ? 'Empresa'
-                              : selectedEmployee?.type ??
-                                  (widget.query.employeeId == null
-                                      ? 'Funcionários'
-                                      : widget.employeeLabel),
+                              : widget.query.employeeId == null
+                                  ? 'Funcionários'
+                                  : 'Funcionário',
                           employeeName: widget.companyMode
                               ? 'Todas as vendas'
-                              : selectedEmployee?.name ??
-                                  (widget.query.employeeId == null
-                                      ? 'Todos os funcionários'
-                                      : 'Funcionário não encontrado'),
+                              : widget.query.employeeId == null
+                                  ? 'Todos os funcionários'
+                                  : _employeeDisplayName(
+                                      selectedEmployeeEntity,
+                                      selectedEmployee,
+                                    ),
                           icon: widget.companyMode
                               ? Icons.business_outlined
                               : Icons.person_outline,

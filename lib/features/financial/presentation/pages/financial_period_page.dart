@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/auth/access_control.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/models/app_menu_item.dart';
 import '../../../../core/widgets/menu/base_menu_page.dart';
@@ -39,11 +40,10 @@ class FinancialPeriodPage extends StatelessWidget {
         title: 'Acompanhamento de pendências',
         icon: Icons.track_changes_rounded,
         color: AppMenuColors.company,
-        onTap: () => Navigator.push(
+        onTap: () => AccessControl.pushIfAllowed(
           context,
-          MaterialPageRoute<void>(
-            builder: (_) => const CustomerPendingPage(),
-          ),
+          AppPermissions.viewPendingCustomers,
+          (_) => const CustomerPendingPage(),
         ),
       ),
     ];
