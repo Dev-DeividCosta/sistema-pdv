@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/auth/access_control.dart';
 import '../../../../core/constants/app_colors.dart';
+import '../../../auth/presentation/access_blocked_screen.dart';
 import '../../../../core/widgets/list/app_grouped_list_page.dart';
 import '../../../../core/widgets/status_tag.dart';
 import '../../domain/entities/product.dart';
@@ -25,6 +27,12 @@ class ProductListPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final requiredPermission = filter == ProductStockListFilter.all
+        ? AppPermissions.viewProducts
+        : AppPermissions.manageProducts;
+    if (!AccessControl.has(requiredPermission)) {
+      return const AccessBlockedScreen();
+    }
     final productsAsync = ref.watch(productsStreamProvider);
     final visibleProductsAsync = productsAsync.whenData((products) {
       if (filter == ProductStockListFilter.all) return products;
@@ -75,14 +83,11 @@ class ProductListPage extends ConsumerWidget {
 
       groupKey: (product) => product.name,
 
-      onAdd: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (_) => const ProductFormPage(),
-          ),
-        );
-      },
+      onAdd: () => AccessControl.pushIfAllowed(
+        context,
+        AppPermissions.manageProducts,
+        (_) => const ProductFormPage(),
+      ),
 
       itemBuilder: (context, product, index, total) {
         return ListTile(

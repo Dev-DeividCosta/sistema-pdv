@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/auth/access_control.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/widgets/navigation/app_app_bar.dart';
 import '../../../../core/widgets/navigation/app_navigation_bar.dart';
 import '../../domain/entities/product.dart';
+import '../../../auth/presentation/access_blocked_screen.dart';
 import '../providers/product_form_provider.dart';
 import 'product_list_page.dart';
 
@@ -138,6 +140,9 @@ class ProductStockPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (!AccessControl.has(AppPermissions.manageProducts)) {
+      return const AccessBlockedScreen();
+    }
     final productsAsync = ref.watch(productsStreamProvider);
 
     return Scaffold(

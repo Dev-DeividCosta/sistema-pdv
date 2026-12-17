@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/auth/access_control.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/widgets/hub/app_entity_hub_page.dart';
 import '../../../../core/widgets/status_tag.dart';
+import '../../../auth/presentation/access_blocked_screen.dart';
 import '../../domain/entities/product.dart';
 import '../builders/product_hub_menu_builder.dart';
 import '../providers/product_form_provider.dart';
@@ -23,6 +25,9 @@ class ProductHubPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (!AccessControl.has(AppPermissions.viewProducts)) {
+      return const AccessBlockedScreen();
+    }
     return AppEntityHubPage<ProductEntity>(
       item: product,
       title: 'Detalhes do Produto',

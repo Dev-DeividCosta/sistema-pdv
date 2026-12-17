@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/auth/access_control.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/utils/app_form_utils.dart';
 import '../../../../core/utils/uuid_generator.dart';
@@ -10,6 +11,7 @@ import '../../../../core/widgets/forms/app_form_layout.dart';
 import '../../../../core/widgets/forms/app_form_status_card.dart';
 import '../../../../core/widgets/forms/app_form_text_field.dart';
 import '../../../../core/widgets/forms/form_mode.dart';
+import '../../../auth/presentation/access_blocked_screen.dart';
 import '../../domain/entities/product.dart';
 import '../../domain/utils/product_text_utils.dart';
 import '../providers/product_form_provider.dart';
@@ -83,7 +85,7 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
   }
 
   void _requestEdit() {
-    if (!_isReadOnly) return;
+    if (!_isReadOnly || !AccessControl.has(AppPermissions.manageProducts)) return;
     AppFormUtils.showEditModeDialog(
       context: context,
       onConfirm: () => setState(() => _currentMode = AppFormMode.edit),
@@ -118,7 +120,11 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
   }
 
   void _save() {
-    if (_isReadOnly || !_formKey.currentState!.validate()) return;
+    if (_isReadOnly ||
+        !AccessControl.has(AppPermissions.manageProducts) ||
+        !_formKey.currentState!.validate()) {
+      return;
+    }
 
     final oldProduct = widget.product;
 
@@ -154,6 +160,12 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
 
   @override
   Widget build(BuildContext context) {
+    final requiredPermission = _isReadOnly
+        ? AppPermissions.viewProducts
+        : AppPermissions.manageProducts;
+    if (!AccessControl.has(requiredPermission)) {
+      return const AccessBlockedScreen();
+    }
     ref.listen(productFormProvider, (_, next) {
       next.whenOrNull(
         data: (_) {
