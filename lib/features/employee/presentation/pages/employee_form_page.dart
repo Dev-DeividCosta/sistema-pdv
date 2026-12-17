@@ -272,7 +272,11 @@ class _EmployeeFormPageState extends ConsumerState<EmployeeFormPage> {
                   AppFormSelectField<String>(
                     label: 'Tipo de funcionário',
                     value: _role,
-                    options: const {EmployeeRole.salesperson: 'Vendedor', EmployeeRole.collector: 'Cobrador'},
+                    options: const {
+                      EmployeeRole.salesperson: 'Vendedor',
+                      EmployeeRole.collector: 'Cobrador',
+                      EmployeeRole.administrator: 'Administrador',
+                    },
                     readOnly: _isReadOnly,
                     onReadOnlyTap: _requestEdit,
                     onChanged: (value) {

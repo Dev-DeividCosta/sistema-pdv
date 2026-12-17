@@ -27,21 +27,19 @@ final employeesStreamProvider = StreamProvider.autoDispose<List<EmployeeEntity>>
   (ref) => ref.watch(employeeRepositoryProvider).watchEmployees(),
 );
 
-/// Resolves the authenticated account to the immutable employee record.
-/// The email is used only to resolve the existing auth link; all subsequent
-/// authorization and financial filters use EmployeeEntity.id.
-final currentEmployeeProvider = FutureProvider.autoDispose<EmployeeEntity?>(
-  (ref) async {
-    final email = Supabase.instance.client.auth.currentUser?.email
-        ?.trim()
-        .toLowerCase();
-    if (email == null || email.isEmpty) return null;
-
-    final employees = await ref.watch(employeesStreamProvider.future);
-    for (final employee in employees) {
-      if (employee.email?.trim().toLowerCase() == email) return employee;
+final currentEmployeeProvider = Provider.autoDispose<AsyncValue<EmployeeEntity?>>(
+  (ref) {
+    final email = Supabase.instance.client.auth.currentUser?.email?.trim();
+    if (email == null || email.isEmpty) {
+      return const AsyncData<EmployeeEntity?>(null);
     }
-    return null;
+    return ref.watch(employeesStreamProvider).whenData(
+          (employees) => employees.cast<EmployeeEntity?>().firstWhere(
+                (employee) =>
+                    employee?.email?.trim().toLowerCase() == email.toLowerCase(),
+                orElse: () => null,
+              ),
+        );
   },
 );
 

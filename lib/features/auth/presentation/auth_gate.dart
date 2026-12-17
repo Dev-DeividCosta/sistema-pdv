@@ -6,6 +6,7 @@ import 'package:powersync/powersync.dart' show PowerSyncDatabase;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../app/sync/supabase_connector.dart';
+import '../../../core/auth/access_control.dart';
 import '../../home/presentation/builders/dashboard_menu_builder.dart';
 import '../../home/presentation/pages/dashboard_screen.dart';
 import '../data/access_repository.dart';
@@ -32,10 +33,13 @@ class _AuthGateState extends State<AuthGate> {
   String? _syncUserId;
   Future<AccessProfile?>? _accessFuture;
   StreamSubscription<dynamic>? _employeeStatusSubscription;
+  bool _hasAdminAccess = false;
   bool _employeeStatusLoaded = false;
   bool _employeeFound = false;
   bool _employeeInactive = false;
   bool _continueWithoutLinking = false;
+  String? _employeeRole;
+  Set<String> _employeeCityIds = <String>{};
 
   @override
   void initState() {
@@ -44,7 +48,7 @@ class _AuthGateState extends State<AuthGate> {
     _session = client.auth.currentSession;
     _accessFuture = _session == null
         ? null
-        : _accessRepository.ensureCurrentUserAccess();
+        : _resolveAccess(_session!);
     _watchEmployeeStatus(_session, notify: false);
     unawaited(_updatePowerSync(_session));
     _subscription = client.auth.onAuthStateChange.listen((data) {
@@ -54,12 +58,35 @@ class _AuthGateState extends State<AuthGate> {
           _continueWithoutLinking = false;
           _accessFuture = data.session == null
               ? null
-              : _accessRepository.ensureCurrentUserAccess();
+              : _resolveAccess(data.session!);
+          _hasAdminAccess = false;
         });
       }
       _watchEmployeeStatus(data.session);
       unawaited(_updatePowerSync(data.session));
     });
+  }
+
+  Future<AccessProfile?> _resolveAccess(Session session) async {
+    try {
+      return await _accessRepository
+          .ensureCurrentUserAccess()
+          .timeout(const Duration(seconds: 6));
+    } catch (error, stackTrace) {
+      final cached = await _accessRepository.loadCachedAccessProfile(session.user.id);
+      if (cached != null) {
+        // O perfil já foi autorizado anteriormente. O fluxo existente de
+        // vínculo administrativo continua disponível se ainda for necessário.
+        developer.log(
+          'Usando o último perfil autorizado salvo no dispositivo.',
+          name: 'auth_gate',
+          error: error,
+          stackTrace: stackTrace,
+        );
+        return cached;
+      }
+      rethrow;
+    }
   }
 
   Future<void> _updatePowerSync(Session? session) async {
@@ -97,11 +124,15 @@ class _AuthGateState extends State<AuthGate> {
           _employeeStatusLoaded = true;
           _employeeFound = false;
           _employeeInactive = false;
+          _employeeRole = null;
+          _employeeCityIds = <String>{};
         });
       } else {
         _employeeStatusLoaded = true;
         _employeeFound = false;
         _employeeInactive = false;
+        _employeeRole = null;
+        _employeeCityIds = <String>{};
       }
       return;
     }
@@ -111,24 +142,30 @@ class _AuthGateState extends State<AuthGate> {
         _employeeStatusLoaded = false;
         _employeeFound = false;
         _employeeInactive = false;
+        _employeeRole = null;
+        _employeeCityIds = <String>{};
       });
     } else {
       _employeeStatusLoaded = false;
       _employeeFound = false;
       _employeeInactive = false;
+      _employeeRole = null;
+      _employeeCityIds = <String>{};
     }
 
     _employeeStatusSubscription = widget.powerSyncDb
         .watch(
           '''
-          SELECT is_active
-          FROM employees
-          WHERE lower(trim(email)) = lower(trim(?))
-            AND COALESCE(is_deleted, 0) = 0
+          SELECT e.is_active, e.role, group_concat(ec.city_id) AS city_ids
+          FROM employees e
+          LEFT JOIN employee_cities ec ON ec.employee_id = e.id
+          WHERE lower(trim(e.email)) = lower(trim(?))
+            AND COALESCE(e.is_deleted, 0) = 0
+          GROUP BY e.id, e.is_active, e.role
           LIMIT 1
           ''',
           parameters: [email],
-          triggerOnTables: const ['employees'],
+          triggerOnTables: const ['employees', 'employee_cities'],
         )
         .listen(
       (dynamic rows) {
@@ -139,6 +176,11 @@ class _AuthGateState extends State<AuthGate> {
           _employeeStatusLoaded = true;
           _employeeFound = hasEmployee;
           _employeeInactive = inactive;
+          _employeeRole = hasEmployee ? rows.first['role']?.toString() : null;
+          final rawCityIds = hasEmployee ? rows.first['city_ids']?.toString() : null;
+          _employeeCityIds = rawCityIds == null || rawCityIds.trim().isEmpty
+              ? <String>{}
+              : rawCityIds.split(',').where((id) => id.trim().isNotEmpty).toSet();
         });
       },
       onError: (Object error, StackTrace stackTrace) {
@@ -153,6 +195,8 @@ class _AuthGateState extends State<AuthGate> {
             _employeeStatusLoaded = true;
             _employeeFound = false;
             _employeeInactive = false;
+            _employeeRole = null;
+            _employeeCityIds = <String>{};
           });
         }
       },
@@ -171,13 +215,26 @@ class _AuthGateState extends State<AuthGate> {
 
   void _retryAccessCheck() {
     if (!mounted || _session == null) return;
+    final session = _session;
+    if (session == null) return;
     setState(() {
-      _accessFuture = _accessRepository.ensureCurrentUserAccess();
+      _accessFuture = _resolveAccess(session);
     });
   }
 
   Future<void> _switchAccount() async {
     await Supabase.instance.client.auth.signOut();
+  }
+
+  void _applyAccess(AccessProfile? access, {bool admin = false}) {
+    final employeeIsAdmin =
+        AppRoles.normalize(_employeeRole) == AppRoles.administrator;
+    _hasAdminAccess = admin || access?.isAdmin == true || employeeIsAdmin;
+    AccessControl.setSession(
+      employeeRole: _employeeRole,
+      isAdmin: _hasAdminAccess,
+      cityIds: _employeeCityIds.toList(),
+    );
   }
 
   @override
@@ -219,11 +276,7 @@ class _AuthGateState extends State<AuthGate> {
         }
 
         if (snapshot.hasError) {
-          if (_employeeStatusLoaded && _employeeFound && !_employeeInactive) {
-            return DashboardScreen(
-              builder: const DashboardBuilderImpl(isAdmin: false),
-            );
-          }
+          // Sem um perfil autorizado salvo, não liberar o painel offline.
           return _AccessErrorScreen(onRetry: _retryAccessCheck);
         }
 
@@ -235,6 +288,7 @@ class _AuthGateState extends State<AuthGate> {
 
         final access = snapshot.data;
         if (access != null && access.isActive) {
+          _applyAccess(access);
           if (access.isAdmin && !_employeeFound && !_continueWithoutLinking) {
             return ActivationCodeScreen(
               email: session.user.email ?? 'Email não informado',
@@ -247,7 +301,7 @@ class _AuthGateState extends State<AuthGate> {
             );
           }
           return DashboardScreen(
-            builder: DashboardBuilderImpl(isAdmin: access.isAdmin),
+            builder: DashboardBuilderImpl(isAdmin: _hasAdminAccess),
           );
         }
 

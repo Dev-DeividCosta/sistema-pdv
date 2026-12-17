@@ -2,16 +2,16 @@ import 'package:flutter/material.dart';
 
 /// Tela genérica para informar que o usuário não pode acessar um recurso.
 class AccessBlockedScreen extends StatelessWidget {
-  final String title;
-  final String message;
+  final String? title;
+  final String? message;
   final IconData icon;
   final String? actionLabel;
   final VoidCallback? onAction;
 
   const AccessBlockedScreen({
     super.key,
-    required this.title,
-    required this.message,
+    this.title,
+    this.message,
     this.icon = Icons.block,
     this.actionLabel,
     this.onAction,
@@ -33,22 +33,23 @@ class AccessBlockedScreen extends StatelessWidget {
                   Icon(icon, size: 64, color: colorScheme.error),
                   const SizedBox(height: 20),
                   Text(
-                    title,
+                    'Acesso não autorizado',
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                           fontWeight: FontWeight.bold,
                         ),
                   ),
                   const SizedBox(height: 12),
-                  Text(message, textAlign: TextAlign.center),
-                  if (actionLabel != null && onAction != null) ...[
-                    const SizedBox(height: 24),
-                    OutlinedButton.icon(
-                      onPressed: onAction,
-                      icon: const Icon(Icons.arrow_back),
-                      label: Text(actionLabel!),
-                    ),
-                  ],
+                  const Text(
+                    'Você não tem autorização para acessar esta página.',
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 24),
+                  OutlinedButton.icon(
+                    onPressed: onAction ?? () => Navigator.of(context).pop(),
+                    icon: const Icon(Icons.arrow_back),
+                    label: Text(actionLabel ?? 'VOLTAR'),
+                  ),
                 ],
               ),
             ),
