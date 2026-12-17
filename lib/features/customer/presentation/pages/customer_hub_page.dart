@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/auth/access_control.dart';
+import '../../../auth/presentation/access_blocked_screen.dart';
 import '../../../../core/utils/input_formatters.dart';
 import '../../../../core/widgets/hub/app_entity_hub_page.dart';
 import '../../../../core/widgets/cards/app_customer_card.dart';
@@ -34,6 +36,9 @@ class CustomerHubPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (!AccessControl.has(AppPermissions.viewCustomerDetails)) {
+      return const AccessBlockedScreen();
+    }
     return AppEntityHubPage<CustomerEntity>(
       item: customer,
       title: 'Detalhes do Cliente',

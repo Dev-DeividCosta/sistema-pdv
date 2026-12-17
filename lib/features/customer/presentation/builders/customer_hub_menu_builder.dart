@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/auth/access_control.dart';
 import '../../../../core/models/app_menu_item.dart';
 import '../../domain/entities/customer.dart';
 import '../pages/customer_form_page.dart';
@@ -17,6 +18,14 @@ class CustomerHubMenuBuilderImpl implements CustomerHubMenuBuilder {
   final bool fromItinerary;
 
   const CustomerHubMenuBuilderImpl({this.fromItinerary = false});
+
+  void _pushIfAllowed(
+    BuildContext context,
+    String permission,
+    WidgetBuilder builder,
+  ) {
+    AccessControl.pushIfAllowed(context, permission, builder);
+  }
 
   // --- Feedback em SnackBar padronizado com o design do seu projeto ---
   void _showWarningSnackBar(BuildContext context, String message) {
@@ -85,52 +94,49 @@ class CustomerHubMenuBuilderImpl implements CustomerHubMenuBuilder {
         title: 'Editar',
         icon: Icons.edit,
         color: const Color(0xFFB71C1C),
-        onTap: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (_) => CustomerFormPage(
-                customer: customer,
-                mode: AppFormMode.edit,
-              ),
-            ),
-          );
-        },
+        onTap: () => _pushIfAllowed(
+          context,
+          AppPermissions.editCustomer,
+          (_) => CustomerFormPage(
+            customer: customer,
+            mode: AppFormMode.edit,
+          ),
+        ),
       ),
       AppMenuItem(
         title: 'Vender',
         icon: Icons.point_of_sale_outlined,
         color: AppMenuColors.sale,
-        onTap: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (_) => SalePage(
-                initialCustomer: customer,
-                lockAssignment: fromItinerary,
-              ),
-            ),
-          );
-        },
+        onTap: () => _pushIfAllowed(
+          context,
+          AppPermissions.sellFromCustomer,
+          (_) => SalePage(
+            initialCustomer: customer,
+            lockAssignment: fromItinerary,
+          ),
+        ),
       ),
       AppMenuItem(
-        title: 'Histórico de Compras',
+        title: 'Lista de compras',
         icon: Icons.shopping_bag_outlined,
         color: const Color(0xFF2D4B68),
-        onTap: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (_) => CustomerPurchaseHistoryPage(customer: customer),
-            ),
-          );
-        },
+        onTap: () => _pushIfAllowed(
+          context,
+          AppPermissions.viewPurchaseList,
+          (_) => CustomerPurchaseHistoryPage(customer: customer),
+        ),
       ),
       AppMenuItem(
         title: 'Conversar via WhatsApp',
         icon: Icons.chat,
         color: const Color(0xFF25D366),
-        onTap: () => _launchWhatsApp(context, customer.mobilePhone),
+        onTap: () {
+          if (!AccessControl.has(AppPermissions.contactCustomer)) {
+            AccessControl.pushBlocked(context);
+            return;
+          }
+          _launchWhatsApp(context, customer.mobilePhone);
+        },
       ),
     ];
   }

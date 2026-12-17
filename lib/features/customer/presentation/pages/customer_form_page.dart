@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/auth/access_control.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/utils/app_form_utils.dart';
 import '../../../../core/utils/cpf_validator.dart';
@@ -12,6 +13,7 @@ import '../../../../core/widgets/forms/app_form_select_field.dart';
 import '../../../../core/widgets/forms/app_form_status_card.dart';
 import '../../../../core/widgets/forms/app_form_text_field.dart';
 import '../../../../core/widgets/forms/form_mode.dart';
+import '../../../auth/presentation/access_blocked_screen.dart';
 import '../../../city/domain/entities/city.dart';
 import '../../../city/presentation/pages/city_form_page.dart';
 import '../../../city/presentation/providers/city_form_provider.dart';
@@ -102,7 +104,13 @@ class _CustomerFormPageState extends ConsumerState<CustomerFormPage> {
     if (!_isReadOnly) return;
     AppFormUtils.showEditModeDialog(
       context: context,
-      onConfirm: () => setState(() => _currentMode = AppFormMode.edit),
+      onConfirm: () {
+        if (!AccessControl.has(AppPermissions.editCustomer)) {
+          AccessControl.pushBlocked(context);
+          return;
+        }
+        setState(() => _currentMode = AppFormMode.edit);
+      },
     );
   }
 
@@ -123,6 +131,10 @@ class _CustomerFormPageState extends ConsumerState<CustomerFormPage> {
 
   Future<void> _save() async {
     if (_isReadOnly) return;
+    final requiredPermission = _currentMode.isEditing
+        ? AppPermissions.editCustomer
+        : AppPermissions.createCustomers;
+    if (!AccessControl.has(requiredPermission)) return;
     if (!_formKey.currentState!.validate()) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -234,6 +246,14 @@ class _CustomerFormPageState extends ConsumerState<CustomerFormPage> {
 
   @override
   Widget build(BuildContext context) {
+    final requiredPermission = switch (_currentMode) {
+      AppFormMode.create => AppPermissions.createCustomers,
+      AppFormMode.edit => AppPermissions.editCustomer,
+      AppFormMode.view => AppPermissions.viewCustomerDetails,
+    };
+    if (!AccessControl.has(requiredPermission)) {
+      return const AccessBlockedScreen();
+    }
     ref.listen(customerFormProvider, (_, next) {
       next.whenOrNull(
         data: (_) {

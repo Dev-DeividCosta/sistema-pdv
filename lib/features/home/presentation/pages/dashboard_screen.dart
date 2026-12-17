@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../builders/dashboard_menu_builder.dart';
+import '../../../../core/auth/access_control.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/widgets/menu/responsive_menu_grid.dart';
@@ -49,9 +50,10 @@ class DashboardScreen extends StatelessWidget {
           backgroundColor: AppMenuColors.sale, 
           foregroundColor: Colors.white,
           onTap: () {
-            Navigator.push(
+            AccessControl.pushIfAllowed(
               context,
-              MaterialPageRoute(builder: (_) => const SalePage()),
+              AppPermissions.accessSalesMenu,
+              (_) => const SalePage(),
             );
           },
         ),
