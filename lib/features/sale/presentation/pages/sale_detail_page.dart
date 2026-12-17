@@ -6,6 +6,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/auth/access_control.dart';
 import '../../../../core/widgets/navigation/app_app_bar.dart';
 import '../../../../core/widgets/navigation/app_navigation_bar.dart';
 import '../../../../core/widgets/forms/app_form_select_field.dart';
@@ -22,6 +23,7 @@ import '../../../payment/presentation/utils/receipt_pdf_builder.dart';
 import '../../domain/entities/sale.dart';
 import '../../domain/entities/sale_status.dart';
 import '../providers/sale_provider.dart';
+import '../../../auth/presentation/access_blocked_screen.dart';
 
 class SaleDetailPage extends ConsumerWidget {
   final String saleId;
@@ -30,6 +32,9 @@ class SaleDetailPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (!AccessControl.has(AppPermissions.viewSaleDetail)) {
+      return const AccessBlockedScreen();
+    }
     ref.listen(updateSaleStatusProvider, (previous, next) {
       next.whenOrNull(
         error: (error, _) {

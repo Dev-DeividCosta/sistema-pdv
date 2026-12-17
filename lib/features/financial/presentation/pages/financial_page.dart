@@ -224,7 +224,7 @@ class _FinancialPageState extends ConsumerState<FinancialPage> {
   Widget _buildCitySelect(List<FinancialCity> cities) {
     final options = <String, String>{
       _allCitiesValue: 'Todas as cidades',
-      for (final city in cities) city.id: '${city.name} - ${city.state}',
+      for (final city in cities) city.id: city.displayName,
     };
     final value = options.containsKey(_selectedCityValue)
         ? _selectedCityValue

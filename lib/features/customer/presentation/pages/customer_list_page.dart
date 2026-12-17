@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/auth/access_control.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/widgets/forms/form_mode.dart';
 import '../../../../core/widgets/list/app_grouped_list_page.dart';
 import '../../../../core/widgets/status_tag.dart';
 import '../../../city/domain/entities/city.dart';
 import '../../../city/presentation/providers/city_form_provider.dart';
+import '../../../auth/presentation/access_blocked_screen.dart';
 import '../../domain/entities/customer.dart';
 import '../providers/customer_form_provider.dart';
 import 'customer_form_page.dart';
@@ -24,6 +26,10 @@ class _CustomerListPageState extends ConsumerState<CustomerListPage> {
 
   @override
   Widget build(BuildContext context) {
+    if (!AccessControl.current.isAdmin ||
+        !AccessControl.has(AppPermissions.viewAllCustomers)) {
+      return const AccessBlockedScreen();
+    }
     final cities = ref.watch(citiesStreamProvider).valueOrNull ?? const <CityEntity>[];
     final cityNamesById = <String, String>{for (final city in cities) city.id: city.name};
     final customersAsync = ref.watch(customersStreamProvider);

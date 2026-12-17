@@ -124,9 +124,13 @@ class AppDatabase extends _$AppDatabase {
       SET role = CASE lower(trim(role))
         WHEN 'cobrador' THEN 'collector'
         WHEN 'collector' THEN 'collector'
+        WHEN 'administrador' THEN 'administrator'
+        WHEN 'admin' THEN 'administrator'
+        WHEN 'manager' THEN 'administrator'
+        WHEN 'administrator' THEN 'administrator'
         ELSE 'salesperson'
       END
-      WHERE lower(trim(role)) NOT IN ('salesperson', 'collector')
+      WHERE lower(trim(role)) NOT IN ('salesperson', 'collector', 'administrator')
     ''');
   }
 

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/auth/access_control.dart';
 import '../../../../core/widgets/navigation/app_app_bar.dart';
 import '../../../../core/widgets/navigation/app_navigation_bar.dart';
 import '../../domain/entities/customer.dart';
@@ -10,6 +11,7 @@ import '../../../sale/domain/entities/sale_status.dart';
 import '../../../../core/widgets/sale_status_tag.dart';
 import '../../../sale/presentation/pages/sale_detail_page.dart';
 import '../../../sale/presentation/providers/sale_provider.dart';
+import '../../../auth/presentation/access_blocked_screen.dart';
 
 class CustomerPurchaseHistoryPage extends ConsumerStatefulWidget {
   final CustomerEntity customer;
@@ -36,13 +38,16 @@ class _CustomerPurchaseHistoryPageState
 
   @override
   Widget build(BuildContext context) {
+    if (!AccessControl.has(AppPermissions.viewPurchaseList)) {
+      return const AccessBlockedScreen();
+    }
     final salesAsync = ref.watch(saleHistoryStreamProvider);
 
     return Scaffold(
       extendBody: true,
       backgroundColor: const Color(0xFF171717),
       appBar: const AppAppBar(
-        title: 'Histórico de Compras',
+        title: 'Lista de compras',
         backgroundColor: AppMenuColors.customer,
       ),
       bottomNavigationBar: const AppNavigationBar(),

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/auth/access_control.dart';
 import '../../../../core/widgets/forms/app_form_select_field.dart';
 import '../../../../core/widgets/navigation/app_app_bar.dart';
 import '../../../../core/widgets/navigation/app_navigation_bar.dart';
@@ -21,6 +22,7 @@ import '../../../sale/presentation/providers/sale_provider.dart';
 import '../../domain/entities/payment.dart';
 import '../providers/payment_provider.dart';
 import 'payment_receipt_page.dart';
+import '../../../auth/presentation/access_blocked_screen.dart';
 
 class PaymentPage extends ConsumerStatefulWidget {
   final String saleId;
@@ -44,6 +46,9 @@ class _PaymentPageState extends ConsumerState<PaymentPage> {
 
   @override
   Widget build(BuildContext context) {
+    if (!AccessControl.has(AppPermissions.createPayment)) {
+      return const AccessBlockedScreen();
+    }
     final saleAsync = ref.watch(saleByIdProvider(widget.saleId));
     final employeesAsync = ref.watch(employeesStreamProvider);
     final customersAsync = ref.watch(customersStreamProvider);

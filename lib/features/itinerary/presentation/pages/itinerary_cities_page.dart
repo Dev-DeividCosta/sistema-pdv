@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/auth/access_control.dart';
 import '../../../../core/widgets/list/app_grouped_list_page.dart';
 import '../../../../core/widgets/status_tag.dart';
 import '../../../city/domain/entities/city.dart';
@@ -11,12 +12,18 @@ import '../../../city/presentation/providers/city_form_provider.dart';
 import 'itinerary_planning_page.dart';
 
 class ItineraryCitiesPage extends ConsumerWidget {
-  const ItineraryCitiesPage({super.key});
+  final Set<String>? allowedCityIds;
+
+  const ItineraryCitiesPage({super.key, this.allowedCityIds});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final citiesAsync = ref.watch(citiesStreamProvider).whenData(
-          (cities) => cities.where((c) => c.isActive).toList(),
+          (cities) => cities
+              .where((c) => c.isActive)
+              .where((c) => AccessControl.current.isAdmin ||
+                  (allowedCityIds ?? AccessControl.current.cityIds).contains(c.id))
+              .toList(),
         );
 
     return AppGroupedListPage<CityEntity>(
@@ -33,9 +40,10 @@ class ItineraryCitiesPage extends ConsumerWidget {
       groupKey: (city) => CityNameUtils.groupKey(city.name),
       itemComparator: (first, second) => CityNameUtils.compare(first.name, second.name),
       groupComparator: CityNameUtils.compare,
-      onAdd: () => Navigator.push(
+      onAdd: () => AccessControl.pushIfAllowed(
         context,
-        MaterialPageRoute(builder: (_) => const CityFormPage()),
+        AppPermissions.accessCitiesMenu,
+        (_) => const CityFormPage(),
       ),
       itemBuilder: (context, city, index, totalItems) {
         return InkWell(

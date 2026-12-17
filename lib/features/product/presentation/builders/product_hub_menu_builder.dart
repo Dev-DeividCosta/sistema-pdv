@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/auth/access_control.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/models/app_menu_item.dart';
 import '../../../../core/widgets/forms/form_mode.dart';
@@ -42,17 +43,14 @@ class ProductHubMenuBuilderImpl implements ProductHubMenuBuilder {
         title: 'Editar',
         icon: Icons.edit,
         color: AppMenuColors.products,
-        onTap: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (_) => ProductFormPage(
-                product: product,
-                mode: AppFormMode.edit,
-              ),
-            ),
-          );
-        },
+        onTap: () => AccessControl.pushIfAllowed(
+          context,
+          AppPermissions.manageProducts,
+          (_) => ProductFormPage(
+            product: product,
+            mode: AppFormMode.edit,
+          ),
+        ),
       ),
     ];
   }

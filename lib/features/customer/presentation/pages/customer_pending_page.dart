@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/providers/app_database_provider.dart';
+import '../../../../core/auth/access_control.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/widgets/list/app_grouped_list_page.dart';
-import 'customer_hub_page.dart';
+import '../../../auth/presentation/access_blocked_screen.dart';
 import '../providers/customer_form_provider.dart';
+import 'customer_hub_page.dart';
 
 class CustomerPendingPage extends ConsumerStatefulWidget {
   const CustomerPendingPage({super.key});
@@ -20,7 +22,7 @@ class _CustomerPendingPageState extends ConsumerState<CustomerPendingPage> {
   @override
   void initState() {
     super.initState();
-    _refresh();
+    if (AccessControl.has(AppPermissions.viewPendingCustomers)) _refresh();
   }
 
   Future<List<_PendingCustomer>> _loadPendingCustomers() async {
@@ -97,6 +99,9 @@ class _CustomerPendingPageState extends ConsumerState<CustomerPendingPage> {
 
   @override
   Widget build(BuildContext context) {
+    if (!AccessControl.has(AppPermissions.viewPendingCustomers)) {
+      return const AccessBlockedScreen();
+    }
     final customerEntities = ref.watch(customersStreamProvider).valueOrNull ?? const [];
     return AppGroupedListPage<_PendingCustomer>(
       title: 'Pendências',

@@ -7,6 +7,7 @@ class EmployeeRole {
 
   static const salesperson = 'salesperson';
   static const collector = 'collector';
+  static const administrator = 'administrator';
 
   static String normalize(String value) {
     switch (value.trim().toLowerCase()) {
@@ -16,14 +17,27 @@ class EmployeeRole {
       case 'salesperson':
       case 'seller':
       case 'vendedor':
+        return salesperson;
+      case 'administrator':
+      case 'admin':
+      case 'manager':
+      case 'administrador':
+        return administrator;
       default:
         return salesperson;
     }
   }
 
-  static String label(String value) => normalize(value) == collector
-      ? 'Cobrador'
-      : 'Vendedor';
+  static String label(String value) {
+    switch (normalize(value)) {
+      case collector:
+        return 'Cobrador';
+      case administrator:
+        return 'Administrador';
+      default:
+        return 'Vendedor';
+    }
+  }
 }
 
 class EmployeeEntity {

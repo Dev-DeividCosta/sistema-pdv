@@ -40,7 +40,6 @@ class CityMenuBuilderImpl implements CityMenuBuilder {
           );
         },
       ),
-      
     ];
   }
 }

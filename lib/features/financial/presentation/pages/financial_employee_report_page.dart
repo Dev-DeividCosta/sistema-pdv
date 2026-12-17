@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../features/auth/presentation/access_blocked_screen.dart';
 import '../../../../core/widgets/forms/app_form_components.dart';
 import '../../../../core/widgets/forms/app_form_layout.dart';
 import '../../../../core/widgets/forms/app_form_select_field.dart';
@@ -19,15 +20,13 @@ const _allCitiesValue = '__all_cities__';
 
 class FinancialEmployeeReportPage extends ConsumerStatefulWidget {
   final String? restrictedEmployeeId;
-  final List<String>? restrictedCityIds;
+  final List<String> restrictedCityIds;
 
   const FinancialEmployeeReportPage({
     super.key,
     this.restrictedEmployeeId,
-    this.restrictedCityIds,
+    this.restrictedCityIds = const [],
   });
-
-  bool get isRestricted => restrictedEmployeeId != null;
 
   @override
   ConsumerState<FinancialEmployeeReportPage> createState() => _FinancialEmployeeReportPageState();
@@ -60,6 +59,11 @@ class _FinancialEmployeeReportPageState extends ConsumerState<FinancialEmployeeR
 
   @override
   Widget build(BuildContext context) {
+    if (widget.restrictedEmployeeId != null && widget.restrictedCityIds.isEmpty) {
+      return const AccessBlockedScreen(
+        message: 'Nenhuma cidade está atribuída ao seu perfil financeiro.',
+      );
+    }
     final employeesAsync = ref.watch(employeesStreamProvider);
     final citiesAsync = ref.watch(financialCitiesProvider);
     final startDate = _parseDate(_startDateController.text);
@@ -98,11 +102,11 @@ class _FinancialEmployeeReportPageState extends ConsumerState<FinancialEmployeeR
                     onRetry: () => ref.invalidate(employeesStreamProvider),
                   ),
                   data: (employees) => _buildEmployeeSelect(
-                    employees.where((employee) {
-                      if (!employee.isActive) return false;
-                      return !widget.isRestricted ||
-                          employee.id == widget.restrictedEmployeeId;
-                    }).toList(),
+                    employees
+                        .where((employee) => employee.isActive)
+                        .where((employee) => widget.restrictedEmployeeId == null ||
+                            employee.id == widget.restrictedEmployeeId)
+                        .toList(),
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -116,12 +120,11 @@ class _FinancialEmployeeReportPageState extends ConsumerState<FinancialEmployeeR
                     onRetry: () => ref.invalidate(financialCitiesProvider),
                   ),
                   data: (cities) => _buildCitySelect(
-                    widget.restrictedCityIds == null
+                    widget.restrictedCityIds.isEmpty
                         ? cities
                         : cities
-                            .where((city) =>
-                                widget.restrictedCityIds!.contains(city.id))
-                            .toList(growable: false),
+                            .where((city) => widget.restrictedCityIds.contains(city.id))
+                            .toList(),
                   ),
                 ),
               ],
@@ -229,15 +232,17 @@ class _FinancialEmployeeReportPageState extends ConsumerState<FinancialEmployeeR
 
   Widget _buildEmployeeSelect(List<EmployeeEntity> employees) {
     final active = <String, String>{
-      if (!widget.isRestricted) _allEmployeesValue: 'Todos os funcionários',
+      if (widget.restrictedEmployeeId == null)
+        _allEmployeesValue: 'Todos os funcionários',
     };
     for (final employee in employees) {
-      final displayName = employee.nickname?.trim().isNotEmpty == true
-          ? '${employee.nickname} • ${employee.name}'
+      final nickname = employee.nickname?.trim() ?? '';
+      final displayName = nickname.isNotEmpty
+          ? '$nickname - ${employee.name}'
           : employee.name;
-      active[employee.id] = '$displayName (${EmployeeRole.label(employee.role)})';
+      active[employee.id] = displayName;
     }
-    if (!active.containsKey(_selectedEmployeeId) && !widget.isRestricted) {
+    if (!active.containsKey(_selectedEmployeeId) && widget.restrictedEmployeeId == null) {
       _selectedEmployeeId = _allEmployeesValue;
     }
     return AppFormSelectField<String>(
@@ -246,22 +251,26 @@ class _FinancialEmployeeReportPageState extends ConsumerState<FinancialEmployeeR
       options: active,
       sheetTitle: 'Selecione o funcionário',
       primaryColor: AppMenuColors.company,
-      readOnly: widget.isRestricted,
-      onChanged: (value) {
-        if (!widget.isRestricted && value != null) {
-          setState(() => _selectedEmployeeId = value);
-        }
-      },
+      readOnly: widget.restrictedEmployeeId != null,
+      onChanged: widget.restrictedEmployeeId == null ? (value) {
+        if (value != null) setState(() => _selectedEmployeeId = value);
+      } : null,
     );
   }
 
   Widget _buildCitySelect(List<FinancialCity> cities) {
-    final options = <String, String>{_allCitiesValue: 'Todas as cidades'};
+    final options = <String, String>{
+      if (widget.restrictedCityIds.isEmpty ||
+          widget.restrictedCityIds.toSet().length > 1)
+        _allCitiesValue: 'Todas as cidades',
+    };
     for (final city in cities) {
       options[city.id] = city.displayName;
     }
     if (!options.containsKey(_selectedCityId)) {
-      _selectedCityId = _allCitiesValue;
+      _selectedCityId = widget.restrictedCityIds.isNotEmpty && cities.isNotEmpty
+          ? cities.first.id
+          : _allCitiesValue;
     }
     return AppFormSelectField<String>(
       label: 'Cidade',
@@ -269,7 +278,8 @@ class _FinancialEmployeeReportPageState extends ConsumerState<FinancialEmployeeR
       options: options,
       sheetTitle: 'Selecione a cidade',
       primaryColor: AppMenuColors.company,
-      onChanged: (value) {
+      readOnly: widget.restrictedCityIds.toSet().length == 1,
+      onChanged: widget.restrictedCityIds.toSet().length == 1 ? null : (value) {
         if (value != null) setState(() => _selectedCityId = value);
       },
     );
@@ -307,8 +317,10 @@ class _FinancialEmployeeReportPageState extends ConsumerState<FinancialEmployeeR
 
     final query = FinancialQuery(
       cityId: selectedCity?.id,
+      allowedCityIds: selectedCity == null && widget.restrictedEmployeeId != null
+          ? widget.restrictedCityIds
+          : const [],
       employeeId: selectedEmployee?.id,
-      allowedCityIds: widget.restrictedCityIds,
       startDate: startDate,
       endDate: endDate,
       statuses: [

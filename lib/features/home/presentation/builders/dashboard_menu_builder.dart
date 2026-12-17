@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../../auth/presentation/access_blocked_screen.dart';
+import '../../../../core/auth/access_control.dart';
 import '../../../product/presentation/pages/product_menu_page.dart';
 import '../../../../core/models/app_menu_item.dart'; 
 import '../../../../core/constants/app_colors.dart';
@@ -29,85 +29,82 @@ class DashboardBuilderImpl implements DashboardBuilder {
         icon: Icons.group,
         title: 'Clientes',
         color: AppMenuColors.customer,
-        onTap: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) => const CustomerMenuPage(),
-            ),
-          );
-        },
+        onTap: () => AccessControl.pushIfAllowed(
+          context,
+          AppPermissions.viewCustomers,
+          (_) => const CustomerMenuPage(),
+        ),
       ),
       AppMenuItem(
         icon: Icons.route,
         title: 'Viagens',
         color: const Color(0xFF00ACC1),
-        onTap: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) => const ItineraryCitiesPage(), 
-            ),
-          );
-        },
+        onTap: () => AccessControl.pushIfAllowed(
+          context,
+          AppPermissions.viewItinerary,
+          (_) => ItineraryCitiesPage(
+            allowedCityIds: AccessControl.current.cityIds,
+          ),
+        ),
       ),
       AppMenuItem(
         icon: Icons.inventory_2,
         title: 'Produtos',
         color: const Color(0xFF2980B9),
-        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ProductMenuPage())),
+        onTap: () => AccessControl.pushIfAllowed(
+          context,
+          AppPermissions.viewProducts,
+          (_) => const ProductMenuPage(),
+        ),
       ),
       AppMenuItem(
         icon: Icons.point_of_sale,
         title: 'Vendas',
         color: AppMenuColors.sale,
-        onTap: () => Navigator.push(
+        onTap: () => AccessControl.pushIfAllowed(
           context,
-          MaterialPageRoute(builder: (_) => const SaleMenuPage()),
+          AppPermissions.accessSalesMenu,
+          (_) => const SaleMenuPage(),
         ),
       ),
       AppMenuItem(
         icon: Icons.map,
         title: 'Cidades',
         color: AppMenuColors.city,
-        onTap: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) => const CityMenuPage(),
-            ),
-          );
-        },
+        onTap: () => AccessControl.pushIfAllowed(
+          context,
+          AppPermissions.accessCitiesMenu,
+          (_) => const CityMenuPage(),
+        ),
       ),
       AppMenuItem(
         icon: Icons.credit_card,
         title: 'Formas de Pagamento',
         color: AppMenuColors.paymentMethods,
-        onTap: () => Navigator.push(
+        onTap: () => AccessControl.pushIfAllowed(
           context,
-          MaterialPageRoute(builder: (_) => const PaymentMethodMenuPage()),
+          AppPermissions.accessPaymentMethods,
+          (_) => const PaymentMethodMenuPage(),
         ),
       ),
       AppMenuItem(
         icon: Icons.account_balance_wallet,
         title: 'Controle Financeiro',
         color: const Color(0xFF16845B),
-        onTap: () => Navigator.push(
+        onTap: () => AccessControl.pushIfAllowed(
           context,
-          MaterialPageRoute(
-            builder: (_) => FinancialAccessEntryPage(isAdmin: isAdmin),
-          ),
+          AppPermissions.viewFinancial,
+          (_) => FinancialAccessEntryPage(isAdmin: isAdmin),
         ),
       ),
                   AppMenuItem(
         icon: Icons.business,
         title: 'Dados empresariais',
         color: AppMenuColors.company,
-        onTap: () => Navigator.push(
+        onTap: () => AccessControl.pushIfAllowed(
           context,
-          MaterialPageRoute(
-            builder: (_) => const CompanyFormPage(mode: AppFormMode.view),
-          ),
+          AppPermissions.accessCompany,
+          (_) => const CompanyFormPage(mode: AppFormMode.view),
         ),
       ),
       // AppMenuItem(
@@ -323,27 +320,10 @@ class DashboardBuilderImpl implements DashboardBuilder {
         title: 'Funcionários',
         color: AppMenuColors.employees,
         onTap: () {
-          if (!isAdmin) {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => AccessBlockedScreen(
-                  title: 'Acesso não autorizado',
-                  message:
-                      'Você não possui autorização para acessar o cadastro de funcionários. '
-                      'Solicite essa permissão ao administrador do sistema.',
-                  icon: Icons.lock_outline,
-                  actionLabel: 'VOLTAR',
-                  onAction: () => Navigator.of(context).pop(),
-                ),
-              ),
-            );
-            return;
-          }
-
-          Navigator.push(
+          AccessControl.pushIfAllowed(
             context,
-            MaterialPageRoute(builder: (_) => const EmployeeMenuPage()),
+            AppPermissions.accessEmployees,
+            (_) => const EmployeeMenuPage(),
           );
         },
       ),
