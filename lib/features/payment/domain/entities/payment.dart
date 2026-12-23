@@ -55,6 +55,7 @@ class PaymentEntity {
     required String? employeeId,
     String? paymentMethodId,
     String? paymentMethodName,
+    DateTime? paidAt,
   }) {
     final now = DateTime.now().toUtc();
     return PaymentEntity(
@@ -66,7 +67,7 @@ class PaymentEntity {
       amountCents: amountCents,
       paymentStatus: PaymentStatus.completed,
       paymentType: PaymentType.regular,
-      paidAt: now,
+      paidAt: (paidAt ?? now).toUtc(),
       createdAt: now,
     );
   }

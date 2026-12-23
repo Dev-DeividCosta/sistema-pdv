@@ -35,12 +35,24 @@ class PaymentPage extends ConsumerStatefulWidget {
 
 class _PaymentPageState extends ConsumerState<PaymentPage> {
   final _amountController = TextEditingController();
+  final _paymentDateController = TextEditingController();
+  final _paymentTimeController = TextEditingController();
   String? _employeeId;
   String? _paymentMethodId;
 
   @override
+  void initState() {
+    super.initState();
+    final now = DateTime.now();
+    _paymentDateController.text = _formatDate(now);
+    _paymentTimeController.text = _formatTime(now);
+  }
+
+  @override
   void dispose() {
     _amountController.dispose();
+    _paymentDateController.dispose();
+    _paymentTimeController.dispose();
     super.dispose();
   }
 
@@ -107,6 +119,8 @@ class _PaymentPageState extends ConsumerState<PaymentPage> {
               _balanceCard(sale.totalCents, totalPaid, remaining),
               const SizedBox(height: 20),
               _buildAmountField(),
+              const SizedBox(height: 12),
+              _buildDateTimeFields(),
               const SizedBox(height: 12),
               _buildPaymentMethodSelector(paymentMethods),
               const SizedBox(height: 12),
@@ -180,6 +194,71 @@ class _PaymentPageState extends ConsumerState<PaymentPage> {
       ),
     );
   }
+
+  Widget _buildDateTimeFields() {
+    return Row(
+      children: [
+        Expanded(
+          flex: 3,
+          child: TextField(
+            controller: _paymentDateController,
+            keyboardType: TextInputType.number,
+            textInputAction: TextInputAction.next,
+            inputFormatters: [_DateInputFormatter()],
+            style: const TextStyle(color: Colors.white),
+            decoration: InputDecoration(
+              labelText: 'Data do pagamento',
+              hintText: 'DD/MM/AAAA',
+              prefixIcon: const Icon(Icons.calendar_today_outlined, color: Colors.white54),
+              filled: true,
+              fillColor: const Color(0xFF424242),
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none),
+            ),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          flex: 2,
+          child: TextField(
+            controller: _paymentTimeController,
+            keyboardType: TextInputType.number,
+            textInputAction: TextInputAction.next,
+            inputFormatters: [_TimeInputFormatter()],
+            style: const TextStyle(color: Colors.white),
+            decoration: InputDecoration(
+              labelText: 'Hora',
+              hintText: 'HH:MM',
+              prefixIcon: const Icon(Icons.access_time, color: Colors.white54),
+              filled: true,
+              fillColor: const Color(0xFF424242),
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  DateTime? _parsePaymentDateTime() {
+    final date = RegExp(r'^(\d{2})/(\d{2})/(\d{4})$').firstMatch(_paymentDateController.text);
+    final time = RegExp(r'^(\d{2}):(\d{2})$').firstMatch(_paymentTimeController.text);
+    if (date == null || time == null) return null;
+    final day = int.parse(date[1]!);
+    final month = int.parse(date[2]!);
+    final year = int.parse(date[3]!);
+    final hour = int.parse(time[1]!);
+    final minute = int.parse(time[2]!);
+    if (hour > 23 || minute > 59) return null;
+    final parsed = DateTime(year, month, day, hour, minute);
+    if (parsed.year != year || parsed.month != month || parsed.day != day) return null;
+    return parsed;
+  }
+
+  String _formatDate(DateTime date) =>
+      '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
+
+  String _formatTime(DateTime date) =>
+      '${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
 
   Widget _buildPaymentMethodSelector(List<PaymentMethodEntity> paymentMethods) {
     final activeMethods = paymentMethods.where((method) => method.isActive).toList();
@@ -283,6 +362,11 @@ class _PaymentPageState extends ConsumerState<PaymentPage> {
     List<EmployeeEntity> employees,
     List<PaymentMethodEntity> paymentMethods,
   ) async {
+    final paidAt = _parsePaymentDateTime();
+    if (paidAt == null) {
+      _showError('Informe uma data e hora válidas (DD/MM/AAAA e HH:MM).');
+      return;
+    }
     final amount = _parseAmount(_amountController.text);
     if (amount <= 0) {
       _showError('Informe um valor de pagamento maior que zero.');
@@ -310,6 +394,7 @@ class _PaymentPageState extends ConsumerState<PaymentPage> {
           .where((method) => method.id == _paymentMethodId)
           .firstOrNull
           ?.name,
+      paidAt: paidAt,
     );
     final saved = await ref.read(registerPaymentProvider.notifier).register(payment);
     if (!mounted) return;
@@ -368,4 +453,31 @@ class _PaymentPageState extends ConsumerState<PaymentPage> {
 
 extension _PaymentFirstOrNull<T> on Iterable<T> {
   T? get firstOrNull => isEmpty ? null : first;
+}
+
+
+class _DateInputFormatter extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
+    final digits = newValue.text.replaceAll(RegExp(r'\D'), '');
+    final buffer = StringBuffer();
+    for (var i = 0; i < digits.length && i < 8; i++) {
+      if (i == 2 || i == 4) buffer.write('/');
+      buffer.write(digits[i]);
+    }
+    final text = buffer.toString();
+    return TextEditingValue(text: text, selection: TextSelection.collapsed(offset: text.length));
+  }
+}
+
+class _TimeInputFormatter extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
+    final digits = newValue.text.replaceAll(RegExp(r'\D'), '');
+    final limited = digits.length > 4 ? digits.substring(0, 4) : digits;
+    final text = limited.length > 2
+        ? '${limited.substring(0, 2)}:${limited.substring(2)}'
+        : limited;
+    return TextEditingValue(text: text, selection: TextSelection.collapsed(offset: text.length));
+  }
 }
