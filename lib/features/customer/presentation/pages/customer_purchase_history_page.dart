@@ -27,7 +27,7 @@ class _CustomerPurchaseHistoryPageState
     extends ConsumerState<CustomerPurchaseHistoryPage> {
   final _searchController = TextEditingController();
   String _query = '';
-  String _status = SaleStatus.pending.value;
+  String _status = 'all';
   DateTimeRange? _dateRange;
 
   @override

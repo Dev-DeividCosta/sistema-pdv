@@ -26,8 +26,7 @@ class _CustomerListPageState extends ConsumerState<CustomerListPage> {
 
   @override
   Widget build(BuildContext context) {
-    if (!AccessControl.current.isAdmin ||
-        !AccessControl.has(AppPermissions.viewAllCustomers)) {
+    if (!AccessControl.has(AppPermissions.viewAllCustomers)) {
       return const AccessBlockedScreen();
     }
     final cities = ref.watch(citiesStreamProvider).valueOrNull ?? const <CityEntity>[];

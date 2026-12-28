@@ -114,6 +114,7 @@ class AccessControl {
   static final Map<String, Set<String>> _offlinePermissions = {
     AppRoles.salesperson: Set.unmodifiable(<String>{
       AppPermissions.viewCustomers,
+      AppPermissions.viewAllCustomers,
       AppPermissions.createCustomers,
       AppPermissions.viewItinerary,
       AppPermissions.organizeItinerary,
@@ -125,6 +126,7 @@ class AccessControl {
     }),
     AppRoles.collector: Set.unmodifiable(<String>{
       AppPermissions.viewCustomers,
+      AppPermissions.viewAllCustomers,
       AppPermissions.createCustomers,
       AppPermissions.viewItinerary,
       AppPermissions.organizeItinerary,

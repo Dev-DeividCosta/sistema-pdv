@@ -44,19 +44,21 @@ class DashboardScreen extends StatelessWidget {
       bottomNavigationBar: AppNavigationBar(
         showBackButton: false,
         showHomeButton: false, 
-        contextualAction: ContextualActionButton(
-          icon: Icons.add,
-          label: 'Venda',
-          backgroundColor: AppMenuColors.sale, 
-          foregroundColor: Colors.white,
-          onTap: () {
-            AccessControl.pushIfAllowed(
-              context,
-              AppPermissions.accessSalesMenu,
-              (_) => const CustomerListPage(),
-            );
-          },
-        ),
+        contextualAction: AccessControl.has(AppPermissions.viewAllCustomers)
+            ? ContextualActionButton(
+                icon: Icons.add,
+                label: 'Venda',
+                backgroundColor: AppMenuColors.sale, 
+                foregroundColor: Colors.white,
+                onTap: () {
+                  AccessControl.pushIfAllowed(
+                    context,
+                    AppPermissions.viewAllCustomers,
+                    (_) => const CustomerListPage(),
+                  );
+                },
+              )
+            : null,
       ),
     );
   }

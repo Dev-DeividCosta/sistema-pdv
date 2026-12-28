@@ -80,6 +80,7 @@ class SaleDetailPage extends ConsumerWidget {
     WidgetRef ref,
     SaleEntity sale,
   ) async {
+    if (!AccessControl.current.isAdmin) return;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -195,6 +196,7 @@ class SaleDetailPage extends ConsumerWidget {
     String? customerName,
     String? employeeName,
   ) {
+    final isAdmin = AccessControl.current.isAdmin;
     final isDeletingSale = ref.watch(deleteSaleProvider).isLoading;
     return Container(
       padding: const EdgeInsets.all(18),
@@ -224,7 +226,7 @@ class SaleDetailPage extends ConsumerWidget {
                   ],
                 ),
               ),
-              OutlinedButton.icon(
+              if (isAdmin) OutlinedButton.icon(
                 onPressed: isDeletingSale
                     ? null
                     : () => _confirmDelete(context, ref, sale),
@@ -248,7 +250,7 @@ class SaleDetailPage extends ConsumerWidget {
                   textStyle: const TextStyle(fontWeight: FontWeight.w700),
                 ),
               ),
-              const SizedBox(width: 4),
+              if (isAdmin) const SizedBox(width: 4),
               IconButton(
                 tooltip: 'Compartilhar comprovante da compra',
                 onPressed: () => _shareSale(context, sale, customer, employee, company),
@@ -266,9 +268,14 @@ class SaleDetailPage extends ConsumerWidget {
             optionColorBuilder: (value) => value.saleStatus.color,
             sheetTitle: 'Alterar status da venda',
             primaryColor: AppMenuColors.sale,
+            readOnly: !isAdmin,
             disabledOptions: const {},
             onChanged: (value) {
-              if (value == null || value == sale.status) return;
+              if (!AccessControl.current.isAdmin ||
+                  value == null ||
+                  value == sale.status) {
+                return;
+              }
               ref.read(updateSaleStatusProvider.notifier).changeStatus(sale.id, value);
             },
           ),
@@ -608,13 +615,13 @@ class SaleDetailPage extends ConsumerWidget {
       children: [
         Expanded(
           child: Text(
-            label, 
+            label,
             style: TextStyle(color: Colors.white, fontWeight: emphasized ? FontWeight.w800 : FontWeight.normal, fontSize: emphasized ? 18 : 14),
           ),
         ),
         const SizedBox(width: 8),
         Text(
-          _money(cents), 
+          _money(cents),
           style: TextStyle(color: Colors.white, fontWeight: emphasized ? FontWeight.w800 : FontWeight.normal, fontSize: emphasized ? 22 : 14),
         ),
       ],
@@ -628,13 +635,13 @@ class SaleDetailPage extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Expanded(
-            flex: 2, 
-            child: Text(label, style: TextStyle(color: Colors.grey[500]))
+            flex: 2,
+            child: Text(label, style: TextStyle(color: Colors.grey[500])),
           ),
           const SizedBox(width: 8),
           Expanded(
-            flex: 3, 
-            child: Text(value, style: const TextStyle(color: Colors.white))
+            flex: 3,
+            child: Text(value, style: const TextStyle(color: Colors.white)),
           ),
         ],
       ),
