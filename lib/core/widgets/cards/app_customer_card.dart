@@ -107,14 +107,55 @@ class AppCustomerCard extends StatelessWidget {
                               overflow: TextOverflow.ellipsis,
                             ),
                             const SizedBox(height: 4),
-                            Text(
-                              pending == null ? 'CPF: $taxId' : 'Pendência: $pending',
-                              style: TextStyle(
-                                color: Colors.grey.shade400,
-                                fontSize: 11,
+                            if (pending == null)
+                              Text(
+                                'CPF: $taxId',
+                                style: TextStyle(
+                                  color: Colors.grey.shade400,
+                                  fontSize: 11,
+                                ),
+                                overflow: TextOverflow.ellipsis,
+                              )
+                            else
+                              ConstrainedBox(
+                                constraints: const BoxConstraints(maxWidth: 210),
+                                child: Container(
+                                  margin: const EdgeInsets.only(top: 2),
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                  decoration: BoxDecoration(
+                                    color: (pending == 'Em dia'
+                                            ? const Color(0xFF86C5A6)
+                                            : pending == 'Sem compras'
+                                                ? const Color(0xFF7DB6D8)
+                                                : const Color(0xFFE2B93B))
+                                        .withValues(alpha: 0.16),
+                                    borderRadius: BorderRadius.circular(7),
+                                    border: Border.all(
+                                      color: (pending == 'Em dia'
+                                              ? const Color(0xFF86C5A6)
+                                              : pending == 'Sem compras'
+                                                  ? const Color(0xFF7DB6D8)
+                                                  : const Color(0xFFE2B93B))
+                                          .withValues(alpha: 0.45),
+                                    ),
+                                  ),
+                                  child: Text(
+                                    pending!,
+                                    maxLines: 1,
+                                    softWrap: false,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      color: pending == 'Em dia'
+                                          ? const Color(0xFF9EE0BA)
+                                          : pending == 'Sem compras'
+                                              ? const Color(0xFF9BD5F4)
+                                              : const Color(0xFFFFD86B),
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
                               ),
-                              overflow: TextOverflow.ellipsis,
-                            ),
                             if (pending == null) ...[
                               const SizedBox(height: 1),
                               Text(

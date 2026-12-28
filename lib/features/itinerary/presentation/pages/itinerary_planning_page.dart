@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/constants/app_colors.dart';
@@ -16,8 +18,8 @@ class ItineraryPlanningPage extends ConsumerStatefulWidget {
   final String cityName;
 
   const ItineraryPlanningPage({
-    super.key, 
-    required this.cityId, 
+    super.key,
+    required this.cityId,
     required this.cityName,
   });
 
@@ -28,6 +30,7 @@ class ItineraryPlanningPage extends ConsumerStatefulWidget {
 class _ItineraryPlanningPageState extends ConsumerState<ItineraryPlanningPage> {
   final _searchController = TextEditingController();
   String _searchQuery = '';
+  List<String>? _localOrderIds;
 
   @override
   void dispose() {
@@ -95,7 +98,7 @@ class _ItineraryPlanningPageState extends ConsumerState<ItineraryPlanningPage> {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => const CustomerFormPage(mode: AppFormMode.create), 
+        builder: (_) => const CustomerFormPage(mode: AppFormMode.create),
       ),
     );
   }
@@ -108,20 +111,56 @@ class _ItineraryPlanningPageState extends ConsumerState<ItineraryPlanningPage> {
     await ref.read(itineraryNotifierProvider.notifier).confirmNewCustomer(item, widget.cityId, index);
   }
 
-  Future<void> _moveUp(int index, List<ItineraryItemEntity> currentList) async {
-    if (index <= 0) return;
+  void _moveItem(
+    int index,
+    int offset,
+    List<ItineraryItemEntity> currentList,
+  ) {
+    final targetIndex = index + offset;
+    if (index < 0 ||
+        index >= currentList.length ||
+        targetIndex < 0 ||
+        targetIndex >= currentList.length) {
+      return;
+    }
     final newList = List<ItineraryItemEntity>.from(currentList);
     final item = newList.removeAt(index);
-    newList.insert(index - 1, item);
-    await ref.read(itineraryNotifierProvider.notifier).updateFullListOrder(newList, widget.cityId);
+    newList.insert(targetIndex, item);
+    _applyOrder(newList);
   }
 
-  Future<void> _moveDown(int index, List<ItineraryItemEntity> currentList) async {
-    if (index >= currentList.length - 1) return;
+  void _reorderItems(
+    int oldIndex,
+    int newIndex,
+    List<ItineraryItemEntity> currentList,
+  ) {
+    if (oldIndex == newIndex || oldIndex < 0 || oldIndex >= currentList.length) return;
     final newList = List<ItineraryItemEntity>.from(currentList);
-    final item = newList.removeAt(index);
-    newList.insert(index + 1, item);
-    await ref.read(itineraryNotifierProvider.notifier).updateFullListOrder(newList, widget.cityId);
+    final item = newList.removeAt(oldIndex);
+    newList.insert(newIndex.clamp(0, newList.length).toInt(), item);
+    _applyOrder(newList);
+  }
+
+  void _applyOrder(List<ItineraryItemEntity> items) {
+    setState(() {
+      _localOrderIds = items.map((item) => item.customer.id).toList();
+    });
+    unawaited(_persistOrder(items));
+  }
+
+  Future<void> _persistOrder(List<ItineraryItemEntity> items) async {
+    try {
+      await ref.read(itineraryNotifierProvider.notifier).updateFullListOrder(items, widget.cityId);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _localOrderIds = null);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Não foi possível salvar a ordem dos clientes.'),
+          backgroundColor: Colors.redAccent,
+        ),
+      );
+    }
   }
 
   @override
@@ -150,6 +189,19 @@ class _ItineraryPlanningPageState extends ConsumerState<ItineraryPlanningPage> {
         data: (items) {
           // O watcher PowerSync inclui alterações sincronizadas do cliente.
           final visibleItems = items.where((item) => item.customer.isActive).toList();
+          final savedOrder = _localOrderIds;
+          if (savedOrder != null) {
+            final ranks = <String, int>{
+              for (var index = 0; index < savedOrder.length; index++) savedOrder[index]: index,
+            };
+            visibleItems.sort((first, second) {
+              final firstRank = ranks[first.customer.id];
+              final secondRank = ranks[second.customer.id];
+              if (firstRank == null) return secondRank == null ? 0 : 1;
+              if (secondRank == null) return -1;
+              return firstRank.compareTo(secondRank);
+            });
+          }
           final filteredItems = visibleItems.where((item) {
             final query = _searchQuery;
             return item.customer.name.toLowerCase().contains(query) ||
@@ -161,7 +213,7 @@ class _ItineraryPlanningPageState extends ConsumerState<ItineraryPlanningPage> {
           if (visibleItems.isEmpty) {
             return const Center(
               child: Text(
-                'Nenhum cliente encontrado para esta cidade.', 
+                'Nenhum cliente encontrado para esta cidade.',
                 style: TextStyle(color: Colors.grey)
               )
             );
@@ -216,33 +268,51 @@ class _ItineraryPlanningPageState extends ConsumerState<ItineraryPlanningPage> {
                   itemCount: filteredItems.length,
                   itemBuilder: (context, index) {
                     final item = filteredItems[index];
-                    return Align(
-                      alignment: Alignment.topCenter,
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 600),
-                        child: ItineraryUserTile(
-                          key: ValueKey(item.customer.id),
-                          index: index,
-                          item: item,
-                          onCardTap: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => CustomerHubPage(
-                                  customer: item.customer,
-                                  fromItinerary: true,
-                                ),
+                    return DragTarget<int>(
+                      key: ValueKey(item.customer.id),
+                      onWillAcceptWithDetails: (details) =>
+                          !isSaving &&
+                          _searchQuery.isEmpty &&
+                          details.data != index,
+                      onAcceptWithDetails: (details) =>
+                          _reorderItems(details.data, index, visibleItems),
+                      builder: (context, candidateData, rejectedData) {
+                        return SizedBox(
+                          width: double.infinity,
+                          child: Align(
+                            alignment: Alignment.topCenter,
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 600),
+                              child: ItineraryUserTile(
+                                index: index,
+                                item: item,
+                                enableReorder: !isSaving && _searchQuery.isEmpty,
+                                onCardTap: () {
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (_) => CustomerHubPage(
+                                        customer: item.customer,
+                                        fromItinerary: true,
+                                      ),
+                                    ),
+                                  );
+                                },
+                                onToggleVisited: isSaving ? () {} : () => _toggleVisited(item),
+                                onConfirmNew: isSaving ? () {} : () => _confirmNewCustomer(item, index),
+                                onMoveUp: !isSaving && _searchQuery.isEmpty && index > 0
+                                    ? () => _moveItem(index, -1, visibleItems)
+                                    : null,
+                                onMoveDown: !isSaving &&
+                                        _searchQuery.isEmpty &&
+                                        index < visibleItems.length - 1
+                                    ? () => _moveItem(index, 1, visibleItems)
+                                    : null,
                               ),
-                            );
-                          },
-                          onToggleVisited: isSaving ? () {} : () => _toggleVisited(item),
-                          onConfirmNew: isSaving ? () {} : () => _confirmNewCustomer(item, index),
-                          onMoveUp: !isSaving && index > 0 ? () => _moveUp(index, filteredItems) : null,
-                          onMoveDown: !isSaving && index < filteredItems.length - 1
-                              ? () => _moveDown(index, filteredItems)
-                              : null,
-                        ),
-                      ),
+                            ),
+                          ),
+                        );
+                      },
                     );
                   },
                 ),
