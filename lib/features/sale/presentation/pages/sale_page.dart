@@ -21,7 +21,6 @@ import '../../../payment_method/domain/entities/payment_method.dart';
 import '../../../payment_method/presentation/pages/payment_method_form_page.dart';
 import '../../../payment_method/presentation/providers/payment_method_provider.dart';
 import 'sale_completed_page.dart';
-import 'sale_detail_page.dart';
 import '../../../product/presentation/pages/product_form_page.dart';
 
 import '../../domain/entities/sale.dart';
@@ -93,16 +92,6 @@ class _SalePageState extends ConsumerState<SalePage> {
           _installmentsController.text = '1';
           final draft = _pendingDraft;
           if (draft == null || !mounted) return;
-
-          final saleId = draft.id;
-          if (saleId != null) {
-            Navigator.of(context).pushReplacement(
-              MaterialPageRoute(
-                builder: (_) => SaleDetailPage(saleId: saleId),
-              ),
-            );
-            return;
-          }
 
           Navigator.of(context).pushReplacement(
             MaterialPageRoute(
