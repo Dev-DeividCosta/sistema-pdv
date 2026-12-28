@@ -37,11 +37,6 @@ class _RolePermissionsPageState extends State<RolePermissionsPage> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 const Text(
-                  'Permissões fixas incluídas no aplicativo. Para mudar estas regras, é necessário publicar uma nova versão.',
-                  style: TextStyle(color: Colors.white70),
-                ),
-                const SizedBox(height: 16),
-                const Text(
                   'Selecione o cargo',
                   style: TextStyle(
                     color: Colors.white,
@@ -83,11 +78,6 @@ class _RolePermissionsPageState extends State<RolePermissionsPage> {
                         ),
                     ],
                   ),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  'Esta tela é apenas informativa. As permissões não são consultadas nem alteradas no Supabase.',
-                  style: TextStyle(color: Colors.grey[500], fontSize: 13),
                 ),
               ],
             ),
