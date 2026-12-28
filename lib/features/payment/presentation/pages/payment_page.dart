@@ -63,6 +63,7 @@ class _PaymentPageState extends ConsumerState<PaymentPage> {
     }
     final saleAsync = ref.watch(saleByIdProvider(widget.saleId));
     final employeesAsync = ref.watch(employeesStreamProvider);
+    final currentEmployee = ref.watch(currentEmployeeProvider).valueOrNull;
     final customersAsync = ref.watch(customersStreamProvider);
     final companyAsync = ref.watch(companyProvider);
     final paymentMethodsAsync = ref.watch(paymentMethodsStreamProvider);
@@ -84,6 +85,7 @@ class _PaymentPageState extends ConsumerState<PaymentPage> {
           data: (employees) => _buildContent(
             sale,
             employees,
+            currentEmployee,
             paymentMethodsAsync.whenOrNull(data: (methods) => methods) ?? const [],
             customersAsync.whenOrNull(data: (customers) => _customerOf(sale, customers)),
             companyAsync.whenOrNull(data: (company) => company),
@@ -96,6 +98,7 @@ class _PaymentPageState extends ConsumerState<PaymentPage> {
   Widget _buildContent(
     SaleEntity sale,
     List<EmployeeEntity> employees,
+    EmployeeEntity? currentEmployee,
     List<PaymentMethodEntity> paymentMethods,
     CustomerEntity? customer,
     CompanyEntity? company,
@@ -107,6 +110,7 @@ class _PaymentPageState extends ConsumerState<PaymentPage> {
         .fold<int>(0, (sum, payment) => sum + payment.amountCents);
     final remaining = sale.totalCents - totalPaid;
     final isSaving = ref.watch(registerPaymentProvider).isLoading;
+    final isAdmin = AccessControl.current.isAdmin;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 120),
@@ -120,11 +124,11 @@ class _PaymentPageState extends ConsumerState<PaymentPage> {
               const SizedBox(height: 20),
               _buildAmountField(),
               const SizedBox(height: 12),
-              _buildDateTimeFields(),
+              _buildDateTimeFields(isAdmin: isAdmin),
               const SizedBox(height: 12),
               _buildPaymentMethodSelector(paymentMethods),
               const SizedBox(height: 12),
-              _buildEmployeeSelector(employees),
+              _buildEmployeeSelector(employees, currentEmployee),
               const SizedBox(height: 24),
               FilledButton.icon(
                 onPressed: isSaving || remaining <= 0
@@ -135,6 +139,7 @@ class _PaymentPageState extends ConsumerState<PaymentPage> {
                           customer,
                           company,
                           employees,
+                          currentEmployee,
                           paymentMethods,
                         ),
                 icon: isSaving
@@ -195,13 +200,15 @@ class _PaymentPageState extends ConsumerState<PaymentPage> {
     );
   }
 
-  Widget _buildDateTimeFields() {
+  Widget _buildDateTimeFields({required bool isAdmin}) {
     return Row(
       children: [
         Expanded(
           flex: 3,
           child: TextField(
             controller: _paymentDateController,
+            readOnly: !isAdmin,
+            enableInteractiveSelection: isAdmin,
             keyboardType: TextInputType.number,
             textInputAction: TextInputAction.next,
             inputFormatters: [_DateInputFormatter()],
@@ -211,7 +218,7 @@ class _PaymentPageState extends ConsumerState<PaymentPage> {
               hintText: 'DD/MM/AAAA',
               prefixIcon: const Icon(Icons.calendar_today_outlined, color: Colors.white54),
               filled: true,
-              fillColor: const Color(0xFF424242),
+              fillColor: isAdmin ? const Color(0xFF424242) : Colors.white.withValues(alpha: 0.05),
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none),
             ),
           ),
@@ -221,6 +228,8 @@ class _PaymentPageState extends ConsumerState<PaymentPage> {
           flex: 2,
           child: TextField(
             controller: _paymentTimeController,
+            readOnly: !isAdmin,
+            enableInteractiveSelection: isAdmin,
             keyboardType: TextInputType.number,
             textInputAction: TextInputAction.next,
             inputFormatters: [_TimeInputFormatter()],
@@ -230,7 +239,7 @@ class _PaymentPageState extends ConsumerState<PaymentPage> {
               hintText: 'HH:MM',
               prefixIcon: const Icon(Icons.access_time, color: Colors.white54),
               filled: true,
-              fillColor: const Color(0xFF424242),
+              fillColor: isAdmin ? const Color(0xFF424242) : Colors.white.withValues(alpha: 0.05),
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none),
             ),
           ),
@@ -286,7 +295,11 @@ class _PaymentPageState extends ConsumerState<PaymentPage> {
     );
   }
 
-  Widget _buildEmployeeSelector(List<EmployeeEntity> employees) {
+  Widget _buildEmployeeSelector(
+    List<EmployeeEntity> employees,
+    EmployeeEntity? currentEmployee,
+  ) {
+    final isLocked = _isEmployeeLocked;
     final activeEmployees = employees.where((employee) => employee.isActive).toList();
     final options = <String, String>{
       for (final employee in activeEmployees) employee.id: employee.name,
@@ -294,10 +307,11 @@ class _PaymentPageState extends ConsumerState<PaymentPage> {
 
     return AppFormSelectField<String>(
       label: 'Quem cobrou',
-      value: _employeeId,
+      value: isLocked ? currentEmployee?.id : _employeeId,
       options: options,
       sheetTitle: 'Selecione o Funcionário',
       primaryColor: AppMenuColors.employees,
+      readOnly: isLocked,
       validator: (value) => value == null ? 'Selecione quem realizou a cobrança' : null,
       onChanged: (value) => setState(() => _employeeId = value),
       action: AppFormSelectAction(
@@ -360,6 +374,7 @@ class _PaymentPageState extends ConsumerState<PaymentPage> {
     CustomerEntity? customer,
     CompanyEntity? company,
     List<EmployeeEntity> employees,
+    EmployeeEntity? currentEmployee,
     List<PaymentMethodEntity> paymentMethods,
   ) async {
     final paidAt = _parsePaymentDateTime();
@@ -376,8 +391,9 @@ class _PaymentPageState extends ConsumerState<PaymentPage> {
       _showError('O pagamento não pode ser superior ao saldo devedor atual.');
       return;
     }
-    if (_employeeId == null) {
-      _showError('Selecione quem realizou a cobrança.');
+    final employeeId = _isEmployeeLocked ? currentEmployee?.id : _employeeId;
+    if (employeeId == null) {
+      _showError('Não foi possível identificar quem realizou a cobrança.');
       return;
     }
     if (_paymentMethodId == null) {
@@ -388,7 +404,7 @@ class _PaymentPageState extends ConsumerState<PaymentPage> {
     final payment = PaymentEntity.create(
       saleId: sale.id,
       amountCents: amount,
-      employeeId: _employeeId,
+      employeeId: employeeId,
       paymentMethodId: _paymentMethodId,
       paymentMethodName: paymentMethods
           .where((method) => method.id == _paymentMethodId)
@@ -449,6 +465,10 @@ class _PaymentPageState extends ConsumerState<PaymentPage> {
   }
 
   String _money(int cents) => 'R\$ ${(cents / 100).toStringAsFixed(2).replaceAll('.', ',')}';
+
+  bool get _isEmployeeLocked =>
+      AccessControl.current.role == AppRoles.salesperson ||
+      AccessControl.current.role == AppRoles.collector;
 }
 
 extension _PaymentFirstOrNull<T> on Iterable<T> {
