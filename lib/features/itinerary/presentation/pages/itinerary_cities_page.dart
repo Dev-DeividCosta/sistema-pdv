@@ -27,7 +27,7 @@ class ItineraryCitiesPage extends ConsumerWidget {
         );
 
     return AppGroupedListPage<CityEntity>(
-      title: 'Roteiro de Viagem',
+      title: 'Negociar por Cidade',
       appBarColor: AppMenuColors.itinerary,
       searchHint: 'Buscar por nome ou estado...',
       emptyMessage: 'Nenhuma cidade cadastrada para o roteiro.',

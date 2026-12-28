@@ -4,6 +4,7 @@ import 'package:uuid/uuid.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../../core/auth/access_control.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/widgets/forms/app_form_select_field.dart';
 import '../../../../core/widgets/navigation/app_app_bar.dart';
@@ -374,11 +375,13 @@ class _SalePageState extends ConsumerState<SalePage> {
   }
 
   Widget _buildDateTimeFields() {
+    final canEditSaleDateTime = AccessControl.current.isAdmin;
     return Row(
       children: [
         Expanded(
           flex: 3,
           child: TextField(
+            enabled: canEditSaleDateTime,
             controller: _saleDateController,
             keyboardType: TextInputType.number,
             textInputAction: TextInputAction.next,
@@ -398,6 +401,7 @@ class _SalePageState extends ConsumerState<SalePage> {
         Expanded(
           flex: 2,
           child: TextField(
+            enabled: canEditSaleDateTime,
             controller: _saleTimeController,
             keyboardType: TextInputType.number,
             textInputAction: TextInputAction.next,

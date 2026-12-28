@@ -6,7 +6,7 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../customer/presentation/pages/customer_menu_page.dart';
 import '../../../itinerary/presentation/pages/itinerary_cities_page.dart';
 import '../../../city/presentation/pages/city_menu_page.dart';
-import '../../../sale/presentation/pages/sale_menu_page.dart';
+import '../../../customer/presentation/pages/customer_list_page.dart';
 import '../../../employee/presentation/pages/employee_menu_page.dart';
 import '../../../payment_method/presentation/pages/payment_method_menu_page.dart';
 import '../../../company/presentation/pages/company_form_page.dart';
@@ -37,7 +37,7 @@ class DashboardBuilderImpl implements DashboardBuilder {
       ),
       AppMenuItem(
         icon: Icons.route,
-        title: 'Viagens',
+        title: 'Negociar por Cidade',
         color: const Color(0xFF00ACC1),
         onTap: () => AccessControl.pushIfAllowed(
           context,
@@ -64,7 +64,7 @@ class DashboardBuilderImpl implements DashboardBuilder {
         onTap: () => AccessControl.pushIfAllowed(
           context,
           AppPermissions.accessSalesMenu,
-          (_) => const SaleMenuPage(),
+          (_) => const CustomerListPage(),
         ),
       ),
       AppMenuItem(
