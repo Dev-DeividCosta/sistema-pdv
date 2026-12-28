@@ -5,7 +5,7 @@ import '../../../../core/auth/access_control.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/widgets/menu/responsive_menu_grid.dart';
 import '../../../../core/widgets/navigation/app_navigation_bar.dart'; 
-import '../../../sale/presentation/pages/sale_page.dart';
+import '../../../customer/presentation/pages/customer_list_page.dart';
 import '../widgets/dashboard_app_bar.dart'; 
 
 class DashboardScreen extends StatelessWidget {
@@ -53,7 +53,7 @@ class DashboardScreen extends StatelessWidget {
             AccessControl.pushIfAllowed(
               context,
               AppPermissions.accessSalesMenu,
-              (_) => const SalePage(),
+              (_) => const CustomerListPage(),
             );
           },
         ),

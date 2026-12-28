@@ -112,7 +112,7 @@ class CustomerHubMenuBuilderImpl implements CustomerHubMenuBuilder {
           AppPermissions.sellFromCustomer,
           (_) => SalePage(
             initialCustomer: customer,
-            lockAssignment: fromItinerary,
+            lockAssignment: true,
           ),
         ),
       ),
