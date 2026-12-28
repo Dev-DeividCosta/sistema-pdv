@@ -37,7 +37,7 @@ class DashboardBuilderImpl implements DashboardBuilder {
       ),
       AppMenuItem(
         icon: Icons.route,
-        title: 'Negociar por Cidade',
+        title: 'Viagens',
         color: const Color(0xFF00ACC1),
         onTap: () => AccessControl.pushIfAllowed(
           context,
@@ -63,7 +63,7 @@ class DashboardBuilderImpl implements DashboardBuilder {
         color: AppMenuColors.sale,
         onTap: () => AccessControl.pushIfAllowed(
           context,
-          AppPermissions.accessSalesMenu,
+          AppPermissions.viewAllCustomers,
           (_) => const CustomerListPage(),
         ),
       ),
@@ -313,21 +313,47 @@ class DashboardBuilderImpl implements DashboardBuilder {
       // ), */
     ];
 
-    items.insert(
-      2,
-      AppMenuItem(
-        icon: Icons.badge,
-        title: 'Funcionários',
-        color: AppMenuColors.employees,
-        onTap: () {
-          AccessControl.pushIfAllowed(
-            context,
-            AppPermissions.accessEmployees,
-            (_) => const EmployeeMenuPage(),
-          );
-        },
-      ),
-    );
+    const permissionByTitle = <String, String>{
+      'Clientes': AppPermissions.viewCustomers,
+      'Viagens': AppPermissions.viewItinerary,
+      'Produtos': AppPermissions.viewProducts,
+      'Vendas': AppPermissions.viewAllCustomers,
+      'Cidades': AppPermissions.accessCitiesMenu,
+      'Formas de Pagamento': AppPermissions.accessPaymentMethods,
+      'Controle Financeiro': AppPermissions.viewFinancial,
+      'Dados empresariais': AppPermissions.accessCompany,
+    };
+    // O card "Vendas" deve aparecer para vendedor, cobrador e administrador,
+    // independentemente da permissao customers.view_all: a tela aberta por ele
+    // (lista de clientes) e a mesma do botao "+ Venda", ja liberada a esses cargos.
+    final role = AccessControl.current.role;
+    final showVendas = role == AppRoles.salesperson ||
+        role == AppRoles.collector ||
+        role == AppRoles.administrator;
+
+    items.removeWhere((item) {
+      if (item.title == 'Vendas') return !showVendas;
+      final permission = permissionByTitle[item.title];
+      return permission == null || !AccessControl.has(permission);
+    });
+
+    if (AccessControl.has(AppPermissions.accessEmployees)) {
+      items.insert(
+        2,
+        AppMenuItem(
+          icon: Icons.badge,
+          title: 'Funcionários',
+          color: AppMenuColors.employees,
+          onTap: () {
+            AccessControl.pushIfAllowed(
+              context,
+              AppPermissions.accessEmployees,
+              (_) => const EmployeeMenuPage(),
+            );
+          },
+        ),
+      );
+    }
 
     return items;
   }
