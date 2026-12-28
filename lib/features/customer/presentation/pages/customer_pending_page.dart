@@ -9,6 +9,79 @@ import '../../../auth/presentation/access_blocked_screen.dart';
 import '../providers/customer_form_provider.dart';
 import 'customer_hub_page.dart';
 
+const _pendingCustomersQuery = '''
+    WITH payment_summary AS (
+      SELECT sale_id, SUM(amount_cents) AS paid_cents,
+             MAX(paid_at) AS last_payment_at
+      FROM sale_payments
+      WHERE payment_status = 'completed' AND amount_cents > 0
+      GROUP BY sale_id
+    ), customer_sales AS (
+      SELECT s.customer_id, COUNT(*) AS purchase_count,
+             SUM(CASE
+               WHEN s.status IN ('returned') THEN 0
+               WHEN s.total_cents > COALESCE(p.paid_cents, 0)
+                 THEN s.total_cents - COALESCE(p.paid_cents, 0)
+               ELSE 0
+             END) AS outstanding_cents,
+             MIN(CASE
+               WHEN s.status NOT IN ('returned')
+                    AND s.total_cents > COALESCE(p.paid_cents, 0)
+                 THEN COALESCE(p.last_payment_at, s.sold_at)
+               ELSE NULL
+             END) AS pending_reference_at
+      FROM sales s
+      LEFT JOIN payment_summary p ON p.sale_id = s.id
+      WHERE s.is_deleted = 0
+      GROUP BY s.customer_id
+    )
+    SELECT c.id AS customer_id, c.nickname AS customer_nickname,
+           c.name AS customer_name,
+           COALESCE(cs.purchase_count, 0) AS purchase_count,
+           COALESCE(cs.outstanding_cents, 0) AS outstanding_cents,
+           cs.pending_reference_at
+    FROM customers c
+    LEFT JOIN customer_sales cs ON cs.customer_id = c.id
+    WHERE c.is_deleted = 0
+    ORDER BY CASE WHEN COALESCE(cs.outstanding_cents, 0) > 0 THEN 0 ELSE 1 END,
+             cs.pending_reference_at ASC,
+             c.nickname COLLATE NOCASE, c.name COLLATE NOCASE
+  ''';
+
+final pendingCustomersStreamProvider =
+    StreamProvider.autoDispose<List<_PendingCustomer>>((ref) async* {
+  final db = ref.watch(appDatabaseProvider);
+  final powerSyncDb = ref.watch(powerSyncDatabaseProvider);
+  await db.ensureSalesTables();
+  yield* powerSyncDb
+      .watch(
+        _pendingCustomersQuery,
+        triggerOnTables: const ['customers', 'sales', 'sale_payments'],
+      )
+      .map((rows) => rows.map((row) {
+            final nickname = row['customer_nickname']?.toString().trim() ?? '';
+            final name = row['customer_name']?.toString().trim() ?? '';
+            final displayName = nickname.isEmpty
+                ? (name.isEmpty ? 'Cliente não informado' : name)
+                : name.isEmpty || nickname.toLowerCase() == name.toLowerCase()
+                    ? nickname
+                    : '$nickname - $name';
+            return _PendingCustomer(
+              customerId: row['customer_id'].toString(),
+              displayName: displayName,
+              purchaseCount: _asInt(row['purchase_count']),
+              outstandingCents: _asInt(row['outstanding_cents']),
+              pendingReferenceAt: _parseDateTime(
+                row['pending_reference_at']?.toString(),
+              ),
+            );
+          }).toList(growable: false));
+});
+
+int _asInt(Object? value) => value is num
+    ? value.toInt()
+    : int.tryParse(value?.toString() ?? '') ?? 0;
+
 class CustomerPendingPage extends ConsumerStatefulWidget {
   const CustomerPendingPage({super.key});
 
@@ -17,92 +90,13 @@ class CustomerPendingPage extends ConsumerStatefulWidget {
 }
 
 class _CustomerPendingPageState extends ConsumerState<CustomerPendingPage> {
-  AsyncValue<List<_PendingCustomer>> _pendingAsync = const AsyncLoading();
-
-  @override
-  void initState() {
-    super.initState();
-    if (AccessControl.has(AppPermissions.viewPendingCustomers)) _refresh();
-  }
-
-  Future<List<_PendingCustomer>> _loadPendingCustomers() async {
-    final db = ref.read(appDatabaseProvider);
-    await db.ensureSalesTables();
-    final rows = await db.customSelect('''
-      WITH payment_summary AS (
-        SELECT sale_id, SUM(amount_cents) AS paid_cents,
-               MAX(paid_at) AS last_payment_at
-        FROM sale_payments
-        WHERE payment_status = 'completed' AND amount_cents > 0
-        GROUP BY sale_id
-      ), customer_sales AS (
-        SELECT s.customer_id, COUNT(*) AS purchase_count,
-               SUM(CASE
-                 WHEN s.status IN ('returned') THEN 0
-                 WHEN s.total_cents > COALESCE(p.paid_cents, 0)
-                   THEN s.total_cents - COALESCE(p.paid_cents, 0)
-                 ELSE 0
-               END) AS outstanding_cents,
-               MIN(CASE
-                 WHEN s.status NOT IN ('returned')
-                      AND s.total_cents > COALESCE(p.paid_cents, 0)
-                   THEN COALESCE(p.last_payment_at, s.sold_at)
-                 ELSE NULL
-               END) AS pending_reference_at
-        FROM sales s
-        LEFT JOIN payment_summary p ON p.sale_id = s.id
-        WHERE s.is_deleted = 0
-        GROUP BY s.customer_id
-      )
-      SELECT c.id AS customer_id, c.nickname AS customer_nickname,
-             c.name AS customer_name,
-             COALESCE(cs.purchase_count, 0) AS purchase_count,
-             COALESCE(cs.outstanding_cents, 0) AS outstanding_cents,
-             cs.pending_reference_at
-      FROM customers c
-      LEFT JOIN customer_sales cs ON cs.customer_id = c.id
-      WHERE c.is_deleted = 0
-      ORDER BY CASE WHEN COALESCE(cs.outstanding_cents, 0) > 0 THEN 0 ELSE 1 END,
-               cs.pending_reference_at ASC,
-               c.nickname COLLATE NOCASE, c.name COLLATE NOCASE
-    ''').get();
-
-    return rows.map((row) {
-      final nickname = row.readNullable<String>('customer_nickname')?.trim() ?? '';
-      final name = row.readNullable<String>('customer_name')?.trim() ?? '';
-      final displayName = nickname.isEmpty
-          ? (name.isEmpty ? 'Cliente não informado' : name)
-          : name.isEmpty || nickname.toLowerCase() == name.toLowerCase()
-              ? nickname
-              : '$nickname - $name';
-      return _PendingCustomer(
-        customerId: row.read<String>('customer_id'),
-        displayName: displayName,
-        purchaseCount: row.read<int>('purchase_count'),
-        outstandingCents: row.read<int>('outstanding_cents'),
-        pendingReferenceAt: _parseDateTime(
-          row.readNullable<String>('pending_reference_at'),
-        ),
-      );
-    }).toList(growable: false);
-  }
-
-  Future<void> _refresh() async {
-    if (mounted) setState(() => _pendingAsync = const AsyncLoading());
-    try {
-      final customers = await _loadPendingCustomers();
-      if (mounted) setState(() => _pendingAsync = AsyncData(customers));
-    } catch (error, stackTrace) {
-      if (mounted) setState(() => _pendingAsync = AsyncError(error, stackTrace));
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     if (!AccessControl.has(AppPermissions.viewPendingCustomers)) {
       return const AccessBlockedScreen();
     }
     final customerEntities = ref.watch(customersStreamProvider).valueOrNull ?? const [];
+    final pendingAsync = ref.watch(pendingCustomersStreamProvider);
     return AppGroupedListPage<_PendingCustomer>(
       title: 'Pendências',
       appBarColor: AppMenuColors.customer,
@@ -110,7 +104,7 @@ class _CustomerPendingPageState extends ConsumerState<CustomerPendingPage> {
       emptyMessage: 'Nenhum cliente cadastrado.',
       noResultsMessage: 'Nenhum cliente encontrado para',
       loadingErrorLabel: 'Erro ao carregar pendências',
-      itemsAsync: _pendingAsync,
+      itemsAsync: pendingAsync,
       searchFields: (customer) => [customer.displayName],
       useFullGroupKey: true,
       groupKey: (_) => 'Clientes',
