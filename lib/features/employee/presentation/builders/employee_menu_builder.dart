@@ -17,6 +17,10 @@ class EmployeeMenuBuilderImpl implements EmployeeMenuBuilder {
 
   @override
   List<AppMenuItem> getMenuItems(BuildContext context) {
+    // Menu de Funcionarios e exclusivo de quem tem accessEmployees (admin).
+    if (!AccessControl.has(AppPermissions.accessEmployees)) {
+      return const <AppMenuItem>[];
+    }
     return [
       AppMenuItem(
         title: 'Adicionar novo funcionário',
