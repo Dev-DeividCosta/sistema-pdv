@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/auth/access_control.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/widgets/forms/form_mode.dart';
 import '../../../../core/widgets/list/app_grouped_list_page.dart';
+import '../../../auth/presentation/access_blocked_screen.dart';
 import '../../../../core/widgets/status_tag.dart';
 import '../../domain/entities/employee.dart';
 import '../providers/employee_provider.dart';
@@ -23,6 +25,9 @@ class EmployeeListPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (!AccessControl.has(AppPermissions.accessEmployees)) {
+      return const AccessBlockedScreen();
+    }
     return AppGroupedListPage<EmployeeEntity>(
       title: 'Lista de Funcionários',
       appBarColor: AppMenuColors.employees,

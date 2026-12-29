@@ -1,3 +1,4 @@
+import '../../../../core/auth/access_control.dart';
 import '../../../../core/utils/cpf_validator.dart';
 import '../../../../core/utils/email_validator.dart';
 import '../entities/employee.dart';
@@ -38,6 +39,15 @@ class SaveEmployeeUseCase {
     if (!_isValidPercent(employee.commissionPercent) ||
         !_isValidPercent(employee.collectionCommissionPercent)) {
       throw ArgumentError('As comissões devem ficar entre 0% e 100%.');
+    }
+    // Somente administrador pode criar/editar funcionarios e alterar cargo.
+    // Vendedor/cobrador nao tem a permissao employees.menu: qualquer tentativa
+    // de salvar funcionario (incluindo trocar o proprio cargo) e recusada aqui,
+    // mesmo que alguma tela seja aberta por outro caminho.
+    if (!AccessControl.has(AppPermissions.accessEmployees)) {
+      throw ArgumentError(
+        'Apenas um administrador pode cadastrar ou editar funcionários e cargos.',
+      );
     }
 
     return repository.saveEmployee(

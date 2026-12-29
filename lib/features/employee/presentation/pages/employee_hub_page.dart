@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/auth/access_control.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/widgets/hub/app_entity_hub_page.dart';
 import '../../../../core/widgets/status_tag.dart';
+import '../../../auth/presentation/access_blocked_screen.dart';
 import '../../domain/entities/employee.dart';
 import '../builders/employee_hub_menu_builder.dart';
 import '../providers/employee_provider.dart';
@@ -23,6 +25,10 @@ class EmployeeHubPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Detalhes de funcionario: somente quem gerencia funcionarios (admin).
+    if (!AccessControl.has(AppPermissions.accessEmployees)) {
+      return const AccessBlockedScreen();
+    }
     return AppEntityHubPage<EmployeeEntity>(
       item: employee,
       title: 'Detalhes do Funcionário',

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/auth/access_control.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/widgets/navigation/app_app_bar.dart';
 import '../../../../core/widgets/navigation/app_navigation_bar.dart';
@@ -72,7 +73,12 @@ class _FinancialResultsPageState extends ConsumerState<FinancialResultsPage> {
         }
       }
     }
-    final openEmployeeDetails = selectedEmployeeEntity == null
+    // Apenas administrador abre os detalhes do funcionario. Vendedor/cobrador
+    // mantem o relatorio financeiro, mas sem acesso ao cadastro de funcionarios
+    // (de onde seria possivel alterar o proprio cargo).
+    final canOpenEmployeeDetails =
+        AccessControl.has(AppPermissions.accessEmployees);
+    final openEmployeeDetails = selectedEmployeeEntity == null || !canOpenEmployeeDetails
         ? null
         : () async {
             await Navigator.of(context).push<void>(

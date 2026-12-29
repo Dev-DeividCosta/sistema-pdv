@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/auth/access_control.dart';
 import '../../../../core/models/app_menu_item.dart';
 import '../../../../core/widgets/forms/form_mode.dart';
 import '../../domain/entities/employee.dart';
@@ -15,6 +16,8 @@ class EmployeeHubMenuBuilderImpl implements EmployeeHubMenuBuilder {
 
   @override
   List<AppMenuItem> getMenuItems(BuildContext context, EmployeeEntity employee) {
+    final canManageEmployees =
+        AccessControl.has(AppPermissions.accessEmployees);
     return [
       AppMenuItem(
         title: 'Vales', icon: Icons.receipt_long_outlined, color: const Color(0xFFB71C1C),
@@ -37,6 +40,7 @@ class EmployeeHubMenuBuilderImpl implements EmployeeHubMenuBuilder {
           );
         },
       ),
+      if (canManageEmployees)
       AppMenuItem(
         title: 'Editar',
         icon: Icons.edit,

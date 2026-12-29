@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/auth/access_control.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/utils/app_form_utils.dart';
 import '../../../../core/utils/cpf_validator.dart';
@@ -12,6 +13,7 @@ import '../../../../core/widgets/forms/app_form_select_field.dart';
 import '../../../../core/widgets/forms/app_form_status_card.dart';
 import '../../../../core/widgets/forms/app_form_text_field.dart';
 import '../../../../core/widgets/forms/form_mode.dart';
+import '../../../auth/presentation/access_blocked_screen.dart';
 import '../../domain/entities/employee.dart';
 import '../../../city/domain/entities/city.dart';
 import '../../../city/presentation/providers/city_form_provider.dart';
@@ -46,6 +48,15 @@ class _EmployeeFormPageState extends ConsumerState<EmployeeFormPage> {
   late bool _isActive;
 
   bool get _isReadOnly => _currentMode.isReadOnly;
+
+  // Apenas administrador pode criar/editar funcionarios e alterar o cargo.
+  bool get _canManageEmployees =>
+      AccessControl.has(AppPermissions.accessEmployees);
+
+  // Somente quem nao e administrador tem o cargo travado. O administrador
+  // (inclusive o admin do Supabase, sem cadastro de funcionario) pode
+  // criar e alterar o cargo de qualquer funcionario normalmente.
+  bool get _roleLocked => !_canManageEmployees;
 
   @override
   void initState() {
@@ -94,6 +105,10 @@ class _EmployeeFormPageState extends ConsumerState<EmployeeFormPage> {
 
   void _requestEdit() {
     if (!_isReadOnly) return;
+    if (!_canManageEmployees) {
+      AccessControl.pushBlocked(context);
+      return;
+    }
     AppFormUtils.showEditModeDialog(
       context: context,
       onConfirm: () => setState(() => _currentMode = AppFormMode.edit),
@@ -153,6 +168,14 @@ class _EmployeeFormPageState extends ConsumerState<EmployeeFormPage> {
 
   void _save() {
     if (_isReadOnly || !_formKey.currentState!.validate()) return;
+    if (!_canManageEmployees) {
+      AccessControl.pushBlocked(context);
+      return;
+    }
+    // Cargo nunca e alterado por quem nao e administrador.
+    final String effectiveRole = _roleLocked
+        ? EmployeeRole.normalize(widget.employee?.role ?? _role ?? EmployeeRole.salesperson)
+        : EmployeeRole.normalize(_role ?? EmployeeRole.salesperson);
     
     final current = widget.employee;
     final employeeToSave = (_currentMode.isEditing && current != null)
@@ -164,7 +187,7 @@ class _EmployeeFormPageState extends ConsumerState<EmployeeFormPage> {
             isActive: _isActive,
             commissionPercent: _commissionValue,
             collectionCommissionPercent: _collectionCommissionValue,
-            role: _role!,
+            role: effectiveRole,
             cityIds: _selectedCityIds.toList(),
           )
         : EmployeeEntity.createNew(
@@ -175,7 +198,7 @@ class _EmployeeFormPageState extends ConsumerState<EmployeeFormPage> {
             isActive: _isActive,
             commissionPercent: _commissionValue,
             collectionCommissionPercent: _collectionCommissionValue,
-            role: _role!,
+            role: effectiveRole,
             cityIds: _selectedCityIds.toList(),
           );
           
@@ -211,6 +234,12 @@ class _EmployeeFormPageState extends ConsumerState<EmployeeFormPage> {
     });
 
     final loading = ref.watch(employeeFormProvider).isLoading;
+
+    // Criar/editar funcionario e exclusivo de quem tem accessEmployees (admin).
+    // Vendedor/cobrador nao abrem este formulario em modo de edicao/criacao.
+    if (!_canManageEmployees && !_isReadOnly) {
+      return const AccessBlockedScreen();
+    }
 
     return AppFormLayout(
       title: _titleText,
@@ -272,13 +301,15 @@ class _EmployeeFormPageState extends ConsumerState<EmployeeFormPage> {
                   AppFormSelectField<String>(
                     label: 'Tipo de funcionário',
                     value: _role,
-                    options: const {
-                      EmployeeRole.salesperson: 'Vendedor',
-                      EmployeeRole.collector: 'Cobrador',
-                      EmployeeRole.administrator: 'Administrador',
-                    },
-                    readOnly: _isReadOnly,
-                    onReadOnlyTap: _requestEdit,
+                    options: _roleLocked
+                        ? {_role ?? EmployeeRole.salesperson: EmployeeRole.label(_role ?? EmployeeRole.salesperson)}
+                        : const {
+                            EmployeeRole.salesperson: 'Vendedor',
+                            EmployeeRole.collector: 'Cobrador',
+                            EmployeeRole.administrator: 'Administrador',
+                          },
+                    readOnly: _isReadOnly || _roleLocked,
+                    onReadOnlyTap: _roleLocked ? null : _requestEdit,
                     onChanged: (value) {
                       if (value != null) setState(() => _role = value);
                     },
