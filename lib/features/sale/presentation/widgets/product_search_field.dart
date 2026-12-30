@@ -17,6 +17,10 @@ class ProductSearchField extends StatefulWidget {
 
 class _ProductSearchFieldState extends State<ProductSearchField> {
   static const _productItemExtent = 84.0;
+  static const OutlineInputBorder _focusBorder = OutlineInputBorder(
+    borderRadius: BorderRadius.all(Radius.circular(12)),
+    borderSide: BorderSide(color: Color(0xB310B981), width: 2),
+  );
 
   final _controller = TextEditingController();
   String _query = '';
@@ -56,6 +60,7 @@ class _ProductSearchFieldState extends State<ProductSearchField> {
               borderRadius: BorderRadius.circular(12),
               borderSide: BorderSide.none,
             ),
+            focusedBorder: _focusBorder,
           ),
         ),
         if (matches.isNotEmpty) ...[
