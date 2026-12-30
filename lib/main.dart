@@ -13,6 +13,7 @@ import 'package:sistema_pdv/app/config/windows_oauth_protocol.dart';
 import 'package:sistema_pdv/app/database/app_database.dart';
 import 'package:sistema_pdv/app/database/powersync_schema.dart';
 import 'package:sistema_pdv/app/providers/app_database_provider.dart';
+import 'package:sistema_pdv/features/app_update/presentation/app_version_gate.dart';
 import 'package:sistema_pdv/features/auth/presentation/auth_gate.dart';
 
 void main() async {
@@ -90,7 +91,9 @@ class MeuPDVApp extends StatelessWidget {
       // cada tela tenha uma aparência diferente conforme o sistema.
       theme: appTheme,
       darkTheme: appTheme,
-      home: AuthGate(powerSyncDb: powerSyncDb),
+      home: AppVersionGate(
+        child: AuthGate(powerSyncDb: powerSyncDb),
+      ),
     );
   }
 
