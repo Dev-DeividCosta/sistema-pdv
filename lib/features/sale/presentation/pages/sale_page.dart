@@ -44,6 +44,11 @@ class SalePage extends ConsumerStatefulWidget {
 }
 
 class _SalePageState extends ConsumerState<SalePage> {
+  static const OutlineInputBorder _focusBorder = OutlineInputBorder(
+    borderRadius: BorderRadius.all(Radius.circular(8)),
+    borderSide: BorderSide(color: Color(0xB310B981), width: 2),
+  );
+
   final _discountController = TextEditingController();
   final _entryController = TextEditingController();
   final _installmentsController = TextEditingController();
@@ -54,6 +59,12 @@ class _SalePageState extends ConsumerState<SalePage> {
   CustomerEntity? _pendingCustomer;
   EmployeeEntity? _pendingEmployee;
   CompanyEntity? _pendingCompany;
+  bool _registerButtonFocused = false;
+
+  bool get _canAssignEmployee =>
+      !widget.lockAssignment || AccessControl.current.isAdmin;
+
+  void _focusNextField() => FocusScope.of(context).nextFocus();
 
   @override
   void initState() {
@@ -129,14 +140,16 @@ class _SalePageState extends ConsumerState<SalePage> {
         title: 'Nova Venda',
         backgroundColor: AppMenuColors.sale,
       ),
-      bottomNavigationBar: AppNavigationBar(
-        contextualAction: ContextualActionButton(
-          label: 'Produto',
-          icon: Icons.add,
-          backgroundColor: AppMenuColors.products,
-          onTap: () => Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => const ProductFormPage()),
+      bottomNavigationBar: ExcludeFocus(
+        child: AppNavigationBar(
+          contextualAction: ContextualActionButton(
+            label: 'Produto',
+            icon: Icons.add,
+            backgroundColor: AppMenuColors.products,
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const ProductFormPage()),
+            ),
           ),
         ),
       ),
@@ -235,23 +248,63 @@ class _SalePageState extends ConsumerState<SalePage> {
                     entryCents: _tryParseEntryCents(_entryController.text) ?? 0,
                   ),
                   const SizedBox(height: 16),
-                  FilledButton.icon(
-                    onPressed: isLoading || cart.items.isEmpty
-                        ? null
-                        : () => _complete(customers, employees, company, paymentMethods),
-                    icon: isLoading
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.check_circle_outline),
-                    label: Text(isLoading ? 'REGISTRANDO...' : 'REGISTRAR VENDA'),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: AppMenuColors.sale,
-                      foregroundColor: Colors.white,
-                      disabledBackgroundColor: Colors.grey[800],
-                      padding: const EdgeInsets.symmetric(vertical: 16),
+                  Focus(
+                    canRequestFocus: false,
+                    onFocusChange: (focused) {
+                      if (!mounted || _registerButtonFocused == focused) return;
+                      setState(() => _registerButtonFocused = focused);
+                    },
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 140),
+                      curve: Curves.easeOut,
+                      padding: const EdgeInsets.all(3),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: _registerButtonFocused
+                              ? const Color(0xFF6EE7B7)
+                              : Colors.transparent,
+                          width: 3,
+                        ),
+                        boxShadow: _registerButtonFocused
+                            ? [
+                                BoxShadow(
+                                  color: const Color(0xFF6EE7B7)
+                                      .withValues(alpha: 0.32),
+                                  blurRadius: 12,
+                                  spreadRadius: 1,
+                                ),
+                              ]
+                            : const [],
+                      ),
+                      child: FilledButton.icon(
+                        onPressed: isLoading || cart.items.isEmpty
+                            ? null
+                            : () => _complete(
+                                  customers,
+                                  employees,
+                                  company,
+                                  paymentMethods,
+                                ),
+                        icon: isLoading
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Icon(Icons.check_circle_outline),
+                        label: Text(
+                          isLoading ? 'REGISTRANDO...' : 'REGISTRAR VENDA',
+                        ),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: AppMenuColors.sale,
+                          foregroundColor: Colors.white,
+                          disabledBackgroundColor: Colors.grey[800],
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                        ),
+                      ),
                     ),
                   ),
                 ],
@@ -307,7 +360,9 @@ class _SalePageState extends ConsumerState<SalePage> {
       options: options,
       sheetTitle: 'Selecione o Funcionário', 
       primaryColor: AppMenuColors.employees,
-      readOnly: widget.lockAssignment,
+      readOnly: !_canAssignEmployee,
+      textInputAction: TextInputAction.next,
+      onSubmitted: (_) => _focusNextField(),
       onChanged: (value) => ref.read(saleCartProvider.notifier).setEmployeeId(value),
       action: AppFormSelectAction(
         label: 'Novo Funcionário', 
@@ -322,7 +377,7 @@ class _SalePageState extends ConsumerState<SalePage> {
     List<EmployeeEntity> employees,
     String? selectedEmployeeId,
   ) {
-    if (!widget.lockAssignment) return selectedEmployeeId;
+    if (_canAssignEmployee) return selectedEmployeeId;
     if (selectedEmployeeId != null &&
         employees.any((employee) => employee.id == selectedEmployeeId)) {
       return selectedEmployeeId;
@@ -339,6 +394,7 @@ class _SalePageState extends ConsumerState<SalePage> {
     return TextFormField(
       controller: _installmentsController,
       keyboardType: TextInputType.number,
+      textInputAction: TextInputAction.next,
       inputFormatters: [FilteringTextInputFormatter.digitsOnly],
       style: const TextStyle(color: Colors.white),
       validator: (value) {
@@ -352,6 +408,7 @@ class _SalePageState extends ConsumerState<SalePage> {
         filled: true,
         fillColor: const Color(0xFF424242),
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none),
+              focusedBorder: _focusBorder,
         errorStyle: const TextStyle(color: Colors.redAccent),
       ),
       onChanged: (value) {
@@ -383,6 +440,7 @@ class _SalePageState extends ConsumerState<SalePage> {
               filled: true,
               fillColor: const Color(0xFF424242),
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none),
+              focusedBorder: _focusBorder,
             ),
           ),
         ),
@@ -403,6 +461,7 @@ class _SalePageState extends ConsumerState<SalePage> {
               filled: true,
               fillColor: const Color(0xFF424242),
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none),
+              focusedBorder: _focusBorder,
             ),
           ),
         ),
@@ -435,6 +494,7 @@ class _SalePageState extends ConsumerState<SalePage> {
     return TextField(
       controller: _discountController,
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      textInputAction: TextInputAction.next,
       inputFormatters: [
         FilteringTextInputFormatter.allow(RegExp(r'[0-9,.]')),
       ],
@@ -449,6 +509,7 @@ class _SalePageState extends ConsumerState<SalePage> {
           borderRadius: BorderRadius.circular(8),
           borderSide: BorderSide.none,
         ),
+        focusedBorder: _focusBorder,
       ),
       onChanged: (value) {
         ref
@@ -464,6 +525,7 @@ class _SalePageState extends ConsumerState<SalePage> {
     return TextField(
       controller: _entryController,
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      textInputAction: TextInputAction.next,
       inputFormatters: [
         FilteringTextInputFormatter.allow(RegExp(r'[0-9,.]')),
       ],
@@ -486,6 +548,7 @@ class _SalePageState extends ConsumerState<SalePage> {
           borderRadius: BorderRadius.circular(8),
           borderSide: BorderSide.none,
         ),
+        focusedBorder: _focusBorder,
       ),
     );
   }
