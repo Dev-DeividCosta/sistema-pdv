@@ -122,16 +122,11 @@ class ProductListPage extends ConsumerWidget {
                 ? const Color(0xFF86C5A6)
                 : Colors.redAccent,
           ),
-          onTap: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => ProductHubPage(
-                  product: product,
-                ),
-              ),
-            );
-          },
+          onTap: () => AccessControl.pushIfAllowed(
+            context,
+            AppPermissions.viewProductDetails,
+            (_) => ProductHubPage(product: product),
+          ),
         );
       },
     );

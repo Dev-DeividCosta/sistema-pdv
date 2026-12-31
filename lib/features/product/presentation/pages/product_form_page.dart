@@ -161,7 +161,7 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
   @override
   Widget build(BuildContext context) {
     final requiredPermission = _isReadOnly
-        ? AppPermissions.viewProducts
+        ? AppPermissions.viewProductDetails
         : AppPermissions.manageProducts;
     if (!AccessControl.has(requiredPermission)) {
       return const AccessBlockedScreen();

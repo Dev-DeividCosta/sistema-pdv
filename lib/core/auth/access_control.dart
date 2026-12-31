@@ -53,6 +53,7 @@ class AppPermissions {
   static const viewSaleDetail = 'sale.detail.view';
   static const createPayment = 'payment.create';
   static const viewProducts = 'products.view';
+  static const viewProductDetails = 'products.details.view';
   static const manageProducts = 'products.manage';
   static const accessSalesMenu = 'sales.menu';
   static const viewFinancial = 'financial.view';
@@ -77,6 +78,7 @@ class AppPermissions {
     viewSaleDetail: 'Detalhes da venda',
     createPayment: 'Novo pagamento',
     viewProducts: 'Listar produtos cadastrados',
+    viewProductDetails: 'Visualizar detalhes do produto',
     manageProducts: 'Gerenciar produtos',
     accessSalesMenu: 'Menu de vendas',
     viewFinancial: 'Controle financeiro',
