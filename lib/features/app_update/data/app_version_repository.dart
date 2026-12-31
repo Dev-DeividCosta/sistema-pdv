@@ -49,9 +49,8 @@ class AppVersionCheck {
   bool get isOutdated => installedBuild < policy.minimumBuild;
 }
 
-/// Consulta o Supabase quando possível e usa a última política salva offline.
-/// Se nunca houve consulta, usa o mínimo embutido no app para permitir o
-/// primeiro uso sem conexão.
+/// Lê a política local sem aguardar a rede e atualiza o cache quando o
+/// Supabase responde. A atualização remota é iniciada pelo AppVersionGate.
 class AppVersionRepository {
   static const _cacheFileName = 'app_release_control.json';
   static const _requestTimeout = Duration(seconds: 5);
@@ -61,32 +60,11 @@ class AppVersionRepository {
   AppVersionRepository([SupabaseClient? client])
       : _client = client ?? Supabase.instance.client;
 
-  Future<AppVersionCheck> check() async {
+  /// Retorna imediatamente a política previamente salva ou o fallback local.
+  Future<AppVersionCheck> loadLocalPolicy() async {
     final installedBuild = AppVersionConfig.installedBuild;
-
-    try {
-      final row = await _client
-          .from(AppVersionConfig.controlTable)
-          .select('minimum_build, updated_at')
-          .maybeSingle()
-          .timeout(_requestTimeout);
-
-      if (row != null) {
-        final policy = AppVersionPolicy.fromRow(row);
-        await _saveCachedPolicy(policy);
-        return AppVersionCheck(
-          installedBuild: installedBuild,
-          policy: policy,
-          usedCachedPolicy: false,
-          usedFallback: false,
-        );
-      }
-    } catch (_) {
-      // Indisponibilidade, tabela ainda não criada ou dados inválidos:
-      // tenta a política local antes de recorrer ao fallback embutido.
-    }
-
     final cachedPolicy = await _loadCachedPolicy();
+
     if (cachedPolicy != null) {
       return AppVersionCheck(
         installedBuild: installedBuild,
@@ -107,13 +85,39 @@ class AppVersionRepository {
     );
   }
 
+  /// Consulta a política remota e salva-a para a próxima abertura offline.
+  /// Retorna null se o Supabase estiver indisponível ou ainda sem uma linha.
+  Future<AppVersionCheck?> refreshRemotePolicy() async {
+    try {
+      final row = await _client
+          .from(AppVersionConfig.controlTable)
+          .select('minimum_build, updated_at')
+          .maybeSingle()
+          .timeout(_requestTimeout);
+
+      if (row == null) return null;
+
+      final policy = AppVersionPolicy.fromRow(row);
+      await _saveCachedPolicy(policy);
+      return AppVersionCheck(
+        installedBuild: AppVersionConfig.installedBuild,
+        policy: policy,
+        usedCachedPolicy: false,
+        usedFallback: false,
+      );
+    } catch (_) {
+      // A política local continua valendo enquanto o Supabase estiver offline.
+      return null;
+    }
+  }
+
   Future<void> _saveCachedPolicy(AppVersionPolicy policy) async {
     try {
       final file = await _cacheFile();
       await file.parent.create(recursive: true);
       await file.writeAsString(jsonEncode(policy.toJson()), flush: true);
     } catch (_) {
-      // A política remota continua válida mesmo se não puder salvar o cache.
+      // A consulta remota continua válida mesmo se não puder salvar o cache.
     }
   }
 
