@@ -27,17 +27,14 @@ class ProductHubMenuBuilderImpl implements ProductHubMenuBuilder {
         title: 'Visualizar',
         icon: Icons.visibility,
         color: AppMenuColors.products,
-        onTap: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (_) => ProductFormPage(
-                product: product,
-                mode: AppFormMode.view,
-              ),
-            ),
-          );
-        },
+        onTap: () => AccessControl.pushIfAllowed(
+          context,
+          AppPermissions.viewProductDetails,
+          (_) => ProductFormPage(
+            product: product,
+            mode: AppFormMode.view,
+          ),
+        ),
       ),
       AppMenuItem(
         title: 'Editar',

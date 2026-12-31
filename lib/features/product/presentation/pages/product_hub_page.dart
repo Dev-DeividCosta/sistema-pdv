@@ -25,7 +25,7 @@ class ProductHubPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (!AccessControl.has(AppPermissions.viewProducts)) {
+    if (!AccessControl.has(AppPermissions.viewProductDetails)) {
       return const AccessBlockedScreen();
     }
     return AppEntityHubPage<ProductEntity>(
