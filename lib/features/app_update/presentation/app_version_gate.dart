@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../data/app_version_repository.dart';
 
 /// Executa a checagem antes do fluxo de login e das telas do aplicativo.
+/// Abre com a política local e revalida com o Supabase sem aguardar a rede.
 class AppVersionGate extends StatefulWidget {
   final Widget child;
 
@@ -22,13 +25,21 @@ class _AppVersionGateState extends State<AppVersionGate> {
   @override
   void initState() {
     super.initState();
-    _checkFuture = _repository.check();
+    _checkFuture = _repository.loadLocalPolicy();
+    unawaited(_refreshRemotePolicy());
+  }
+
+  Future<void> _refreshRemotePolicy() async {
+    final remoteCheck = await _repository.refreshRemotePolicy();
+    if (!mounted || remoteCheck == null) return;
+
+    setState(() {
+      _checkFuture = Future<AppVersionCheck>.value(remoteCheck);
+    });
   }
 
   void _retry() {
-    setState(() {
-      _checkFuture = _repository.check();
-    });
+    unawaited(_refreshRemotePolicy());
   }
 
   @override
@@ -97,7 +108,8 @@ class _AppUpdateRequiredScreen extends StatelessWidget {
                   const SizedBox(height: 12),
                   Text(
                     'Esta versão precisa ser atualizada para continuar. '
-                    'Instale a versão mais recente.',
+                    'Instale a versão mais recente pela mesma fonte usada '
+                    'para obter o aplicativo.',
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 12),
