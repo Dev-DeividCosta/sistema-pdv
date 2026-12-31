@@ -64,10 +64,16 @@ class PaymentLocalDataSource {
     final normalizedStatus = PaymentStatus.normalize(payment.paymentStatus);
     await _db.transaction(() async {
       final saleRows = await _db.customSelect(
-        'SELECT total_cents FROM sales WHERE id = ? AND COALESCE(is_deleted, 0) = 0 LIMIT 1',
+        'SELECT total_cents, status FROM sales WHERE id = ? AND COALESCE(is_deleted, 0) = 0 LIMIT 1',
         variables: [Variable<String>(payment.saleId)],
       ).get();
       if (saleRows.isEmpty) throw StateError('Venda não encontrada.');
+
+      final saleStatus =
+          SaleStatus.normalizeValue(saleRows.first.read<String>('status'));
+      if (saleStatus == SaleStatus.returned.value) {
+        throw StateError('Não é possível registrar pagamento em venda devolvida.');
+      }
 
       final total = saleRows.first.read<int>('total_cents');
       final paidRows = await _db.customSelect(

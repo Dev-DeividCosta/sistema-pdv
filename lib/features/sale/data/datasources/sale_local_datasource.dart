@@ -257,25 +257,62 @@ class SaleLocalDataSource {
 
   Future<void> updateStatus(String saleId, String status) async {
     final requested = SaleStatus.fromValue(status);
+    final providedSaleId = saleId.trim();
     await _db.transaction(() async {
+      var saleRows = await _db.customSelect(
+        '''
+        SELECT id, status, total_cents
+        FROM sales
+        WHERE lower(id) = lower(?) AND COALESCE(is_deleted, 0) = 0
+        LIMIT 2
+        ''',
+        variables: [Variable<String>(providedSaleId)],
+      ).get();
+      if (saleRows.isEmpty && providedSaleId.length == 8) {
+        saleRows = await _db.customSelect(
+          '''
+          SELECT id, status, total_cents
+          FROM sales
+          WHERE lower(substr(id, -8)) = lower(?)
+            AND COALESCE(is_deleted, 0) = 0
+          LIMIT 2
+          ''',
+          variables: [Variable<String>(providedSaleId)],
+        ).get();
+        if (saleRows.length > 1) {
+          throw StateError(
+            'O código curto corresponde a mais de uma venda. Use o ID completo.',
+          );
+        }
+      }
+      if (saleRows.isEmpty) {
+        throw StateError(
+          'Venda não encontrada na base local sincronizada. Verifique a sincronização e tente novamente.',
+        );
+      }
+
+      final resolvedSaleId = saleRows.first.read<String>('id');
+      final currentStatus = saleRows.first.read<String>('status');
+      if (currentStatus == SaleStatus.returned.value) {
+        if (requested != SaleStatus.returned) {
+          throw StateError('Uma venda devolvida não pode voltar a outro status.');
+        }
+        return;
+      }
+
       if (requested == SaleStatus.paid) {
+        final total = saleRows.first.read<int>('total_cents');
         final rows = await _db.customSelect(
           '''
-          SELECT s.total_cents,
-                 COALESCE(SUM(CASE WHEN p.payment_status = ?
-                                   THEN p.amount_cents ELSE 0 END), 0) AS paid_cents
-          FROM sales s
-          LEFT JOIN sale_payments p ON p.sale_id = s.id
-          WHERE s.id = ? AND COALESCE(s.is_deleted, 0) = 0
-          GROUP BY s.id
+          SELECT COALESCE(SUM(amount_cents), 0) AS paid_cents
+          FROM sale_payments
+          WHERE sale_id = ? AND payment_status = ?
           ''',
           variables: [
+            Variable<String>(resolvedSaleId),
             Variable<String>(PaymentStatus.completed),
-            Variable<String>(saleId),
           ],
         ).get();
-        if (rows.isEmpty) throw StateError('Venda não encontrada.');
-        final total = rows.first.read<int>('total_cents');
         final paid = rows.first.read<int>('paid_cents');
         if (paid < total) {
           throw StateError(
@@ -284,48 +321,73 @@ class SaleLocalDataSource {
         }
       }
 
-      final updated = await _db.customUpdate(
+      await _db.customUpdate(
         'UPDATE sales SET status = ? WHERE id = ? AND COALESCE(is_deleted, 0) = 0',
-        variables: [Variable<String>(requested.value), Variable<String>(saleId)],
+        variables: [
+          Variable<String>(requested.value),
+          Variable<String>(resolvedSaleId),
+        ],
       );
-      if (updated == 0) throw StateError('Venda não encontrada.');
+
+      final updatedRows = await _db.customSelect(
+        'SELECT status FROM sales WHERE id = ? AND COALESCE(is_deleted, 0) = 0 LIMIT 1',
+        variables: [Variable<String>(resolvedSaleId)],
+      ).get();
+      if (updatedRows.isEmpty ||
+          updatedRows.first.read<String>('status') != requested.value) {
+        throw StateError(
+          'A venda foi localizada, mas o novo status não foi confirmado na base local sincronizada.',
+        );
+      }
+
+      if (requested == SaleStatus.returned) {
+        await _restoreSaleStock(resolvedSaleId);
+      }
     });
+  }
+
+  Future<void> _restoreSaleStock(String saleId) async {
+    final items = await _db.customSelect(
+      '''
+      SELECT product_id, SUM(quantity) AS quantity
+      FROM sale_items
+      WHERE sale_id = ?
+      GROUP BY product_id
+      ''',
+      variables: [Variable<String>(saleId)],
+    ).get();
+
+    for (final item in items) {
+      final productId = item.read<String>('product_id');
+      final quantity = item.read<int>('quantity');
+      final product = await (_db.select(_db.products)
+            ..where((table) => table.id.equals(productId)))
+          .getSingleOrNull();
+      if (product == null) continue;
+
+      await (_db.update(_db.products)
+            ..where((table) => table.id.equals(productId)))
+          .write(
+        ProductsCompanion(
+          stockQuantity: Value(product.stockQuantity + quantity),
+          updatedAt: Value(DateTime.now()),
+        ),
+      );
+    }
   }
 
   Future<void> deleteSale(String saleId) async {
     await _db.transaction(() async {
       final saleRows = await _db.customSelect(
-        'SELECT id FROM sales WHERE id = ? AND COALESCE(is_deleted, 0) = 0 LIMIT 1',
+        'SELECT id, status FROM sales WHERE id = ? AND COALESCE(is_deleted, 0) = 0 LIMIT 1',
         variables: [Variable<String>(saleId)],
       ).get();
       if (saleRows.isEmpty) throw StateError('Venda não encontrada ou já excluída.');
 
-      final items = await _db.customSelect(
-        '''
-        SELECT product_id, SUM(quantity) AS quantity
-        FROM sale_items
-        WHERE sale_id = ?
-        GROUP BY product_id
-        ''',
-        variables: [Variable<String>(saleId)],
-      ).get();
-
-      for (final item in items) {
-        final productId = item.read<String>('product_id');
-        final quantity = item.read<int>('quantity');
-        final product = await (_db.select(_db.products)
-              ..where((table) => table.id.equals(productId)))
-            .getSingleOrNull();
-        if (product == null) continue;
-
-        await (_db.update(_db.products)
-              ..where((table) => table.id.equals(productId)))
-            .write(
-          ProductsCompanion(
-            stockQuantity: Value(product.stockQuantity + quantity),
-            updatedAt: Value(DateTime.now()),
-          ),
-        );
+      final stockWasRestored =
+          saleRows.first.read<String>('status') == SaleStatus.returned.value;
+      if (!stockWasRestored) {
+        await _restoreSaleStock(saleId);
       }
 
       await _db.customUpdate(
