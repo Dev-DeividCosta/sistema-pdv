@@ -168,10 +168,20 @@ class _FinancialResultsPageState extends ConsumerState<FinancialResultsPage> {
                             final collectionCount = data.groups
                                 .expand((group) => group.collections)
                                 .length;
+                            final commissionPercent =
+                                selectedEmployeeEntity?.commissionPercent ??
+                                    widget.commissionPercent;
                             final commissionBaseCents = sales
-                                .where((sale) =>
-                                    sale.saleStatus != 'voucher' &&
-                                    sale.saleStatus != SaleStatus.returned.value)
+                                .where((sale) {
+                                  if (sale.saleStatus == 'voucher') return false;
+                                  if (sale.saleStatus == SaleStatus.returned.value) {
+                                    return sale.paidCents > 0;
+                                  }
+                                  final commissionDueCents =
+                                      (sale.amountCents * commissionPercent / 100)
+                                          .round();
+                                  return sale.paidCents >= commissionDueCents;
+                                })
                                 .fold<int>(0, (total, sale) => total + sale.amountCents);
                             final voucherTotalCents = sales
                                 .where((sale) => sale.saleStatus == 'voucher')
@@ -184,8 +194,7 @@ class _FinancialResultsPageState extends ConsumerState<FinancialResultsPage> {
                           paidCents: data.collectedCents,
                           pendingCents: data.pendingCents,
                           netTotalCents: data.netTotalCents,
-                          commissionPercent: selectedEmployeeEntity?.commissionPercent ??
-                              widget.commissionPercent,
+                          commissionPercent: commissionPercent,
                           collectionCommissionPercent:
                               selectedEmployeeEntity?.collectionCommissionPercent ??
                                   widget.collectionCommissionPercent,
@@ -583,6 +592,16 @@ class _TotalCard extends StatelessWidget {
           sale.paidCents > 0 &&
           sale.saleStatus != SaleStatus.returned.value,
     );
+    final returnedCommissionSales = sales
+        .where(
+          (sale) =>
+              sale.saleStatus == SaleStatus.returned.value && sale.paidCents > 0,
+        )
+        .toList(growable: false);
+    final returnedCommissionBaseCents = returnedCommissionSales.fold<int>(
+      0,
+      (total, sale) => total + sale.amountCents,
+    );
     for (final entry in statusTotals.entries) {
       final status = SaleStatus.fromValue(entry.key);
       final count = entry.value.saleCount;
@@ -646,6 +665,21 @@ class _TotalCard extends StatelessWidget {
                   voucherTotalCents,
               onTap: onCommissionTap,
             ),
+            if (isSeller && returnedCommissionSales.isNotEmpty) ...[
+              const SizedBox(height: 4),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Text(
+                  'Inclui ${returnedCommissionSales.length} '
+                  '${returnedCommissionSales.length == 1 ? 'venda devolvida com pagamento' : 'vendas devolvidas com pagamento'}: '
+                  'base ${_money(returnedCommissionBaseCents)}, comissão '
+                  '${_money((returnedCommissionBaseCents * commissionPercent / 100).round())}.',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            ],
           ],
           if (showCommission && isCollector) ...[
             const SizedBox(height: 8),

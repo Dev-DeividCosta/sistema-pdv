@@ -85,10 +85,14 @@ class SaleDetailPage extends ConsumerWidget {
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('Excluir venda?'),
-        content: const Text(
-          'A venda será removida do histórico e dos relatórios, e os itens '
-          'serão devolvidos ao estoque. Pagamentos já registrados não serão '
-          'estornados. Deseja continuar?',
+        content: Text(
+          sale.status == SaleStatus.returned.value
+              ? 'A venda será removida do histórico e dos relatórios. Os itens '
+                  'já foram devolvidos ao estoque. Pagamentos já registrados '
+                  'não serão estornados. Deseja continuar?'
+              : 'A venda será removida do histórico e dos relatórios, e os itens '
+                  'serão devolvidos ao estoque. Pagamentos já registrados não '
+                  'serão estornados. Deseja continuar?',
         ),
         actions: [
           TextButton(
@@ -268,7 +272,7 @@ class SaleDetailPage extends ConsumerWidget {
             optionColorBuilder: (value) => value.saleStatus.color,
             sheetTitle: 'Alterar status da venda',
             primaryColor: AppMenuColors.sale,
-            readOnly: !isAdmin,
+            readOnly: !isAdmin || sale.status == SaleStatus.returned.value,
             disabledOptions: const {},
             onChanged: (value) {
               if (!AccessControl.current.isAdmin ||
@@ -359,6 +363,7 @@ class SaleDetailPage extends ConsumerWidget {
     CustomerEntity? customer,
     CompanyEntity? company,
   ) {
+    final isReturned = sale.status == SaleStatus.returned.value;
     final remainingAfter = <String, int>{};
     var running = sale.totalCents;
     for (final payment in payments.reversed) {
@@ -370,11 +375,17 @@ class SaleDetailPage extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         FilledButton.icon(
-          onPressed: remaining > 0
+          onPressed: remaining > 0 && !isReturned
               ? () => Navigator.push(context, MaterialPageRoute(builder: (_) => PaymentPage(saleId: sale.id)))
               : null,
           icon: const Icon(Icons.add_card),
-          label: Text(remaining > 0 ? 'EFETUAR PAGAMENTO' : 'VENDA QUITADA'),
+          label: Text(
+            isReturned
+                ? 'VENDA DEVOLVIDA'
+                : remaining > 0
+                    ? 'EFETUAR PAGAMENTO'
+                    : 'VENDA QUITADA',
+          ),
           style: FilledButton.styleFrom(backgroundColor: AppMenuColors.sale, disabledBackgroundColor: Colors.grey[800]),
         ),
         const SizedBox(height: 24),
