@@ -7,6 +7,17 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/widgets/navigation/app_app_bar.dart';
 import '../../../../core/widgets/navigation/app_navigation_bar.dart';
 
+const _cityCustomerCountColor = Color(0xFF80CBC4);
+const _cityPendingCustomerCountColor = Color(0xFF62AAA5);
+const _paymentMethodColors = [
+  Color(0xFF72D6A8),
+  Color(0xFF64B5F6),
+  Color(0xFFFFC857),
+  Color(0xFFB39DDB),
+  Color(0xFF80CBC4),
+  Color(0xFFFFAB91),
+];
+
 class FinancialCompanyCitySummaryPage extends ConsumerStatefulWidget {
   final DateTime startDate;
   final DateTime endDate;
@@ -60,6 +71,34 @@ class _FinancialCompanyCitySummaryPageState
         WHERE p.payment_status = 'completed'
           AND p.paid_at < ?
         GROUP BY p.sale_id
+      ), current_completed_payments AS (
+        SELECT sale_id, SUM(amount_cents) AS paid_cents
+        FROM sale_payments
+        WHERE payment_status = 'completed' AND amount_cents > 0
+        GROUP BY sale_id
+      ), outstanding_by_customer AS (
+        SELECT s.customer_id,
+               SUM(CASE
+                 WHEN s.status IN ('returned') THEN 0
+                 WHEN s.total_cents > COALESCE(cp.paid_cents, 0)
+                   THEN s.total_cents - COALESCE(cp.paid_cents, 0)
+                 ELSE 0
+               END) AS outstanding_cents
+        FROM sales s
+        LEFT JOIN current_completed_payments cp ON cp.sale_id = s.id
+        WHERE s.is_deleted = 0
+        GROUP BY s.customer_id
+      ), customers_by_city AS (
+        SELECT c.city_id,
+               COUNT(*) AS customer_count,
+               SUM(CASE
+                 WHEN COALESCE(oc.outstanding_cents, 0) > 0 THEN 1
+                 ELSE 0
+               END) AS pending_customer_count
+        FROM customers c
+        LEFT JOIN outstanding_by_customer oc ON oc.customer_id = c.id
+        WHERE c.is_deleted = 0 AND c.city_id IS NOT NULL
+        GROUP BY c.city_id
       ), opening_by_city AS (
         SELECT c.city_id,
                SUM(MAX(s.total_cents - COALESCE(pb.paid_cents, 0), 0))
@@ -110,6 +149,8 @@ class _FinancialCompanyCitySummaryPageState
       SELECT ci.id AS city_id,
              ci.name AS city_name,
              ci.state AS state,
+             COALESCE(cbc.customer_count, 0) AS customer_count,
+             COALESCE(cbc.pending_customer_count, 0) AS pending_customer_count,
              COALESCE(ob.carried_cents, 0) AS carried_cents,
              COALESCE(sc.sold_cents, 0) AS sold_cents,
              COALESCE(cc.collected_cents, 0) AS collected_cents,
@@ -119,6 +160,7 @@ class _FinancialCompanyCitySummaryPageState
                - COALESCE(cc.collected_cents, 0)
                - COALESCE(sc.returned_cents, 0) AS total_cents
       FROM cities ci
+      LEFT JOIN customers_by_city cbc ON cbc.city_id = ci.id
       LEFT JOIN opening_by_city ob ON ob.city_id = ci.id
       LEFT JOIN sales_by_city sc ON sc.city_id = ci.id
       LEFT JOIN collections_by_city cc ON cc.city_id = ci.id
@@ -136,19 +178,65 @@ class _FinancialCompanyCitySummaryPageState
       ],
     ).get();
 
-    return rows
-        .map(
-          (row) => _CityFinancialSummary(
-            name: row.read<String>('city_name'),
-            state: row.read<String>('state'),
-            carriedCents: row.read<int>('carried_cents'),
-            soldCents: row.read<int>('sold_cents'),
-            collectedCents: row.read<int>('collected_cents'),
-            returnedCents: row.read<int>('returned_cents'),
-            totalCents: row.read<int>('total_cents'),
-          ),
-        )
-        .toList(growable: false);
+    final paymentMethodRows = await db.customSelect(
+      '''
+      SELECT c.city_id AS city_id,
+             COALESCE(NULLIF(TRIM(pm.name), ''), 'Não informado') AS method_name,
+             COALESCE(SUM(p.amount_cents), 0) AS amount_cents
+      FROM sale_payments p
+      JOIN sales s ON s.id = p.sale_id AND s.is_deleted = 0
+      JOIN customers c ON c.id = s.customer_id AND c.is_deleted = 0
+      LEFT JOIN payment_methods pm ON pm.id = p.payment_method_id
+      WHERE p.payment_status = 'completed'
+        AND p.paid_at >= ? AND p.paid_at < ?
+        AND c.city_id IS NOT NULL
+      GROUP BY c.city_id,
+               lower(COALESCE(NULLIF(TRIM(pm.name), ''), 'Não informado'))
+      ORDER BY c.city_id, amount_cents DESC, method_name COLLATE NOCASE
+      ''',
+      variables: [
+        Variable<String>(startIso),
+        Variable<String>(endIso),
+      ],
+    ).get();
+
+    final paymentMethodsByCity =
+        <String, Map<String, _PaymentMethodSummary>>{};
+    for (final row in paymentMethodRows) {
+      final cityId = row.read<String>('city_id');
+      final methodName = row.read<String>('method_name');
+      final methodKey = methodName.trim().toLowerCase();
+      final amountCents = row.read<int>('amount_cents');
+
+      final cityMethods = paymentMethodsByCity.putIfAbsent(
+        cityId,
+        () => <String, _PaymentMethodSummary>{},
+      );
+      final cityPrevious = cityMethods[methodKey];
+      cityMethods[methodKey] = _PaymentMethodSummary(
+        name: cityPrevious?.name ?? methodName,
+        amountCents: (cityPrevious?.amountCents ?? 0) + amountCents,
+      );
+    }
+
+    return rows.map((row) {
+      final cityId = row.read<String>('city_id');
+      final cityPaymentMethods =
+          paymentMethodsByCity[cityId]?.values.toList(growable: false) ??
+              const <_PaymentMethodSummary>[];
+      return _CityFinancialSummary(
+        name: row.read<String>('city_name'),
+        state: row.read<String>('state'),
+        customerCount: row.read<int>('customer_count'),
+        pendingCustomerCount: row.read<int>('pending_customer_count'),
+        paymentMethods: cityPaymentMethods,
+        carriedCents: row.read<int>('carried_cents'),
+        soldCents: row.read<int>('sold_cents'),
+        collectedCents: row.read<int>('collected_cents'),
+        returnedCents: row.read<int>('returned_cents'),
+        totalCents: row.read<int>('total_cents'),
+      );
+    }).toList(growable: false);
   }
 
   Future<void> _refresh() async {
@@ -233,6 +321,28 @@ class _FinancialCompanyCitySummaryPageState
               0,
               (total, city) => total + city.totalCents,
             );
+            final totalCustomers = cities.fold<int>(
+              0,
+              (total, city) => total + city.customerCount,
+            );
+            final totalPendingCustomers = cities.fold<int>(
+              0,
+              (total, city) => total + city.pendingCustomerCount,
+            );
+            final paymentMethodsByName = <String, _PaymentMethodSummary>{};
+            for (final city in cities) {
+              for (final method in city.paymentMethods) {
+                final methodKey = method.name.trim().toLowerCase();
+                final previous = paymentMethodsByName[methodKey];
+                paymentMethodsByName[methodKey] = _PaymentMethodSummary(
+                  name: previous?.name ?? method.name,
+                  amountCents:
+                      (previous?.amountCents ?? 0) + method.amountCents,
+                );
+              }
+            }
+            final totalPaymentMethods = paymentMethodsByName.values.toList()
+              ..sort((a, b) => b.amountCents.compareTo(a.amountCents));
 
             return Center(
               child: ConstrainedBox(
@@ -277,6 +387,9 @@ class _FinancialCompanyCitySummaryPageState
                       collectedCents: totalCollected,
                       returnedCents: totalReturned,
                       totalCents: totalBalance,
+                      customerCount: totalCustomers,
+                      pendingCustomerCount: totalPendingCustomers,
+                      paymentMethods: totalPaymentMethods,
                     ),
                     const SizedBox(height: 2),
                     if (filteredCities.isEmpty)
@@ -297,9 +410,22 @@ class _FinancialCompanyCitySummaryPageState
   }
 }
 
+class _PaymentMethodSummary {
+  final String name;
+  final int amountCents;
+
+  const _PaymentMethodSummary({
+    required this.name,
+    required this.amountCents,
+  });
+}
+
 class _CityFinancialSummary {
   final String name;
   final String state;
+  final int customerCount;
+  final int pendingCustomerCount;
+  final List<_PaymentMethodSummary> paymentMethods;
   final int carriedCents;
   final int soldCents;
   final int collectedCents;
@@ -309,6 +435,9 @@ class _CityFinancialSummary {
   const _CityFinancialSummary({
     required this.name,
     required this.state,
+    required this.customerCount,
+    required this.pendingCustomerCount,
+    required this.paymentMethods,
     required this.carriedCents,
     required this.soldCents,
     required this.collectedCents,
@@ -323,6 +452,9 @@ class _CompanyTotalCard extends StatelessWidget {
   final int collectedCents;
   final int returnedCents;
   final int totalCents;
+  final int customerCount;
+  final int pendingCustomerCount;
+  final List<_PaymentMethodSummary> paymentMethods;
 
   const _CompanyTotalCard({
     required this.carriedCents,
@@ -330,6 +462,9 @@ class _CompanyTotalCard extends StatelessWidget {
     required this.collectedCents,
     required this.returnedCents,
     required this.totalCents,
+    required this.customerCount,
+    required this.pendingCustomerCount,
+    required this.paymentMethods,
   });
 
   @override
@@ -386,6 +521,18 @@ class _CompanyTotalCard extends StatelessWidget {
             Divider(height: 1, color: colors.outlineVariant.withValues(alpha: 0.75)),
             const SizedBox(height: 5),
             _CityInfoRow(
+              icon: Icons.people_alt_outlined,
+              label: 'Total de clientes',
+              value: '$customerCount',
+              color: _cityCustomerCountColor,
+            ),
+            _CityInfoRow(
+              icon: Icons.pending_actions,
+              label: 'Clientes com pendências',
+              value: '$pendingCustomerCount',
+              color: _cityPendingCustomerCountColor,
+            ),
+            _CityInfoRow(
               icon: Icons.account_balance_wallet_outlined,
               label: 'Tem vendido',
               value: _money(carriedCents),
@@ -402,6 +549,11 @@ class _CompanyTotalCard extends StatelessWidget {
               label: 'Cobrou',
               value: _money(collectedCents),
               color: const Color(0xFF72D6A8),
+              showDivider: paymentMethods.isEmpty,
+            ),
+            _PaymentMethodBreakdown(
+              paymentMethods: paymentMethods,
+              totalCents: collectedCents,
             ),
             _CityInfoRow(
               icon: Icons.assignment_return_outlined,
@@ -498,6 +650,18 @@ class _CitySummaryCard extends StatelessWidget {
             Divider(height: 1, color: colors.outlineVariant.withValues(alpha: 0.75)),
             const SizedBox(height: 5),
             _CityInfoRow(
+              icon: Icons.people_alt_outlined,
+              label: 'Total de clientes',
+              value: '${city.customerCount}',
+              color: _cityCustomerCountColor,
+            ),
+            _CityInfoRow(
+              icon: Icons.pending_actions,
+              label: 'Clientes com pendências',
+              value: '${city.pendingCustomerCount}',
+              color: _cityPendingCustomerCountColor,
+            ),
+            _CityInfoRow(
               icon: Icons.account_balance_wallet_outlined,
               label: 'Tem vendido',
               value: _money(city.carriedCents),
@@ -514,6 +678,11 @@ class _CitySummaryCard extends StatelessWidget {
               label: 'Cobrou',
               value: _money(city.collectedCents),
               color: const Color(0xFF72D6A8),
+              showDivider: city.paymentMethods.isEmpty,
+            ),
+            _PaymentMethodBreakdown(
+              paymentMethods: city.paymentMethods,
+              totalCents: city.collectedCents,
             ),
             _CityInfoRow(
               icon: Icons.assignment_return_outlined,
@@ -530,6 +699,154 @@ class _CitySummaryCard extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _PaymentMethodBreakdown extends StatelessWidget {
+  final List<_PaymentMethodSummary> paymentMethods;
+  final int totalCents;
+
+  const _PaymentMethodBreakdown({
+    required this.paymentMethods,
+    required this.totalCents,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (paymentMethods.isEmpty) return const SizedBox.shrink();
+    final orderedMethods = [...paymentMethods]
+      ..sort((a, b) => b.amountCents.compareTo(a.amountCents));
+    final positiveCount =
+        orderedMethods.where((method) => method.amountCents > 0).length;
+    final colors = Theme.of(context).colorScheme;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 2, bottom: 10),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (totalCents > 0 && positiveCount > 1) ...[
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(999),
+                  child: SizedBox(
+                    height: 4,
+                    child: Row(
+                      children: [
+                        for (var i = 0; i < positiveCount; i++)
+                          Expanded(
+                            flex: orderedMethods[i].amountCents,
+                            child: Container(
+                              margin: EdgeInsets.only(
+                                right: i == positiveCount - 1 ? 0 : 2,
+                              ),
+                              color: _paymentMethodColors[
+                                  i % _paymentMethodColors.length],
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+              ],
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (var i = 0; i < orderedMethods.length; i++)
+                    _PaymentMethodChip(
+                      name: orderedMethods[i].name,
+                      amount: _money(orderedMethods[i].amountCents),
+                      share: _paymentShare(
+                        orderedMethods[i].amountCents,
+                        totalCents,
+                      ),
+                      accentColor: _paymentMethodColors[
+                          i % _paymentMethodColors.length],
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        Divider(height: 1, color: colors.outlineVariant.withValues(alpha: 0.45)),
+      ],
+    );
+  }
+}
+
+class _PaymentMethodChip extends StatelessWidget {
+  final String name;
+  final String amount;
+  final String share;
+  final Color accentColor;
+
+  const _PaymentMethodChip({
+    required this.name,
+    required this.amount,
+    required this.share,
+    required this.accentColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+      decoration: BoxDecoration(
+        color: colors.surfaceContainerHighest.withValues(alpha: 0.45),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(
+          color: colors.outlineVariant.withValues(alpha: 0.5),
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 7,
+            height: 7,
+            decoration: BoxDecoration(
+              color: accentColor,
+              shape: BoxShape.circle,
+            ),
+          ),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(
+              name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.labelMedium?.copyWith(
+                color: colors.onSurfaceVariant,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          const SizedBox(width: 6),
+          Text(
+            amount,
+            style: theme.textTheme.labelMedium?.copyWith(
+              color: colors.onSurface,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(width: 5),
+          Text(
+            share,
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: accentColor,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -650,6 +967,15 @@ String _withoutDiacritics(String value) {
     normalized = normalized.replaceAll(entry.key, entry.value);
   }
   return normalized;
+}
+
+String _paymentShare(int amountCents, int totalCents) {
+  if (totalCents <= 0) return '0%';
+  final rounded = (amountCents / totalCents * 100).toStringAsFixed(1);
+  if (rounded.endsWith('.0')) {
+    return '${rounded.substring(0, rounded.length - 2)}%';
+  }
+  return '${rounded.replaceAll('.', ',')}%';
 }
 
 String _money(int cents) {
